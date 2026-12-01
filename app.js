@@ -12,7 +12,7 @@ function studentCover() {
     school: ["ETH Zurich", "University of Zurich"],
     level: ["Master", "Bachelor", "Exchange", "PhD"],
     home: ["Zurich", "Another canton"],
-    policy: ["Existing cover abroad", "No current cover", "Unsure"],
+    policy: ["EU/EFTA/UK state insurance (EHIC or GHIC)", "Private insurance from an EU or non-EU country", "No current cover", "Unsure"],
     work: ["No Swiss employment", "Working in Switzerland", "Unsure"],
   };
   const labels = {
@@ -20,7 +20,7 @@ function studentCover() {
     level: "Programme",
     home: "Canton of residence",
     policy: "Current health insurance",
-    work: "Employment",
+    work: "Employment (incl. part-time jobs and internships)",
   };
   const catalogue = {
     Health: [
@@ -37,6 +37,7 @@ function studentCover() {
   const campus = origin === "eth" ? "ETH Zurich" : origin === "uzh" ? "University of Zurich" : "";
   document.body.dataset.theme = origin === "uzh" ? "uzh" : "";
   document.querySelector("#affil").textContent = origin === "uzh" ? "Independent service. Not affiliated with the University of Zurich." : "";
+  const toolsDefault = () => ({open:{}, letter:"", letterRun:false, travelOnly:false, standard:"unknown", docs:{}, event:"", scenario:"leg", cost:6000, days:3, under25:true});
   const fresh = () => ({
     step: -1,
     example: false,
@@ -61,6 +62,7 @@ function studentCover() {
     supplement: false,
     priority: "price",
     excluded: [],
+    tools: toolsDefault(),
   });
   let state = fresh();
   let photoUrl = "";
@@ -211,7 +213,7 @@ function studentCover() {
       <dl><dt>Shared household</dt><dd>AXA describes shared policies that cover named residents. Ask the flatmate for the schedule and confirm the address, names and dates with the insurer. Maria’s inclusion is unknown. <a target="_blank" rel="noreferrer" href="https://www.axa.ch/en/privatkunden/blog/at-home/house-and-home/sharing-a-home.html">Sharing a home · Insurance ↗</a></dd>
       <dt>Damage to the rented room</dt><dd>AXA’s tenant liability example includes sudden damage to rented fixtures and excludes the tenant’s own furniture and ordinary wear. Keep liability and personal belongings as separate decisions. <a target="_blank" rel="noreferrer" href="https://www.axa.ch/en/private-customers/offers/property-living/personal-liability-insurance/tenant-liability-insurance.html">Tenant liability · Damage covered ↗</a></dd></dl>
       <label>Household contents<select id="room-decision"><option value="compare">Compare cover for my belongings</option><option value="defer" ${state.roomDecision==="defer"?"selected":""}>Ask my flatmate first · defer household quote</option></select></label><p id="room-finding" role="status"></p></section>
-      <p><b>Health cover</b> · Maria needs to check her Italian insurance with SVA Zurich. Only the authority decides her exemption. <a href="${sva}" target="_blank" rel="noreferrer">Official guidance ↗</a></p>
+      <p><b>Health cover</b> · With state insurance from Italy (EHIC) and no Swiss job, Maria may apply to SVA Zurich for an exemption within three months of arrival. Only the authority decides. <a href="${sva}" target="_blank" rel="noreferrer">Official guidance ↗</a></p>
       <button>Build my semester comparison →</button></form>`;
   }
   function updateEvidenceFeedback() {
@@ -253,31 +255,161 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     return (
       "<p>Planning reminder · " +
       end.toLocaleDateString("en-GB", { dateStyle: "long" }) +
-      ". This marks three calendar months from your scenario arrival. Confirm the applicable date with the authority.</p>"
+      ". This marks three calendar months from your scenario arrival (the UZH fact sheet counts from arrival, the Federal Office of Public Health from taking up residence). Confirm the applicable date with the authority.</p>"
     );
   }
+  const POLICY = {ehic:fields.policy[0], priv:fields.policy[1], none:fields.policy[2], unsure:fields.policy[3]};
+  const eAdmin = "https://www.eadminportal.ch/svazh/ekvg/ekvg/form/#/wizard";
+  const enrolProof = "Proof of enrolment or a copy of your valid student card";
+  // Rule check against the published requirements (UZH fact sheet, FOPH, SVA Zurich). It informs; the authority decides.
+  function worksInSwitzerland() { return state.profile.work === "Working in Switzerland" || state.profile.level === "PhD"; }
+  function healthRoute() {
+    const p = state.profile.policy;
+    if (p === POLICY.ehic && worksInSwitzerland()) return {id:"swiss", title:"You will probably need Swiss health insurance", body:"An EHIC or GHIC exemption is only for students who do not work. SVA counts any paid work, including part-time jobs, internships and doctorates. If you work, you need Swiss health insurance (regular or a package for international students), and your home insurer can refuse to pay claims. Students with an EHIC who live in Germany, Austria, Italy or France may be able to apply for an exemption while working (option right), after the employment contract has started and only for its duration.", docs:[]};
+    if (p === POLICY.ehic) return {id:"ehic", title:"You may be able to apply for an exemption with your EHIC or GHIC", body:"You are insured by an EU/EFTA/UK state and do not work in Switzerland, so you can apply to the cantonal authority (SVA Zurich in the canton of Zurich) for an exemption from the Swiss obligation. If you later take any paid work, even part-time, the exemption no longer applies.", docs:[enrolProof, "Copy of your EHIC or GHIC"]};
+    if (p === POLICY.priv) return {id:"private", title:"A private foreign policy is rarely accepted", body:"The authority accepts it only if it covers at least the Swiss basic standard with no gaps or restrictions, and your insurer must sign Form A. The UZH fact sheet says approvals are extremely rare and recommends a Swiss package for international students from the start. Travel insurance is not accepted.", docs:[enrolProof, "Form A, signed and stamped by your insurer", "Copy of your private policy or certificate"], alt:"Alternative: a Swiss package for international students. It also needs an exemption application, with proof of enrolment and a copy of the policy."};
+    if (p === POLICY.none) return {id:"none", title:"You need Swiss health insurance", body:"You can choose regular Swiss basic insurance or a cheaper Swiss package for international students. Basic insurance is backdated to the day you entered Switzerland and insurers must accept you without a health check, so waiting does not save premiums. The UZH fact sheet advises waiting until you have arrived and registered with the residents’ registration office, which sends a letter (in German) explaining how to declare your cover.", docs:[], alt:"A package for international students needs an exemption application, with proof of enrolment and a copy of the policy."};
+    return {id:"unsure", title:"First find out what cover you have", body:"Check whether you are insured by an EU/EFTA/UK state (EHIC or GHIC) or by a private insurer. Travel insurance does not count as cover while you live here.", docs:[]};
+  }
   function exemptionChecklist() {
-    if (state.profile.policy !== "Existing cover abroad") return "";
+    const route = healthRoute();
+    if (!["ehic","private"].includes(route.id)) return "";
+    const list = route.docs.length ? "<ul>" + route.docs.map(d=>"<li>"+d+"</li>").join("") + "</ul>" : "";
+    const city = "If you live in the city of Zurich, forward SVA’s confirmation of receipt to the residents’ registration office (bva-kv@zuerich.ch).";
+    const help = campus === "University of Zurich" ? " Global Student Experience (incoming@int.uzh.ch) can help." : "";
     const stages = {
-      prepare: ["Prepare your application", "Review the official instructions and gather the evidence requested for your situation.", '<button data-exemption="pending">I applied with SVA Zurich</button>'],
-      pending: ["Waiting for a decision","Record the decision when you receive it directly from SVA Zurich.", '<button data-exemption="approved">Record approval</button><button class="line" data-exemption="declined">Record refusal</button>'],
-      approved: ["Approval recorded","Keep the decision letter and check the dates and conditions it specifies.",""],
-      declined: ["Refusal recorded","Follow the instructions in your decision letter. You can now compare sample health cover.",'<button id="compare-health">Compare health cover</button>']
+      prepare: ["Prepare your application", "<p>Gather these documents, then apply online within three months of arrival.</p>" + list, '<a href="' + eAdmin + '" target="_blank" rel="noreferrer">Open SVA’s online exemption application ↗</a><br><button data-exemption="pending">I applied with SVA Zurich</button>'],
+      pending: ["Waiting for a decision", "<p>Check your inbox and spam folder: SVA may ask for more documents. Decisions can take weeks or months and cannot be predicted. " + city + "</p><p>Record the decision when you receive it directly from SVA Zurich.</p>", '<button data-exemption="approved">Record approval</button><button class="line" data-exemption="declined">Record refusal</button>'],
+      approved: ["Approval recorded", "<p>Download and save the decision letter (PDF) now, because the link may expire. An exemption lasts three years and can be extended once by three years.</p>", ""],
+      declined: ["Refusal recorded", "<p>React immediately: take out regular Swiss insurance or a Swiss package for international students. Basic insurance is backdated to your entry date." + help + "</p>", '<button id="compare-health">Compare health cover</button>']
     };
     const [title,detail,action] = stages[state.exemption];
     const hasHealthRequest = state.step === 3 && state.requests.some(r=>r.needs.includes("Health"));
-    return `<section class="card"><h3>My exemption checklist</h3><p class="muted">Personal record · You apply directly with SVA Zurich.</p><strong>${title}</strong><p>${detail}</p>${hasHealthRequest && state.exemption === "declined" ? '<button id="compare-health">View my health request</button>' : action}${state.exemption !== "prepare" ? '<button class="line" data-exemption="prepare">Reset checklist</button>' : ""}</section>`;
+    return `<section class="card"><h3>My exemption checklist</h3><p class="muted">Personal record · You apply directly with SVA Zurich.</p><strong>${title}</strong>${detail}${hasHealthRequest && state.exemption === "declined" ? '<button id="compare-health">View my health request</button>' : action}${state.exemption !== "prepare" ? '<button class="line" data-exemption="prepare">Reset checklist</button>' : ""}</section>`;
   }
   function guidance() {
-    if (state.profile.home !== "Zurich") return '<section class="card note"><h2>Check your health insurance with your canton</h2><p>You selected a residence outside Zurich. Contact the health-insurance office where you will live to check which health cover you need.</p></section>';
-    const reason = state.profile.policy === "Existing cover abroad"
-      ? "You already have health insurance abroad. Ask SVA Zurich whether you can keep that policy while studying here."
-      : state.profile.policy === "Unsure"
-        ? "You’re unsure about your current health insurance. Check your policy first, then ask SVA Zurich what you need for your stay."
-        : "You reported having no current health insurance. Use SVA Zurich’s guidance to check how to arrange cover.";
-    const work = state.profile.work === "Working in Switzerland" ? " Mention your Swiss job when you contact them." : "";
-    return `<section class="card note"><h2>Do you need Swiss health insurance?</h2><p>${reason}${work}</p><p>SVA Zurich is the office that decides whether your existing health cover can be accepted.</p><a href="${sva}" target="_blank" rel="noreferrer">Check the official Zurich requirements ↗</a><details><summary>When should I check?</summary>${reminder()}</details>${exemptionChecklist()}</section>`;
+    const route = healthRoute();
+    const docs = route.docs.length ? `<p><b>Documents the authority asks for</b></p><ul>${route.docs.map(d=>"<li>"+d+"</li>").join("")}</ul>` : "";
+    const alt = route.alt ? `<p>${route.alt}</p>` : "";
+    const zurich = state.profile.home === "Zurich";
+    const outside = zurich ? "" : "<p>You selected a residence outside Zurich. The procedure may differ: ask the municipality when you register, or the cantonal authority for your canton. The Federal Office of Public Health does not handle individual exemption requests.</p>";
+    const deadline = "<p><b>Deadline:</b> the UZH fact sheet says to prove adequate cover within three months of arrival. If you miss it, the authorities assign a health insurance that is usually far more expensive.</p>";
+    return `<section class="card note"><h2>${route.title}</h2><p>${route.body}</p>${docs}${alt}${outside}${deadline}<p class="muted">Rule check against the published requirements. It informs you and does not predict the authority’s decision.</p><a href="${sva}" target="_blank" rel="noreferrer">Check the official Zurich requirements ↗</a><details><summary>When should I check?</summary>${reminder()}</details>${zurich ? exemptionChecklist() : ""}</section>`;
   }
+  // ---------- Arrival toolkit: four small rule-based demo tools (no backend, nothing leaves the browser) ----------
+  const sampleLetter = "BEISPIEL (fiktiv) · Personenmeldeamt\nBetreff: Krankenversicherungspflicht\n\nSehr geehrte Frau Rossi\n\nSie haben sich am 01.09.2028 in unserer Gemeinde angemeldet. Alle Personen mit Wohnsitz in der Schweiz müssen innert drei Monaten nach der Anmeldung krankenversichert sein. Bitte weisen Sie Ihre Krankenversicherung über den folgenden Link nach: https://beispiel.example/nachweis\n\nWenn Sie eine Befreiung von der Versicherungspflicht beantragt haben, senden Sie uns die Eingangsbestätigung. Erfolgt kein Nachweis innert Frist, wird Ihnen von Amtes wegen ein Versicherer zugewiesen.\n\nFreundliche Grüsse";
+  const glossary = [
+    [/versicherungspflicht/i, "Krankenversicherungspflicht", "Obligation to have health insurance"],
+    [/\bfrist\b|innert|innerhalb/i, "Frist / innert / innerhalb", "Deadline / within"],
+    [/befreiung|befreit/i, "Befreiung", "Exemption from the obligation"],
+    [/eingangsbest[äa]tigung/i, "Eingangsbestätigung", "Confirmation of receipt (of your application)"],
+    [/zugewiesen|zuweisung|von amtes wegen/i, "zugewiesen / von Amtes wegen", "Assigned by the authority (an insurer is chosen for you)"],
+    [/nachweis|nachweisen/i, "Nachweis / nachweisen", "Proof / to prove"],
+    [/anmeldung|angemeldet/i, "Anmeldung / angemeldet", "Registration with the municipality"],
+    [/wohnsitz/i, "Wohnsitz", "Place of residence"],
+    [/mahnung/i, "Mahnung", "Reminder (act now)"],
+    [/entscheid|verf[üu]gung/i, "Entscheid / Verfügung", "Official decision"],
+    [/einsprache|beschwerde|rekurs/i, "Einsprache / Beschwerde", "Objection / appeal"],
+    [/pr[äa]mie/i, "Prämie", "Premium"],
+    [/krankenkasse|versicherer/i, "Krankenkasse / Versicherer", "Health insurer"]
+  ];
+  function decodeLetter(text) {
+    const t = String(text || "").trim();
+    if (!t) return '<p class="muted">Paste the letter text first, or use the fictional sample.</p>';
+    const found = glossary.filter(([re]) => re.test(t));
+    const dates = [...t.matchAll(/\b(\d{1,2})\.(\d{1,2})\.(\d{4})\b/g)].map(m => m[3] + "-" + m[2].padStart(2,"0") + "-" + m[1].padStart(2,"0")).filter(d => !Number.isNaN(Date.parse(d)));
+    const todo = [];
+    if (/versicherungspflicht/i.test(t)) todo.push("The letter is about the compulsory health insurance rule: everyone living in Switzerland must have cover.");
+    if (/(drei|3)\s*monat/i.test(t)) {
+      const start = dates[0] || state.arrival;
+      todo.push(start ? "Deadline: three months. Counted from " + formatDate(start) + ", that is " + formatDate(addMonths(start, 3)) + ". Confirm the exact date with the sender." : "Deadline: three months. The start date is not in the text, so confirm it with the sender.");
+    }
+    if (/https?:\/\//i.test(t)) todo.push("The letter points to an online link for declaring your cover. Use only the link from the official letter and check the address before you enter personal data.");
+    if (/befreiung/i.test(t) && /eingangsbest[äa]tigung/i.test(t)) todo.push("If you applied for an exemption, send the confirmation of receipt as the letter asks.");
+    else if (/befreiung/i.test(t)) todo.push("An exemption is mentioned. If you qualify, see your exemption checklist.");
+    if (/zugewiesen|zuweisung|von amtes wegen/i.test(t)) todo.push("If you do not provide proof in time, the authority assigns an insurer for you, which can be much more expensive.");
+    if (/mahnung/i.test(t)) todo.push("This looks like a reminder, so act now.");
+    if (/einsprache|beschwerde|rekurs/i.test(t)) todo.push("An objection or appeal is mentioned. Check the deadline stated in the letter.");
+    if (!todo.length) todo.push("I did not recognise a health-insurance request in this text. Paste the whole letter or ask the sender.");
+    const terms = found.length ? `<h4>Terms explained</h4><dl class="record">${found.map(([,de,en]) => `<div><dt>${de}</dt><dd>${en}</dd></div>`).join("")}</dl>` : "";
+    return `<h4>What you need to do</h4><ul>${todo.map(x => "<li>" + escapeText(x) + "</li>").join("")}</ul>${terms}<p class="muted">Rule-based glossary, not a legal translation. A full version would read a photo of the letter and quote the lines it relies on. Confirm anything important with the sender.</p>`;
+  }
+
+  function coverCheck() {
+    const r = healthRoute(), c = state.tools;
+    const missing = r.docs.filter(d => !c.docs[d]);
+    if (c.travelOnly) return {level:"red", tag:"Stop", head:"Travel insurance is not accepted", why:["Travel insurance does not count as cover while you live in Switzerland."], docsLeft:0};
+    if (r.id === "swiss") return {level:"red", tag:"Stop", head:"An exemption is not available while you work", why:["SVA counts paid work, including internships and doctorates, so an EHIC or GHIC exemption does not apply.", "Plan Swiss health insurance, or ask SVA about the option right if you live in Germany, Austria, Italy or France."], docsLeft:0};
+    if (r.id === "none" || r.id === "unsure") return {level:"grey", tag:"Info", head:"Nothing to check yet", why:[r.id === "none" ? "You have no current cover. Choose Swiss basic insurance or a package for international students." : "Choose your type of cover in the profile first."], docsLeft:0};
+    if (r.id === "ehic") return missing.length
+      ? {level:"amber", tag:"Check", head:"Documents still missing", why:["Tick each document once you have it."], docsLeft:missing.length}
+      : {level:"green", tag:"Ready", head:"Your pack is ready to submit", why:["Apply online with SVA within three months of arrival. The authority decides."], docsLeft:0};
+    const why = [];
+    let level = "amber", head = missing.length ? "Not ready to submit" : "Pack complete, approval still unlikely";
+    if (c.standard === "gaps") { level = "red"; head = "Unlikely to be accepted"; why.push("The authority needs cover with no gaps or restrictions compared with Swiss basic insurance."); }
+    else if (c.standard === "unknown") why.push("Ask your insurer to confirm in Form A that your cover matches Swiss basic insurance.");
+    if (missing.length) why.push("Missing: " + missing.join("; ") + ".");
+    why.push("Even with a complete pack, the UZH fact sheet says approvals are extremely rare. A Swiss package for international students is the safer route.");
+    return {level, tag: level === "red" ? "Stop" : "Check", head, why, docsLeft:missing.length};
+  }
+  function checkOutput() {
+    const r = healthRoute(), k = coverCheck();
+    const done = r.docs.length - k.docsLeft;
+    const progress = r.docs.length && !state.tools.travelOnly && !["swiss","none","unsure"].includes(r.id) ? `<p class="muted">${done} of ${r.docs.length} documents ready</p>` : "";
+    return `<div class="light ${k.level}"><b>${k.tag}</b><span>${k.head}</span></div><ul>${k.why.map(x => "<li>" + x + "</li>").join("")}</ul>${progress}<p class="muted">Readiness check against the published requirements. It does not predict the authority’s decision.</p>`;
+  }
+
+  const lifeEvents = {
+    job: ["I start a paid job, internship or part-time work", "<p>An EHIC or GHIC exemption no longer applies once you work, and your home insurer can refuse to pay claims. You need Swiss health insurance (regular or a package for international students).</p><p>Students with an EHIC who live in Germany, Austria, Italy or France may apply for an exemption while working (option right). Apply to SVA after the contract has started. It lasts only for the employment, and you need a new application for study only when it ends.</p>"],
+    phd: ["I start a doctorate", "<p>SVA counts doctorates as gainful employment, so an EHIC exemption is not available. Plan Swiss insurance, or ask SVA about the option right if you live in Germany, Austria, Italy or France.</p>"],
+    canton: ["I move to another canton", "<p>The procedure may differ outside the city of Zurich. Ask the municipality when you register, or the cantonal authority of the canton where you live. The Federal Office of Public Health does not handle individual requests.</p>"],
+    refused: ["My exemption was refused", "<p>React immediately. Take out regular Swiss insurance or a package for international students. Basic insurance is backdated to the day you entered Switzerland and insurers must accept you without a health check, so you do not lose cover while you decide.</p>"],
+    expiring: ["My exemption is about to expire", "<p>An exemption lasts three years and can be extended by another three. After that, Swiss insurance is mandatory. Check the dates in your decision letter and plan the extension in time.</p>"],
+    extend: ["I extend my stay", "<p>Check that the dates in your exemption decision and in your policy or EHIC still cover your new stay, and plan for the three-year limit on exemptions.</p>"]
+  };
+  function eventOutput() {
+    const e = lifeEvents[state.tools.event];
+    return e ? e[1] + '<p class="muted">Rule-based summary of the published requirements. Confirm your case with the authority.</p>' : '<p class="muted">Choose an event to see what changes.</p>';
+  }
+
+  const scenarios = {gp:["A few GP visits and prescriptions", 400, 0], er:["Emergency room visit with tests", 900, 0], leg:["Broken leg with 3 hospital days", 6000, 3]};
+  const franchises = [300, 500, 1000, 1500, 2000, 2500];
+  const chf = n => "CHF " + Math.round(n).toLocaleString("en-CH");
+  function simOutput() {
+    const s = state.tools, cost = Math.max(0, Number(s.cost) || 0), days = Math.max(0, Number(s.days) || 0);
+    const hospital = s.under25 ? 0 : 15 * days;
+    const rows = franchises.map(f => {
+      const share = Math.min(Math.max(cost - f, 0) * 0.1, 700);
+      return `<tr><th scope="row">${chf(f)}</th><td>${chf(Math.min(cost, f) + share + hospital)}</td><td>${chf(f + 700 + hospital)}</td></tr>`;
+    }).join("");
+    return `<div class="compare-scroll"><table class="sim"><caption>What you would pay yourself for ${chf(cost)} of treatment${hospital ? " plus " + chf(hospital) + " hospital contribution" : ""}</caption><thead><tr><th scope="col">Franchise (deductible)</th><th scope="col">Your cost in this case</th><th scope="col">Worst case in a year</th></tr></thead><tbody>${rows}</tbody></table></div><p class="muted">After the franchise you pay 10% of treatment costs, up to CHF 700 per year. Hospital stays cost CHF 15 per day, except for students under 25. Dental treatment is not covered. Treatment costs here are illustrative inputs, and the franchise levels are typical adult levels, so check the current ones. A higher franchise lowers the premium by an amount that depends on the insurer, so compare that saving with the extra risk.</p>`;
+  }
+
+  function toolkit() {
+    const T = state.tools, route = healthRoute();
+    const open = k => T.open[k] ? "open" : "";
+    const events = '<option value="">Choose an event…</option>' + Object.entries(lifeEvents).map(([k,[label]]) => `<option value="${k}" ${T.event === k ? "selected" : ""}>${label}</option>`).join("");
+    const docs = route.docs.map((d,i) => `<label><input type="checkbox" data-doc="${i}" ${T.docs[d] ? "checked" : ""}> ${d}</label>`).join("");
+    const standard = route.id === "private" ? `<label>Your cover compared with Swiss basic insurance<select id="check-standard"><option value="unknown" ${T.standard === "unknown" ? "selected" : ""}>Not sure</option><option value="ok" ${T.standard === "ok" ? "selected" : ""}>Matches (my insurer confirms it)</option><option value="gaps" ${T.standard === "gaps" ? "selected" : ""}>Has gaps or limits</option></select></label>` : "";
+    const scen = Object.entries(scenarios).map(([k,[label]]) => `<option value="${k}" ${T.scenario === k ? "selected" : ""}>${label}</option>`).join("");
+    return `<section class="toolkit" aria-label="Arrival toolkit"><h2>Arrival toolkit</h2><p class="muted">Four small tools for the health-insurance steps. They are rule-based demos that run in your browser.</p>
+      <details class="card tool" data-tool="letter" ${open("letter")}><summary><strong>Decode a German letter</strong></summary>
+        <p>The residents’ registration office sends a letter in German about declaring your health cover. Paste its text to see what it asks and by when.</p>
+        <textarea id="letter-text" rows="8" aria-label="Letter text">${escapeText(T.letter)}</textarea>
+        <p><button type="button" id="letter-decode">Explain this letter</button><button type="button" class="line" id="letter-sample">Use a fictional sample letter</button></p>
+        <div id="letter-out" role="status">${T.letterRun ? decodeLetter(T.letter) : ""}</div></details>
+      <details class="card tool" data-tool="check" ${open("check")}><summary><strong>Will my cover be accepted?</strong></summary>
+        <p>${route.title}.</p>
+        <label><input type="checkbox" id="check-travel" ${T.travelOnly ? "checked" : ""}> My only cover is a travel policy</label>${standard}${docs ? "<p><b>Documents I have</b></p>" + docs : ""}
+        <div id="check-out" role="status">${checkOutput()}</div></details>
+      <details class="card tool" data-tool="events" ${open("events")}><summary><strong>What changes if my situation changes?</strong></summary>
+        <label>Event<select id="event-select">${events}</select></label><div id="event-out" role="status">${eventOutput()}</div></details>
+      <details class="card tool" data-tool="sim" ${open("sim")}><summary><strong>Franchise simulator</strong></summary>
+        <div class="grid"><label>Case<select id="sim-scenario">${scen}</select></label><label>Treatment cost (CHF)<input type="number" id="sim-cost" min="0" step="100" value="${T.cost}"></label><label>Hospital days<input type="number" id="sim-days" min="0" step="1" value="${T.days}"></label></div>
+        <label><input type="checkbox" id="sim-under25" ${T.under25 ? "checked" : ""}> I am under 25</label>
+        <div id="sim-out" role="status">${simOutput()}</div></details></section>`;
+  }
+
   function policyFinding() {
     if (!state.sampleFound) return "Add the sample contract or review your own policy in the profile.";
     if (!state.evidenceConfirmed) return "Check the sample policy facts in your arrival profile.";
@@ -307,7 +439,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       { name:"Policy assistant", source:state.sampleFound ? "Maria’s sample travel policy · page 1" : "Contract review",
         check:policyFinding },
       { name:"Health assistant", source:"Your profile and recorded exemption status",
-        check:()=>state.profile.home !== "Zurich" ? "Check with the canton where you live." : state.exemption === "declined" ? "Refusal recorded. Review your decision letter and compare health cover." : "Zurich residence directs you to SVA Zurich. Your foreign insurance and employment status are inputs for the authority." },
+        check:()=>state.profile.home !== "Zurich" ? "Check with the canton where you live." : state.exemption === "declined" ? "Refusal recorded. Review your decision letter and compare health cover." : healthRoute().title + ". Rule check against the published requirements, not a prediction of the decision." },
       { name:"Offer assistant", source:"Three fictional plans in the demo catalogue",
         check:()=>state.needs.length ? `Checked ${Object.keys(plans).length} plans for ${state.needs.join(", ")}. ${state.budget ? "Applied your CHF "+state.budget+" budget to the recommendation." : "Used your selected preference to rank the plans."}` : "Choose a coverage category to compare offers." },
     ];
@@ -367,12 +499,12 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     ${hasOptional ? row("Optional cover deductible",routes.map(r=>"CHF "+plans[r].deductible+" / claim"))+row("Optional cover limit",routes.map(r=>"CHF "+plans[r].limit.toLocaleString("en-CH")+" / claim")) : ""}
     ${row("Insurer requests",routes.map(r=>providers(r).length))}
     ${row("Your choice",routes.map(r=>`<button data-route="${r}" aria-label="Choose ${plans[r].name}">Choose plan</button>`))}
-    </tbody></table></div><p class="muted">Estimates round each started month up to a full month. ${state.supplement ? "Your existing service fee covers this additional request." : "They include one CHF 5 service fee per semester."} Monthly prices are sample premiums. Optional covers exclude intentional damage.</p>`;
+    </tbody></table></div><p class="muted">Estimates round each started month up to a full month. ${state.supplement ? "Your existing service fee covers this additional request." : "They include one CHF 5 service fee per semester."} Monthly prices are sample premiums. Optional covers exclude intentional damage.</p>${state.needs.includes("Health") ? `<p class="muted">Basic health insurance gives the same benefits at every insurer, so compare premium, insurance model and franchise (deductible). After the franchise you pay 10% of treatment costs, up to CHF 700 per year, plus CHF 15 per hospital day (not for students under 25). Dental treatment is not covered. The UZH fact sheet advises applying only after you arrive and register.</p>` : ""}`;
   }
   function compare() {
     if (state.supplement) return `<h1>Compare health cover</h1>${semesterPlan()}${assistantPanel()}<p>Separate follow-up request · Your earlier applications remain in your dashboard. Your existing semester service fee also covers this request.</p><section id="offers">${offers()}</section><button id="return-dashboard" class="line">Return to my requests</button>`;
     const summary = state.example ? `<section class="card semester-plan"><h2>${formatDate(state.arrival)} – ${formatDate(state.departure)}</h2><p>${state.evidenceConfirmed ? tripFeedback() : "Travel terms unconfirmed. Review the policy before relying on it."}</p><p>${state.roomDecision === "defer" ? "Follow up with the flatmate about shared household cover." : "Check whether the flat already covers your belongings before buying."} Health exemption remains a separate decision for SVA Zurich.</p></section>` : semesterPlan();
-    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}`;
+    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${toolkit()}`;
   }
   function exampleReview() {
     const demoEmail = "exchange.student@example.org";
@@ -565,7 +697,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     if (t.id === "resume-comparison") { go(1); return; }
     if (t.id === "example") {
       state.example = true;
-      state.profile = {home:"Zurich",policy:"Existing cover abroad",work:"No Swiss employment"};
+      state.profile = {home:"Zurich",policy:fields.policy[0],work:"No Swiss employment"};
       state.arrival = "2028-09-01";
       state.departure = "2029-03-01";
       state.customDeparture = true;
@@ -607,6 +739,39 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       });
       openRequest(state.requests.length-1);
     }
+  });
+  // ---- arrival toolkit listeners (inputs have ids only, so the profile handlers ignore them) ----
+  const setOut = (id, html) => { const el = document.querySelector(id); if (el) el.innerHTML = html; };
+  app.addEventListener("toggle", (e) => {
+    const d = e.target;
+    if (d.matches && d.matches("details[data-tool]")) state.tools.open[d.dataset.tool] = d.open;
+  }, true);
+  app.addEventListener("input", (e) => {
+    const t = e.target, T = state.tools;
+    if (t.id === "letter-text") { T.letter = t.value; T.letterRun = false; setOut("#letter-out", ""); }
+    if (t.id === "sim-cost") { T.cost = t.value; setOut("#sim-out", simOutput()); }
+    if (t.id === "sim-days") { T.days = t.value; setOut("#sim-out", simOutput()); }
+  });
+  app.addEventListener("change", (e) => {
+    const t = e.target, T = state.tools;
+    if (t.id === "check-travel") { T.travelOnly = t.checked; setOut("#check-out", checkOutput()); }
+    if (t.id === "check-standard") { T.standard = t.value; setOut("#check-out", checkOutput()); }
+    if (t.dataset && t.dataset.doc !== undefined) { T.docs[healthRoute().docs[Number(t.dataset.doc)]] = t.checked; setOut("#check-out", checkOutput()); }
+    if (t.id === "event-select") { T.event = t.value; setOut("#event-out", eventOutput()); }
+    if (t.id === "sim-under25") { T.under25 = t.checked; setOut("#sim-out", simOutput()); }
+    if (t.id === "sim-scenario") {
+      const [, cost, days] = scenarios[t.value];
+      Object.assign(T, {scenario:t.value, cost, days});
+      document.querySelector("#sim-cost").value = cost;
+      document.querySelector("#sim-days").value = days;
+      setOut("#sim-out", simOutput());
+    }
+  });
+  app.addEventListener("click", (e) => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    if (t.id === "letter-sample") { state.tools.letter = sampleLetter; document.querySelector("#letter-text").value = sampleLetter; }
+    if (t.id === "letter-sample" || t.id === "letter-decode") { state.tools.letterRun = true; setOut("#letter-out", decodeLetter(state.tools.letter)); }
   });
   document.querySelector("#reset").onclick = () => {
     clearPhoto();

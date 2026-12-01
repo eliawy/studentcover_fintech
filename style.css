@@ -305,3 +305,16 @@ body[data-theme="uzh"] header span{color:var(--muted)}
 body[data-theme="uzh"] header b{color:#000;letter-spacing:-.5px}
 body[data-theme="uzh"] small{text-transform:uppercase}
 #affil:empty{display:none}
+
+/* ---- arrival toolkit ---- */
+.toolkit{margin-top:28px}
+.tool summary strong{font-size:18px}
+.tool textarea{font:inherit;color:inherit;width:100%;min-height:150px;padding:10px;background:white;border:1px solid var(--input-line);border-radius:6px}
+.tool h4{margin:16px 0 8px;font-size:16px}
+.light{display:flex;gap:12px;align-items:baseline;padding:12px 16px;border-left:6px solid #666;background:var(--tint);margin:12px 0}
+.light b{text-transform:uppercase;font-size:13px;letter-spacing:.08em}
+.light.red{border-color:#b3261e}.light.amber{border-color:#b86e00}.light.green{border-color:#2e7d32}.light.grey{border-color:#666}
+.sim{border-collapse:collapse;width:100%;min-width:480px}.sim caption{text-align:left;padding:12px 16px;font-size:14px}
+.sim th,.sim td{padding:9px 12px;border-top:1px solid var(--row-line);text-align:left}.sim td{text-align:right}
+.sim thead{background:var(--brand);color:white}.sim thead th:nth-child(n+2){text-align:right}
+
