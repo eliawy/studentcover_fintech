@@ -318,3 +318,13 @@ body[data-theme="uzh"] small{text-transform:uppercase}
 .sim th,.sim td{padding:9px 12px;border-top:1px solid var(--row-line);text-align:left}.sim td{text-align:right}
 .sim thead{background:var(--brand);color:white}.sim thead th:nth-child(n+2){text-align:right}
 
+/* ---- wallet, sharing, application pack ---- */
+.autopilot{margin-top:28px}
+.card h4{margin:16px 0 8px;font-size:16px}
+.badge{display:inline-block;background:#1b5e20;color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;padding:2px 8px;border-radius:3px;text-transform:uppercase;margin-right:6px}
+ul.verify{list-style:none;padding:0;margin:8px 0}
+ul.verify li{margin:6px 0;color:var(--ink)}
+ul.verify li.ok{color:#1b5e20}
+ul.verify li.bad{color:#b3261e}
+.button-link{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border-radius:7px;padding:10px 18px;font-weight:600;margin:3px 6px 3px 0}
+

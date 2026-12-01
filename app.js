@@ -63,6 +63,8 @@ function studentCover() {
     priority: "price",
     excluded: [],
     tools: toolsDefault(),
+    wallet: null,
+    share: {recipient:"sva", optional:{}, result:null, tamper:null, token:""},
   });
   let state = fresh();
   let photoUrl = "";
@@ -337,7 +339,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
 
   function coverCheck() {
     const r = healthRoute(), c = state.tools;
-    const missing = r.docs.filter(d => !c.docs[d]);
+    const missing = r.docs.filter(d => !c.docs[d] && !(d === enrolProof && state.wallet));
     if (c.travelOnly) return {level:"red", tag:"Stop", head:"Travel insurance is not accepted", why:["Travel insurance does not count as cover while you live in Switzerland."], docsLeft:0};
     if (r.id === "swiss") return {level:"red", tag:"Stop", head:"An exemption is not available while you work", why:["SVA counts paid work, including internships and doctorates, so an EHIC or GHIC exemption does not apply.", "Plan Swiss health insurance, or ask SVA about the option right if you live in Germany, Austria, Italy or France."], docsLeft:0};
     if (r.id === "none" || r.id === "unsure") return {level:"grey", tag:"Info", head:"Nothing to check yet", why:[r.id === "none" ? "You have no current cover. Choose Swiss basic insurance or a package for international students." : "Choose your type of cover in the profile first."], docsLeft:0};
@@ -389,7 +391,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     const T = state.tools, route = healthRoute();
     const open = k => T.open[k] ? "open" : "";
     const events = '<option value="">Choose an event…</option>' + Object.entries(lifeEvents).map(([k,[label]]) => `<option value="${k}" ${T.event === k ? "selected" : ""}>${label}</option>`).join("");
-    const docs = route.docs.map((d,i) => `<label><input type="checkbox" data-doc="${i}" ${T.docs[d] ? "checked" : ""}> ${d}</label>`).join("");
+    const docs = route.docs.map((d,i) => { const auto = d === enrolProof && state.wallet; return `<label><input type="checkbox" data-doc="${i}" ${(T.docs[d] || auto) ? "checked" : ""} ${auto ? "disabled" : ""}> ${d}${auto ? ' <span class="muted">(from your certificate)</span>' : ""}</label>`; }).join("");
     const standard = route.id === "private" ? `<label>Your cover compared with Swiss basic insurance<select id="check-standard"><option value="unknown" ${T.standard === "unknown" ? "selected" : ""}>Not sure</option><option value="ok" ${T.standard === "ok" ? "selected" : ""}>Matches (my insurer confirms it)</option><option value="gaps" ${T.standard === "gaps" ? "selected" : ""}>Has gaps or limits</option></select></label>` : "";
     const scen = Object.entries(scenarios).map(([k,[label]]) => `<option value="${k}" ${T.scenario === k ? "selected" : ""}>${label}</option>`).join("");
     return `<section class="toolkit" aria-label="Arrival toolkit"><h2>Arrival toolkit</h2><p class="muted">Four small tools for the health-insurance steps. They are rule-based demos that run in your browser.</p>
@@ -408,6 +410,111 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
         <div class="grid"><label>Case<select id="sim-scenario">${scen}</select></label><label>Treatment cost (CHF)<input type="number" id="sim-cost" min="0" step="100" value="${T.cost}"></label><label>Hospital days<input type="number" id="sim-days" min="0" step="1" value="${T.days}"></label></div>
         <label><input type="checkbox" id="sim-under25" ${T.under25 ? "checked" : ""}> I am under 25</label>
         <div id="sim-out" role="status">${simOutput()}</div></details></section>`;
+  }
+
+  // ---------- Enrolment certificate wallet, selective sharing and application pack ----------
+  // The certificate is a signed credential (see credential.js). In this demo the wallet is part of the page;
+  // in production the student's own app (for example swiyu) would hold it and StudentCover would only see what is presented.
+  const claimLabels = {givenName:"Given name", familyName:"Family name", dateOfBirth:"Date of birth", institution:"University", programme:"Programme", enrolmentStatus:"Enrolment status", studyEnd:"Study period ends"};
+  const recipients = {
+    sva: {name:"SVA Zurich (exemption application)", need:["givenName","familyName","institution","enrolmentStatus","studyEnd"], optional:["programme"]},
+    insurer: {name:"An insurer (quote request)", need:["givenName","familyName","dateOfBirth","institution","studyEnd"], optional:["programme"]}
+  };
+  async function setWallet(token) {
+    const r = await SC.verify(token);
+    if (!r.valid) return false;
+    state.wallet = {token, claims:r.claims, issuer:r.issuer, exp:r.expires};
+    state.share.result = null; state.share.tamper = null; state.share.token = "";
+    return true;
+  }
+  async function loadWallet() {
+    if (!window.SC) return;
+    let token = "";
+    const m = /(?:^|[#&])wallet=([^&]+)/.exec(location.hash);
+    if (m) {
+      token = decodeURIComponent(m[1]);
+      history.replaceState(null, "", location.pathname + location.search);
+      try { sessionStorage.setItem("sc.wallet", token); } catch (err) { /* storage may be blocked */ }
+    } else {
+      try { token = sessionStorage.getItem("sc.wallet") || ""; } catch (err) { /* storage may be blocked */ }
+    }
+    if (token) await setWallet(token);
+  }
+  function walletCard() {
+    const w = state.wallet;
+    if (!w) return `<section class="card" id="wallet-card"><h3>Your enrolment certificate</h3><p>Not added yet. In your university portal, choose “Add to my wallet”. The university issues a signed certificate to you, and you decide which fields each recipient sees.</p><button type="button" id="wallet-demo">Use a demo certificate</button><p id="wallet-msg" role="status" class="muted"></p><p class="muted">Demo only. In a real setup the university issues it, for example on the Swiss e-ID trust infrastructure (swiyu), and your own wallet app holds it.</p></section>`;
+    const rows = Object.entries(claimLabels).filter(([k]) => k in w.claims).map(([k,l]) => `<div><dt>${l}</dt><dd>${escapeText(w.claims[k])}</dd></div>`).join("");
+    return `<section class="card" id="wallet-card"><h3>Your enrolment certificate</h3><p><span class="badge">Verified</span> Signed by ${escapeText(w.issuer)} · valid until ${formatDate(new Date(w.exp * 1000).toISOString().slice(0,10))}</p><dl class="record">${rows}</dl><div id="wallet-share">${sharePanel()}</div></section>`;
+  }
+  function sharePanel() {
+    const S = state.share, r = recipients[S.recipient];
+    const all = Object.keys(state.wallet.claims);
+    const need = r.need.filter(k => all.includes(k)), opt = r.optional.filter(k => all.includes(k));
+    const notAsked = all.filter(k => !need.includes(k) && !opt.includes(k));
+    const boxes = need.map(k => `<label><input type="checkbox" checked disabled> ${claimLabels[k]} <span class="muted">(required)</span></label>`).join("")
+      + opt.map(k => `<label><input type="checkbox" data-share="${k}" ${S.optional[k] ? "checked" : ""}> ${claimLabels[k]} <span class="muted">(optional)</span></label>`).join("");
+    return `<h4>Share with</h4><label>Recipient<select id="share-recipient">${Object.entries(recipients).map(([k,v]) => `<option value="${k}" ${S.recipient === k ? "selected" : ""}>${v.name}</option>`).join("")}</select></label><div class="checks">${boxes}</div>${notAsked.length ? `<p class="muted">Not requested and never sent: ${notAsked.map(k => claimLabels[k]).join(", ")}.</p>` : ""}<p><button type="button" id="share-create">Share these fields</button></p><div id="share-out" role="status">${shareOutput()}</div>`;
+  }
+  function verifyList(list) {
+    return `<ul class="verify">${list.map(c => `<li class="${c.ok ? "ok" : "bad"}">${c.ok ? "✓" : "✗"} ${c.label}</li>`).join("")}</ul>`;
+  }
+  function shareOutput() {
+    const S = state.share, R = S.result;
+    if (!R) return "";
+    const rows = Object.entries(R.claims).map(([k,v]) => `<div><dt>${claimLabels[k] || k}</dt><dd>${escapeText(v)}</dd></div>`).join("");
+    return `<h4>What ${recipients[S.recipient].name.split(" (")[0]} receives</h4><dl class="record">${rows}</dl><p class="muted">${R.hidden} signed field${R.hidden === 1 ? " stays" : "s stay"} hidden from the recipient.</p><h4>Their checks</h4>${verifyList(R.checks)}<p><button type="button" class="line" id="share-tamper">Try to tamper with it</button></p>${S.tamper ? `<h4>After tampering</h4>${verifyList(S.tamper.checks)}` : ""}`;
+  }
+
+  function packDocs() {
+    const r = healthRoute();
+    if (r.docs.length) return r.docs;
+    if (r.id === "none") return [enrolProof, "Copy of your Swiss student-package policy"];
+    return [];
+  }
+  function applicantName() {
+    const c = state.wallet ? state.wallet.claims : {};
+    return [c.givenName || state.profile.first, c.familyName || state.profile.last].filter(Boolean).join(" ");
+  }
+  function mailtoDraft() {
+    const name = applicantName();
+    const body = "Dear Sir or Madam,\n\nI have applied to SVA Zurich for an exemption from the compulsory health insurance. SVA’s confirmation of receipt is attached.\n\nName: " + (name || "[your name]") + "\nArrival in Switzerland: " + formatDate(state.arrival) + "\n\nKind regards\n" + name;
+    return "mailto:bva-kv@zuerich.ch?subject=" + encodeURIComponent("Exemption application submitted: confirmation of receipt") + "&body=" + encodeURIComponent(body);
+  }
+  function icsText() {
+    const day = iso => iso.replace(/-/g, "");
+    const next = iso => { const t = new Date(iso + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0,10); };
+    const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0,15) + "Z";
+    const event = (uid, date, title, desc, alarms) => ["BEGIN:VEVENT", "UID:" + uid + "@studentcover.demo", "DTSTAMP:" + stamp, "DTSTART;VALUE=DATE:" + day(date), "DTEND;VALUE=DATE:" + day(next(date)), "SUMMARY:" + title, "DESCRIPTION:" + desc]
+      .concat(...alarms.map(a => ["BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:" + title, "TRIGGER:-P" + a + "D", "END:VALARM"]), ["END:VEVENT"]);
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//StudentCover demo//EN", "CALSCALE:GREGORIAN"]
+      .concat(event("deadline-" + state.arrival, addMonths(state.arrival, 3), "Health insurance: prove your cover (3-month deadline)", "Apply for the exemption or take out Swiss cover. Confirm the exact date with the authority.", [30, 7]))
+      .concat(state.departure ? event("review-" + state.departure, state.departure, "Review insurance before you leave", "Check cancellation and end-of-stay steps for your policies.", [14]) : [])
+      .concat(["END:VCALENDAR"]);
+    return lines.join("\r\n") + "\r\n";
+  }
+  function sheetHtml() {
+    const r = healthRoute(), S = state.share;
+    const docs = packDocs().map(d => "<li>" + escapeText(d) + ": " + (d === enrolProof ? (state.wallet ? "verified certificate attached" : "missing") : "you add this file in SVA’s online form") + "</li>").join("");
+    const shared = S.result ? "Shared with " + escapeText(recipients[S.recipient].name) + ": " + Object.keys(S.result.claims).map(k => escapeText(claimLabels[k] || k)).join(", ") + "." : "No certificate fields shared yet.";
+    return `<!doctype html><html lang="en"><meta charset="utf-8"><title>Application cover sheet (demo)</title><body style="font:16px/1.5 Arial,sans-serif;max-width:680px;margin:40px auto;padding:0 20px"><h1>Application cover sheet</h1><p><b>Demo document.</b> Prepared by StudentCover. You submit the application yourself, and the authority decides.</p><h2>Applicant</h2><p>${escapeText(applicantName() || "Not entered")}<br>Arrival: ${formatDate(state.arrival)}<br>Planned departure: ${state.departure ? formatDate(state.departure) : "not entered"}</p><h2>Situation</h2><p>${escapeText(r.title)}</p><h2>Documents</h2><ul>${docs}</ul><h2>Deadline</h2><p>${formatDate(addMonths(state.arrival, 3))} (three months after arrival; confirm with the authority).</p><h2>Consent record</h2><p>${shared}</p></body></html>`;
+  }
+  function download(name, type, text) {
+    const url = URL.createObjectURL(new Blob([text], {type}));
+    const a = document.createElement("a");
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+  function packSection() {
+    const r = healthRoute(), docs = packDocs();
+    if (!docs.length || !state.arrival) return `<section class="card"><h3>Prepare my application</h3><p class="muted">${r.id === "swiss" ? "No exemption application is expected for your situation. Plan Swiss health insurance instead." : "Choose your type of cover and arrival date in the profile to prepare a pack."}</p></section>`;
+    const items = docs.map(d => d === enrolProof
+      ? (state.wallet ? `<li class="ok">✓ ${d}: your verified certificate is attached</li>` : `<li class="bad">✗ ${d}: add your enrolment certificate above</li>`)
+      : `<li>◻ ${d}: you add this file in SVA’s online form</li>`).join("");
+    return `<section class="card" id="pack-card"><h3>Prepare my application</h3><p>StudentCover assembles the pack. You submit it yourself, and the authority decides.</p><ul class="verify">${items}</ul><p><b>Deadline:</b> ${formatDate(addMonths(state.arrival, 3))} (three months after arrival; confirm with the authority).</p><p><button type="button" id="pack-ics">Download calendar reminders (.ics)</button><a class="button-link" id="pack-mail" href="${mailtoDraft()}">Email draft for the registration office</a><button type="button" class="line" id="pack-sheet">Download cover sheet</button></p><p class="muted">The email draft is for residents of the city of Zurich: after you apply, you forward SVA’s confirmation of receipt to the residents’ registration office.</p></section>`;
+  }
+  function autopilot() {
+    return `<section class="autopilot" aria-label="Arrival autopilot"><h2>Arrival autopilot</h2><p class="muted">The university issues a signed certificate to you. You choose what each recipient sees, and StudentCover prepares the paperwork. In this demo the wallet is part of the page. In production it would be your own app, and StudentCover would only see what you present.</p>${walletCard()}${packSection()}</section>`;
   }
 
   function policyFinding() {
@@ -504,7 +611,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   function compare() {
     if (state.supplement) return `<h1>Compare health cover</h1>${semesterPlan()}${assistantPanel()}<p>Separate follow-up request · Your earlier applications remain in your dashboard. Your existing semester service fee also covers this request.</p><section id="offers">${offers()}</section><button id="return-dashboard" class="line">Return to my requests</button>`;
     const summary = state.example ? `<section class="card semester-plan"><h2>${formatDate(state.arrival)} – ${formatDate(state.departure)}</h2><p>${state.evidenceConfirmed ? tripFeedback() : "Travel terms unconfirmed. Review the policy before relying on it."}</p><p>${state.roomDecision === "defer" ? "Follow up with the flatmate about shared household cover." : "Check whether the flat already covers your belongings before buying."} Health exemption remains a separate decision for SVA Zurich.</p></section>` : semesterPlan();
-    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${toolkit()}`;
+    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${autopilot()}${toolkit()}`;
   }
   function exampleReview() {
     const demoEmail = "exchange.student@example.org";
@@ -773,10 +880,41 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     if (t.id === "letter-sample") { state.tools.letter = sampleLetter; document.querySelector("#letter-text").value = sampleLetter; }
     if (t.id === "letter-sample" || t.id === "letter-decode") { state.tools.letterRun = true; setOut("#letter-out", decodeLetter(state.tools.letter)); }
   });
+  // ---- wallet, sharing and application pack listeners ----
+  app.addEventListener("change", (e) => {
+    const t = e.target, S = state.share;
+    if (t.id === "share-recipient") { S.recipient = t.value; S.result = null; S.tamper = null; setOut("#wallet-share", sharePanel()); }
+    if (t.dataset && t.dataset.share) { S.optional[t.dataset.share] = t.checked; S.result = null; S.tamper = null; setOut("#share-out", ""); }
+  });
+  app.addEventListener("click", async (e) => {
+    const t = e.target.closest("button");
+    if (!t) return;
+    const S = state.share;
+    if (t.id === "wallet-demo") {
+      try {
+        const isUZH = campus !== "ETH Zurich";
+        const token = await SC.issue({givenName:"Maria", familyName:"Rossi", dateOfBirth:"2004-05-16", institution: campus || "University of Zurich", programme: isUZH ? "Exchange" : "Master", enrolmentStatus:"Enrolled", studyEnd: state.departure || "2029-02-28"});
+        if (await setWallet(token)) { try { sessionStorage.setItem("sc.wallet", token); } catch (err) { /* storage may be blocked */ } render(); }
+      } catch (err) { setOut("#wallet-msg", "This browser blocks the cryptography the demo needs. Open the page over https or from localhost."); }
+    }
+    if (t.id === "share-create") {
+      const r = recipients[S.recipient];
+      const names = r.need.concat(r.optional.filter(k => S.optional[k])).filter(k => k in state.wallet.claims);
+      S.token = SC.subset(state.wallet.token, names);
+      S.result = await SC.verify(S.token);
+      S.tamper = null;
+      setOut("#share-out", shareOutput());
+    }
+    if (t.id === "share-tamper" && S.token) { S.tamper = await SC.verify(SC.tamper(S.token)); setOut("#share-out", shareOutput()); }
+    if (t.id === "pack-ics") download("studentcover-reminders.ics", "text/calendar", icsText());
+    if (t.id === "pack-sheet") download("studentcover-application-cover-sheet.html", "text/html", sheetHtml());
+  });
   document.querySelector("#reset").onclick = () => {
+    try { sessionStorage.removeItem("sc.wallet"); } catch (err) { /* storage may be blocked */ }
     clearPhoto();
     location.replace("index.html");
   };
   render();
+  loadWallet().then(() => { if (state.wallet) render(); });
 }
 studentCover();

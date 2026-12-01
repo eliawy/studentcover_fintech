@@ -14,3 +14,7 @@ body.uzh .circle{border-color:#0028a5}
 body.uzh .active a{background:#0028a5;border-radius:3px}
 body.uzh .avatar{background:#e6eaf6;color:#0028a5}
 
+.row button{background:#163c60;color:#fff;border:0;padding:10px 16px;font:inherit;font-weight:bold;cursor:pointer;margin:10px 0 4px}
+#cert-status{display:block;margin-top:6px}
+body.uzh .row button{background:#0028a5;border-radius:3px}
+
