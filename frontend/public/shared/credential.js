@@ -1,7 +1,7 @@
 /* Demo verifiable credential in the style of SD-JWT VC (selective disclosure) for the StudentCover prototype.
    The cryptography is real (ECDSA P-256 through the browser's Web Crypto API), but the keys below are DEMO KEYS
-   that are published here on purpose. A production system would have the university issue the credential on the
-   Swiss e-ID trust infrastructure (swiyu), and the student's own wallet app would hold it. */
+   that are published here on purpose. A production system would have the university issue the credential after
+   authenticating the student. This copy is only the offline fallback; the backend normally signs. */
 (function () {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const b64u = {

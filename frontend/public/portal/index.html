@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pre-arrival checklist · University portal demo</title><link rel="preconnect" href="https://fonts.googleapis.com" ><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin ><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" ><link rel="stylesheet" href="portal.css"><script defer src="../shared/credential.js"></script><script defer src="../shared/api.js"></script><script defer src="portal.js"></script></head>
+<body>
+<header><div><img id="eth-logo" src="eth-logo.png" alt="ETH Zürich" hidden><strong id="institution">University of Zurich</strong><span>Student portal</span></div><span class="avatar" aria-label="Maria Rossi">MR</span></header>
+<main><p class="crumb">Student services &nbsp; / &nbsp; Enrolment</p>
+<h1>Pre-arrival checklist</h1><p class="intro">Maria is moving from Italy to a shared flat in Zurich for the autumn semester. She has Italian health insurance and a travel policy. What does she still need to arrange?</p>
+<div class="layout"><section class="tasks"><h2>Your enrolment tasks</h2>
+<div class="row"><span class="check" aria-hidden="true">✓</span><div><h3 id="task1">Accept admission offer</h3><p>Completed</p></div></div>
+<div class="row"><span class="check" aria-hidden="true">✓</span><div><h3 id="task2">Submit enrolment details</h3><p>Completed</p></div></div>
+<div class="row"><span class="circle" aria-hidden="true"></span><div><h3>Digital enrolment certificate</h3><p>Optional. The university signs a short certificate that stays with you. You decide which fields you show to authorities and insurers each time.</p><button type="button" id="issue-cert">Get my certificate</button><small id="cert-status" role="status"></small></div></div>
+<div class="row active"><span class="circle" aria-hidden="true"></span><div><h3>Review insurance for your stay</h3><p>Working alone, you would read the university instructions, check the dates and exclusions in your policies, ask the canton about health cover and compare insurer terms for the flat. Our welcome link opens StudentCover to work through those decisions.</p><a id="launch" href="../app/index.html?from=uzh" rel="noopener">Plan my semester →</a><small>Pilot welcome link · Only the campus name travels with the link. No enrolment record is sent.</small></div></div>
+</section>
+<aside><h2>Enrolment record</h2><dl><dt>Student</dt><dd>Maria Rossi</dd><dt>Programme</dt><dd id="programme">Master</dd><dt>Entry semester</dt><dd>Autumn 2028</dd></dl><details><summary>Contact and birth details</summary><p>maria.rossi@example.org<br>16 May 2004</p></details></aside></div>
+</main><footer><span id="footnote">Fictional university portal for the StudentCover classroom demo.</span> <label>Preview campus <select id="campus"><option value="eth">ETH Zurich</option><option value="uzh" selected>University of Zurich</option></select></label></footer>
+</body></html>

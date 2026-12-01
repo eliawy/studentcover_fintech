@@ -413,22 +413,24 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   }
 
   // ---------- Enrolment certificate wallet, selective sharing and application pack ----------
-  // The certificate is a signed credential (see credential.js). In this demo the wallet is part of the page;
-  // in production the student's own app (for example swiyu) would hold it and StudentCover would only see what is presented.
-  const claimLabels = {givenName:"Given name", familyName:"Family name", dateOfBirth:"Date of birth", institution:"University", programme:"Programme", enrolmentStatus:"Enrolment status", studyEnd:"Study period ends"};
+  // The certificate is a signed credential (see backend/src/credential.js). The student keeps it in the app (no wallet app needed,
+  // because international students have no Swiss e-ID before arrival); each recipient only receives the fields the student shares.
+  const claimLabels = {givenName:"Given name", familyName:"Family name", dateOfBirth:"Date of birth", institution:"University", programme:"Programme", enrolmentStatus:"Enrolment status", studyEnd:"Study period ends", matriculationNumber:"Student number", nationality:"Nationality", homeAddress:"Home address"};
   const recipients = {
-    sva: {name:"SVA Zurich (exemption application)", need:["givenName","familyName","institution","enrolmentStatus","studyEnd"], optional:["programme"]},
-    insurer: {name:"An insurer (quote request)", need:["givenName","familyName","dateOfBirth","institution","studyEnd"], optional:["programme"]}
+    // Both recipients need identity, enrolment and study period (SVA for the proof of enrolment, an insurer for the student package and the
+    // age-based premium). The student number, nationality and home address are in the certificate but are asked for by neither.
+    sva: {name:"SVA Zurich (exemption application)", need:["givenName","familyName","dateOfBirth","institution","enrolmentStatus","studyEnd"], optional:["programme"]},
+    insurer: {name:"An insurer (quote request)", need:["givenName","familyName","dateOfBirth","institution","enrolmentStatus","studyEnd"], optional:["programme"]}
   };
   async function setWallet(token) {
-    const r = await SC.verify(token);
+    const r = await SCAPI.verify(token);
     if (!r.valid) return false;
     state.wallet = {token, claims:r.claims, issuer:r.issuer, exp:r.expires};
     state.share.result = null; state.share.tamper = null; state.share.token = "";
     return true;
   }
   async function loadWallet() {
-    if (!window.SC) return;
+    if (!window.SCAPI) return;
     let token = "";
     const m = /(?:^|[#&])wallet=([^&]+)/.exec(location.hash);
     if (m) {
@@ -442,7 +444,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   }
   function walletCard() {
     const w = state.wallet;
-    if (!w) return `<section class="card" id="wallet-card"><h3>Your enrolment certificate</h3><p>Not added yet. In your university portal, choose “Add to my wallet”. The university issues a signed certificate to you, and you decide which fields each recipient sees.</p><button type="button" id="wallet-demo">Use a demo certificate</button><p id="wallet-msg" role="status" class="muted"></p><p class="muted">Demo only. In a real setup the university issues it, for example on the Swiss e-ID trust infrastructure (swiyu), and your own wallet app holds it.</p></section>`;
+    if (!w) return `<section class="card" id="wallet-card"><h3>Your enrolment certificate</h3><p>Not added yet. In your university portal, choose “Get my certificate”. The university issues a signed certificate to you, and you decide which fields each recipient sees.</p><button type="button" id="wallet-demo">Use a demo certificate</button><p id="wallet-msg" role="status" class="muted"></p><p class="muted">Demo only. In a real setup the university issues it after logging you in, and you keep it in the app, by email or as a QR code. No Swiss e-ID or wallet app is needed.</p></section>`;
     const rows = Object.entries(claimLabels).filter(([k]) => k in w.claims).map(([k,l]) => `<div><dt>${l}</dt><dd>${escapeText(w.claims[k])}</dd></div>`).join("");
     return `<section class="card" id="wallet-card"><h3>Your enrolment certificate</h3><p><span class="badge">Verified</span> Signed by ${escapeText(w.issuer)} · valid until ${formatDate(new Date(w.exp * 1000).toISOString().slice(0,10))}</p><dl class="record">${rows}</dl><div id="wallet-share">${sharePanel()}</div></section>`;
   }
@@ -673,7 +675,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   }
   const views = [profile, compare, review, tracker];
   function render() {
-    document.querySelector("#campus-return").href = "index.html" + (campus ? "?campus=" + origin : "");
+    document.querySelector("#campus-return").href = "../portal/index.html" + (campus ? "?campus=" + origin : "");
     document.querySelector("#steps").innerHTML = ["Welcome", ...(state.example ? ["Existing cover", "Semester comparison", "Sharing permissions", "Requests and next steps"] : steps)]
       .map(
         (s, i) =>
@@ -893,26 +895,26 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     if (t.id === "wallet-demo") {
       try {
         const isUZH = campus !== "ETH Zurich";
-        const token = await SC.issue({givenName:"Maria", familyName:"Rossi", dateOfBirth:"2004-05-16", institution: campus || "University of Zurich", programme: isUZH ? "Exchange" : "Master", enrolmentStatus:"Enrolled", studyEnd: state.departure || "2029-02-28"});
+        const token = await SCAPI.issue({givenName:"Maria", familyName:"Rossi", dateOfBirth:"2004-05-16", matriculationNumber:"99-123-456", nationality:"Italian", homeAddress:"Via Roma 12, 20121 Milano", institution: campus || "University of Zurich", programme: isUZH ? "Exchange" : "Master", enrolmentStatus:"Enrolled", studyEnd: state.departure || "2029-02-28"});
         if (await setWallet(token)) { try { sessionStorage.setItem("sc.wallet", token); } catch (err) { /* storage may be blocked */ } render(); }
       } catch (err) { setOut("#wallet-msg", "This browser blocks the cryptography the demo needs. Open the page over https or from localhost."); }
     }
     if (t.id === "share-create") {
       const r = recipients[S.recipient];
       const names = r.need.concat(r.optional.filter(k => S.optional[k])).filter(k => k in state.wallet.claims);
-      S.token = SC.subset(state.wallet.token, names);
-      S.result = await SC.verify(S.token);
+      S.token = SCAPI.subset(state.wallet.token, names);
+      S.result = await SCAPI.verify(S.token);
       S.tamper = null;
       setOut("#share-out", shareOutput());
     }
-    if (t.id === "share-tamper" && S.token) { S.tamper = await SC.verify(SC.tamper(S.token)); setOut("#share-out", shareOutput()); }
+    if (t.id === "share-tamper" && S.token) { S.tamper = await SCAPI.verify(SCAPI.tamper(S.token)); setOut("#share-out", shareOutput()); }
     if (t.id === "pack-ics") download("studentcover-reminders.ics", "text/calendar", icsText());
     if (t.id === "pack-sheet") download("studentcover-application-cover-sheet.html", "text/html", sheetHtml());
   });
   document.querySelector("#reset").onclick = () => {
     try { sessionStorage.removeItem("sc.wallet"); } catch (err) { /* storage may be blocked */ }
     clearPhoto();
-    location.replace("index.html");
+    location.replace("../portal/index.html");
   };
   render();
   loadWallet().then(() => { if (state.wallet) render(); });

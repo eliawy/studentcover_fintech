@@ -1,0 +1,21 @@
+# Start everything with:  docker compose up --build   then open http://localhost:8088
+services:
+  backend:
+    build: ./backend
+    environment:
+      ISSUER_NAME: ${ISSUER_NAME:-Fictional demo university (not a real issuer)}
+      CREDENTIAL_VALID_DAYS: ${CREDENTIAL_VALID_DAYS:-30}
+    volumes:
+      - issuer-data:/data        # keeps the signing key between restarts
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "${PORT:-8088}:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  issuer-data:

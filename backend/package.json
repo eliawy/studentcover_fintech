@@ -1,0 +1,12 @@
+{
+  "name": "studentcover-backend",
+  "version": "0.2.0",
+  "private": true,
+  "description": "StudentCover demo API: issues and verifies signed, selectively shareable enrolment certificates",
+  "main": "src/server.js",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}
