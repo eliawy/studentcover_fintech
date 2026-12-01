@@ -35,6 +35,8 @@ function studentCover() {
   };
   const origin = new URLSearchParams(location.search).get("from");
   const campus = origin === "eth" ? "ETH Zurich" : origin === "uzh" ? "University of Zurich" : "";
+  document.body.dataset.theme = origin === "uzh" ? "uzh" : "";
+  document.querySelector("#affil").textContent = origin === "uzh" ? "Independent service. Not affiliated with the University of Zurich." : "";
   const fresh = () => ({
     step: -1,
     example: false,
