@@ -20,7 +20,7 @@ function studentCover() {
   const catalogue = R.CATALOGUE;
   const origin = new URLSearchParams(location.search).get("from");
   const campus = origin === "eth" ? "ETH Zurich" : origin === "uzh" ? "University of Zurich" : "";
-  document.body.dataset.theme = origin === "uzh" ? "uzh" : "";
+  document.body.dataset.theme = "uzh"; // blue (UZH-aligned) look for every visitor
   document.querySelector("#affil").textContent = origin === "uzh" ? "Independent service. Not affiliated with the University of Zurich." : "";
   const toolsDefault = () => ({open:{}, letter:"", letterRun:false, travelOnly:false, standard:"unknown", docs:{}, event:"", scenario:"leg", cost:6000, days:3, under25:true});
   const fresh = () => ({

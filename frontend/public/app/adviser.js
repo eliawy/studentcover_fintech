@@ -3,11 +3,9 @@ const R = window.SCRules, T = window.SCTools;
 const key = "studentcover.adviser.v2", oldKey = "studentcover.adviser.v1";
 const welcome = "Hi, I’m Mila, StudentCover’s adviser. I can help you sort out health insurance and other cover for your time in Zurich. What’s your name?";
 const params = new URLSearchParams(location.search);
-// Same look as the planner: UZH theme when the student came from the UZH portal.
-if (params.get("from") === "uzh") {
-  document.body.dataset.theme = "uzh";
-  document.querySelector("#tile-adviser img").src = "mila-uzh.svg";
-}
+// Same blue (UZH-aligned) look as the planner.
+document.body.dataset.theme = "uzh";
+document.querySelector("#tile-adviser img").src = "mila-uzh.svg";
 function fresh() { const c = T.blankCase(); c.history.push(["Adviser", welcome]); return c; }
 function load() {
   try {
