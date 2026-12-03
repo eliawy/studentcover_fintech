@@ -1,0 +1,7 @@
+.git
+.env
+backend/data
+backend/test
+node_modules
+docs
+.superpowers
