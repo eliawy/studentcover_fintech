@@ -67,6 +67,13 @@ function studentCover() {
     share: {recipient:"sva", optional:{}, result:null, tamper:null, token:""},
   });
   let state = fresh();
+  window.addEventListener("adviser-preference", event => {
+    const choices = {"Lowest price":"price", "Lower deductible":"deductible"};
+    if (Object.hasOwn(choices, event.detail)) {
+      state.priority = choices[event.detail];
+      render();
+    }
+  });
   let photoUrl = "";
   let pdfName = "";
   let photoVersion = 0;

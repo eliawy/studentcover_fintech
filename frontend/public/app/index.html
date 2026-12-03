@@ -18,6 +18,7 @@
     <div class="layout">
       <aside>
         <small>YOUR SEMESTER PLAN</small>
+        <button id="open-adviser" class="line">Talk to your adviser</button>
         <ol id="steps"></ol>
         <hr />
         <p>Classroom prototype<br />Fictional offers and profiles</p>
@@ -27,5 +28,19 @@
       </aside>
       <main id="app"></main>
     </div>
+  <dialog id="adviser-room" style="width:min(940px,95vw);height:85vh;border:0;border-radius:14px;padding:0"><iframe title="StudentCover adviser" style="width:100%;height:100%;border:0"></iframe></dialog>
+    <script>
+      const room = document.querySelector("#adviser-room");
+      document.querySelector("#open-adviser").onclick = () => {
+        room.querySelector("iframe").src = "adviser.html";
+        room.showModal();
+      };
+      window.addEventListener("message", event => {
+        if (event.source !== room.querySelector("iframe").contentWindow || event.data?.type !== "adviser-close") return;
+        window.dispatchEvent(new CustomEvent("adviser-preference", { detail: event.data.priority }));
+        room.close();
+      });
+      room.onclose = () => room.querySelector("iframe").removeAttribute("src");
+    </script>
   </body>
 </html>

@@ -1,0 +1,8 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="adviser.js"></script></head>
+<body><header><strong>✚ &nbsp;StudentCover</strong><button id="back">Return to planner</button></header>
+<main><section><small>SEMESTER CONSULTATION</small><h1>Your adviser room</h1><p>Explore Maria’s fictional Zurich exchange. Use the guided rehearsal or talk to the AI using your microphone.</p>
+<div class="controls"><button id="call">Start AI call</button><button id="end" hidden>End call</button><button id="sound">Read replies aloud</button></div>
+<p id="status" role="status">Guided rehearsal · available offline</p>
+<div id="log" role="log" aria-label="Conversation"></div><div id="choices"></div>
+<form><label for="message">Follow-up chat</label><div class="controls"><input id="message" placeholder="Ask about travel, work or your plan" required maxlength="500"><button>Send</button></div></form></section>
+<aside><small>SHARED SCREEN</small><h2>Maria’s semester plan</h2><div id="plan"></div><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Only use fictional details. This browser saves the conversation for follow-up. Starting an AI call sends microphone audio and recent chat context to OpenAI.</p><button id="clear">Restart rehearsal</button></aside></main><audio autoplay></audio></body></html>
