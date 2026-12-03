@@ -53,7 +53,7 @@ function studentCover() {
   });
   let state = fresh();
   window.addEventListener("adviser-preference", event => {
-    const choices = {"Lowest price":"price", "Lower deductible":"deductible"};
+    const choices = {"Lowest price":"price", "Lower deductible":"deductible", "Fewest insurer contacts":"contact"};
     if (Object.hasOwn(choices, event.detail)) {
       state.priority = choices[event.detail];
       render();
