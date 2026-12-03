@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" role="img" aria-labelledby="t">
+  <title id="t">Mila, StudentCover's illustrated adviser (fictional)</title>
+  <circle cx="160" cy="160" r="160" fill="#f4f6f1"/>
+  <clipPath id="c"><circle cx="160" cy="160" r="160"/></clipPath>
+  <g clip-path="url(#c)">
+    <circle cx="160" cy="160" r="128" fill="#4AC9E3" opacity=".55"/>
+    <!-- hair behind -->
+    <path d="M92 150c-6-62 30-98 70-98s76 34 70 96c-2 34 6 66 16 86H76c12-22 18-52 16-84z" fill="#3a2a22"/>
+    <!-- body -->
+    <path d="M52 330c4-58 44-92 108-92s104 34 108 92z" fill="#0028A5"/>
+    <path d="M128 240l32 46 32-46c-10-4-21-6-32-6s-22 2-32 6z" fill="#f4f6f1"/>
+    <path d="M128 240l20 50-30-6-12-36zM192 240l-20 50 30-6 12-36z" fill="#2445b8"/>
+    <circle cx="214" cy="282" r="7" fill="#4AC9E3"/>
+    <!-- neck -->
+    <path d="M140 196h40v40c-6 8-14 12-20 12s-14-4-20-12z" fill="#d79f7b"/>
+    <!-- head -->
+    <ellipse cx="160" cy="146" rx="54" ry="64" fill="#eab894"/>
+    <ellipse cx="106" cy="152" rx="9" ry="13" fill="#e2a985"/>
+    <ellipse cx="214" cy="152" rx="9" ry="13" fill="#e2a985"/>
+    <circle cx="106" cy="170" r="4" fill="#4AC9E3"/>
+    <circle cx="214" cy="170" r="4" fill="#4AC9E3"/>
+    <!-- fringe -->
+    <path d="M104 140c-2-42 26-68 58-68 34 0 58 24 56 64-18-6-40-22-50-42-10 24-36 40-64 46z" fill="#3a2a22"/>
+    <!-- face -->
+    <path d="M130 130q10-7 20 0M170 130q10-7 20 0" stroke="#3a2a22" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <ellipse cx="140" cy="148" rx="5" ry="6" fill="#2b211c"/>
+    <ellipse cx="180" cy="148" rx="5" ry="6" fill="#2b211c"/>
+    <circle cx="142" cy="146" r="1.6" fill="#fff"/>
+    <circle cx="182" cy="146" r="1.6" fill="#fff"/>
+    <circle cx="128" cy="170" r="9" fill="#e8907c" opacity=".35"/>
+    <circle cx="192" cy="170" r="9" fill="#e8907c" opacity=".35"/>
+    <path d="M160 152q-5 14 2 18" stroke="#c9876a" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <path d="M144 182q16 13 32 0" stroke="#9a4d3c" stroke-width="4" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

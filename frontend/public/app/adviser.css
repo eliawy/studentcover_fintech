@@ -14,3 +14,23 @@ textarea{width:100%;padding:10px;font:inherit;color:inherit;border:1px solid #9b
 #caption:empty{visibility:hidden}
 .src{display:block;font-size:.78rem;font-weight:400;letter-spacing:0;color:#5d7269;margin-top:2px}
 #log .src{display:block}
+/* UZH-aligned theme, same as the planner's (opened with ?from=uzh). UZH Blue #0028A5, Cyan #4AC9E3, greys. */
+body[data-theme="uzh"]{background:#FAFAFA;color:#333;font-family:"Source Sans 3","Source Sans Pro",Arial,sans-serif}
+body[data-theme="uzh"] header{border-top:5px solid #0028A5;border-bottom-color:#D7D7D7}
+body[data-theme="uzh"] h1{font:700 clamp(2rem,4.4vw,2.6rem)/1.1 "Source Sans 3","Source Sans Pro",Arial,sans-serif;letter-spacing:-.02em}
+body[data-theme="uzh"] small{color:#666;text-transform:uppercase}
+body[data-theme="uzh"] button,body[data-theme="uzh"] input,body[data-theme="uzh"] textarea{border-radius:3px;border-color:#A3A3A3}
+body[data-theme="uzh"] button:hover{background:#E6EAF6}
+body[data-theme="uzh"] #call,body[data-theme="uzh"] form button{background:#0028A5;border-color:#0028A5;color:#fff}
+body[data-theme="uzh"] aside{background:#E6EAF6;border-radius:4px}
+body[data-theme="uzh"] aside a{color:#0028A5}
+body[data-theme="uzh"] #status,body[data-theme="uzh"] aside p,body[data-theme="uzh"] .src{color:#666}
+body[data-theme="uzh"] #log{border-color:#D7D7D7}
+body[data-theme="uzh"] #offers p,body[data-theme="uzh"] #caption{color:#333}
+body[data-theme="uzh"] .tile{background:#0028A5;border-radius:4px}
+body[data-theme="uzh"] .tile.you{background:#1f3a9e}
+body[data-theme="uzh"] .tile .initial{background:#4AC9E3;color:#0028A5;font-family:"Source Sans 3",Arial,sans-serif}
+body[data-theme="uzh"] .tile.speaking{box-shadow:0 0 0 3px #4AC9E3,0 0 calc(8px + 24px * var(--level)) #4AC9E3}
+body[data-theme="uzh"] .tile.speaking.events{animation-name:glow-uzh}
+@keyframes glow-uzh{0%,100%{box-shadow:0 0 0 3px #4AC9E3,0 0 8px #4AC9E3}50%{box-shadow:0 0 0 3px #4AC9E3,0 0 26px #4AC9E3}}
+body[data-theme="uzh"] .src{text-transform:none;letter-spacing:0}

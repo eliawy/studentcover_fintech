@@ -33,7 +33,7 @@
     <script>
       const room = document.querySelector("#adviser-room");
       document.querySelector("#open-adviser").onclick = () => {
-        room.querySelector("iframe").src = "adviser.html";
+        room.querySelector("iframe").src = "adviser.html" + location.search;
         room.showModal();
       };
       window.addEventListener("message", event => {
