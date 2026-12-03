@@ -22,7 +22,9 @@ studentcover_fintech/
 │       ├── app/              the StudentCover app (wallet, sharing, application pack, health-insurance guidance)
 │       └── shared/
 │           ├── api.js        uses the backend if it is running, otherwise the in-browser demo
-│           └── credential.js in-browser demo issuer/verifier (fallback only, published demo keys)
+│           ├── credential.js in-browser demo issuer/verifier (fallback only, published demo keys)
+│           ├── rules.js      rule logic shared by planner, adviser call and adviser chat
+│           └── adviser-tools.js  adviser case and tools (browser and server)
 └── backend/
     ├── Dockerfile
     ├── package.json          no dependencies; Node 20+ only
@@ -138,18 +140,26 @@ All optional, see `.env.example`.
 
 ## Known gaps
 
-- The Docker setup (`docker-compose.yml`, both Dockerfiles, `nginx.conf`) was written but **not run** on the machine it was
-  authored on, which had no Docker. The backend, the tests and the browser flow in all three modes were run.
+- The Docker setup (`docker-compose.yml`, both Dockerfiles, `nginx.conf`) was run with `docker compose up --build` on 3 Dec 2026
+  (health check, planner and adviser files). The backend, the tests and the browser flow in all three modes were run.
 - Section 5 of the thesis text was written against the earlier flat file layout and may need its file names updated by whoever owns it.
 
 ## Run the live AI adviser
 
-Use Node 22.9 or later. From the repository root, copy `.env.example` to `.env`, set `OPENAI_API_KEY` in that file, and run `npm start`. No package installation is required. Open the adviser URL printed by the server. With the example configuration it is http://127.0.0.1:8088/app/adviser.html. The planner also has a **Talk to your adviser** button. The local presenter server binds to loopback. The existing Docker setup and static files support the guided rehearsal.
+See `HANDOFF.md` for the full handover and demo script.
 
-Choose **Start AI call**, allow microphone access, and speak normally. The browser exchanges audio over WebRTC with OpenAI. Type or speak during the call, mute the microphone, or choose **End call** to continue by text. AI follow-up chat uses the saved case and recent transcript and can correct facts, compare fictional offers and revise a draft. The shared screen updates as confirmed facts arrive. Use **Return to planner** inside the adviser opened from the planner to apply a recognised comparison preference. Real insurer requests are outside this classroom demo.
+Use Node 22.9 or later and Chrome. From the repository root, copy `.env.example` to `.env`, set `OPENAI_API_KEY` in that file, and run `npm start`. No package installation is required. Open the adviser URL printed by the server (with the example configuration http://127.0.0.1:8088/app/adviser.html), or use **Talk to your adviser** in the planner. The local presenter server binds to loopback, and the live routes only answer on localhost. The Docker setup and static files support the guided rehearsal.
 
-For the presentation, mention a Saturday job in Milan, describe a 31-day leisure trip, and ask about a lower deductible. Ask for an enquiry draft. End the call and type “I now have an internship in Zurich.” Check the updated employment entry and ask for a revised draft. Review and save it. The conversation and plan are saved in this browser on this origin. **Clear saved case** resets both. Use a fictional student. Live mode sends audio, messages and recent case context to OpenAI and uses your project's API quota. The API key stays on the server.
+Choose **Start AI call**, allow microphone access, and speak normally. Mila, the fictional StudentCover adviser, asks your name, your home health insurance, any paid work in Switzerland (including internships and part-time jobs), programme, canton and dates, then travel and preferences. The tile of whoever is speaking glows. Every rule, deadline and price she states comes from StudentCover's rule tools (`frontend/public/shared/rules.js` and `adviser-tools.js`), the same code the planner uses; messages that used a rule show its source. End the call to continue by text in the follow-up chat. **Use guided rehearsal** runs a scripted story with the same rules and needs no key or network.
 
-If the microphone prompt is blocked, enable microphone permission for the local site in the browser and operating system. If voice or chat reports a provider error, check the project's key, quota and access to the model IDs in `.env`, then restart. **Use guided rehearsal** explicitly selects the key-free scripted mode.
+| Variable | Default | Meaning |
+|---|---|---|
+| `OPENAI_API_KEY` | empty | enables the live call and chat (server only) |
+| `OPENAI_REALTIME_MODEL` | `gpt-realtime-2.1` | voice call model |
+| `OPENAI_CHAT_MODEL` | `gpt-4.1-mini` | follow-up chat model |
 
-Run `npm test` for the backend and adviser tests. Tests mock OpenAI. To verify actual audio, open the local URL, start a call, listen for a greeting, interrupt with a question, confirm the shared screen changes, and continue the same topic by text after ending the call.
+If the microphone prompt is blocked, enable microphone permission for the local site in the browser and operating system. If voice or chat reports a provider error, check the project's key, quota and access to the model IDs in `.env`, then restart. `adviser.html?glow=events` forces the speaking-glow fallback.
+
+Run `npm test` for the rule, tool, adviser and credential tests. Tests mock OpenAI.
+
+**Production notes.** Live mode sends audio, messages and case details to OpenAI and uses your project's quota; a real product needs consent, a data-processing agreement and a data-protection review. Mila informs and prepares; she is not a licensed insurance intermediary, and the student and the authority or insurer decide. Use fictional students only.
