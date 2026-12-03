@@ -117,6 +117,7 @@ function render() {
     const p=document.createElement("p"); p.textContent=name+" · CHF "+cost+" for the stay · CHF "+deductible+" deductible"; return p;
   }));
   document.querySelector("form button").disabled = pending || (el("call").disabled && channel?.readyState !== "open");
+  el("call").setAttribute("aria-disabled",String(pending || el("call").disabled));
   el("demo").disabled = pending || el("call").disabled;
   if (peer || !guided) return;
   let options;
@@ -135,7 +136,7 @@ function stopCall(message) {
 }
 el("call").onclick=async()=>{
   if(pending)return;
-  guided=false;el("sound").hidden=true;el("demo").textContent="Use guided rehearsal";
+  guided=false;speaking=false;el("sound").hidden=true;el("demo").textContent="Use guided rehearsal";
   const current=++attempt;
   deadline=setTimeout(()=>{if(current===attempt)stopCall("Connection timed out. You can retry the call.");},35000);
   el("call").disabled=true;el("end").hidden=false;el("status").textContent="Connecting…";
@@ -152,10 +153,15 @@ el("call").onclick=async()=>{
     pc.onconnectionstatechange=()=>{if(["disconnected","failed"].includes(pc.connectionState))stopCall("Call disconnected. Continue in the AI follow-up chat.")};
     mic.getTracks().forEach(t=>pc.addTrack(t,mic));
     const dc=channel=pc.createDataChannel("adviser");
+    let awaitingToolResponse = false;
+    dc.onclose=()=>{if(current===attempt)stopCall("Call ended. Continue in follow-up chat.");};
     dc.onopen=()=>{if(current!==attempt)return;clearTimeout(deadline);el("mute").hidden=false;el("mute").textContent="Mute microphone";render();el("status").textContent="AI call connected · microphone on";dc.send(JSON.stringify({type:"response.create"}))};
     dc.onmessage=e=>{
       if(current!==attempt)return;
       const m=JSON.parse(e.data);
+      if(m.type==="response.done" && awaitingToolResponse){
+        awaitingToolResponse=false; dc.send(JSON.stringify({type:"response.create"}));
+      }
       if(m.type==="error") el("status").textContent=m.error?.message || "Call event failed.";
       if(m.type==="conversation.item.input_audio_transcription.completed" && m.transcript) say("Maria",m.transcript);
       if(m.type==="response.output_audio_transcript.done" && m.transcript) say("Adviser",m.transcript);
@@ -165,7 +171,7 @@ el("call").onclick=async()=>{
           if(!applyUpdate({field,value}))throw Error();
           render();note="Updated the on-screen plan.";
         }catch{note="Could not update the field."}
-        dc.send(JSON.stringify({type:"conversation.item.create",item:{type:"function_call_output",call_id:m.call_id,output:note}}));dc.send(JSON.stringify({type:"response.create"}));
+        dc.send(JSON.stringify({type:"conversation.item.create",item:{type:"function_call_output",call_id:m.call_id,output:note}}));awaitingToolResponse=true;
       }
     };
     await pc.setLocalDescription(await pc.createOffer());
