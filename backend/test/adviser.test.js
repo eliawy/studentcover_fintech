@@ -103,3 +103,30 @@ test("provider quota error is recoverable and keeps the case local", async t => 
   t.mock.method(global, "fetch", async () => new Response("private provider details", {status: 429}));
   await assert.rejects(followUp({context, message: "What about sports?"}), {status: 429, message: /quota/});
 });
+
+test("chat returns cards", async t => {
+  queueFetch(t, [
+    calls(call("health_route", {}, 1), call("update_case", {field: "level", value: "Exchange"}, 2)),
+    text("You can apply for an exemption."),
+  ]);
+  const turn = await followUp({context, message: "What applies to me?"});
+  assert.deepEqual(turn.cards.map(c => c.tool), ["health_route"]);
+  assert.equal(turn.cards[0].source, R.SOURCES.health);
+  assert.equal(turn.cards[0].output.id, "ehic");
+});
+
+test("chat carries ticks", async t => {
+  queueFetch(t, [calls(call("mark_done", {item: "applied", done: true}, 1)), text("Noted that you applied.")]);
+  const turn = await followUp({context, message: "I applied yesterday"});
+  assert.deepEqual(turn.updates, [{field: "done", value: {item: "applied", done: true}}]);
+  assert.equal(turn.case.done.applied, true);
+  assert.deepEqual(turn.cards, []);
+});
+
+test("prompt covers memory", async t => {
+  const { requests } = queueFetch(t, [text("unused")]);
+  await startCall({sdp: "v=0 demo", context});
+  const config = JSON.parse(requests[0].options.body.get("session"));
+  assert.match(config.instructions, /open_items/);
+  assert.match(config.instructions, /mark_done/);
+});
