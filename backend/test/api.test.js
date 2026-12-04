@@ -77,4 +77,9 @@ test("partner demo HTTP handoff is local-only and exposes receipt status", async
   assert.equal(receipt.confirmsCoverage, false);
   assert.equal((await send(body, base)).status, 200);
   assert.equal((await (await fetch(base + "/api/partner-sandbox/" + receipt.id)).json()).id, receipt.id);
+  const evidence = await fetch(base + "/api/partner-sandbox/" + receipt.id + "/evidence", {
+    method: "POST", headers: { "Content-Type": "application/json", Origin: base },
+    body: JSON.stringify({ approved: true, evidence: "demo-enrolment" })
+  });
+  assert.equal(evidence.status, 409, "proof cannot be sent before the partner asks");
 });

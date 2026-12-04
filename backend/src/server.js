@@ -49,12 +49,16 @@ async function createServer() {
         if (!local || (req.headers.origin && req.headers.origin !== "http://" + req.headers.host)) {
           return json(res, 403, { error: "Local demo only." });
         }
-        if (req.method === "POST" && url.pathname === "/api/partner-sandbox") {
+        if (req.method === "POST") {
           if (req.headers.origin !== "http://" + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")) {
             return json(res, 403, { error: "Local origin and JSON are required." });
           }
-          const { duplicate, result } = sandbox.submit(await readJson(req));
-          return json(res, duplicate ? 200 : 201, result);
+          if (url.pathname === "/api/partner-sandbox") {
+            const { duplicate, result } = sandbox.submit(await readJson(req));
+            return json(res, duplicate ? 200 : 201, result);
+          }
+          const evidenceCase = /^\/api\/partner-sandbox\/([0-9a-f-]{36})\/evidence$/.exec(url.pathname)?.[1];
+          if (evidenceCase) return json(res, 200, sandbox.addEvidence(evidenceCase, await readJson(req)));
         }
         const id = /^\/api\/partner-sandbox\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
         if (req.method === "GET" && id) return json(res, 200, sandbox.read(id));

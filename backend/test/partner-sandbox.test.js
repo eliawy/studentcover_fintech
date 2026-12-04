@@ -20,6 +20,15 @@ test("sandbox issues a receipt, not coverage, then adds a recipient-specific rep
   assert.match(update.reply, /enrolment/);
   assert.equal(update.confirmsCoverage, false);
   assert.equal("cover" in update, false);
+  assert.deepEqual(update.events.map(x => x.status), ["received", "action_required"]);
+  assert.equal(update.submittedFields.cover, "foreign-statutory");
+  assert.throws(() => sandbox.addEvidence(result.id, { approved: true, evidence: "demo-enrolment", document: "private PDF" }), { status: 400 });
+  const proof = { approved: true, evidence: "demo-enrolment" };
+  const review = sandbox.addEvidence(result.id, proof);
+  assert.deepEqual(review.events.map(x => x.status), ["received", "action_required", "under_review"]);
+  assert.equal(review.status, "under_review");
+  assert.equal(review.confirmsCoverage, false);
+  assert.equal(sandbox.addEvidence(result.id, proof).events.length, 3);
   const insurer = sandbox.submit({ ...body, key: randomUUID(), recipient: "insurer" }).result;
   now += 5000;
   assert.match(sandbox.read(insurer.id).reply, /quote/);
