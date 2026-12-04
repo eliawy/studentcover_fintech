@@ -4,20 +4,22 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>StudentCover · Arrival planner</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
     <script defer src="../shared/credential.js"></script>
     <script defer src="../shared/api.js"></script>
     <script defer src="app.js"></script>
-  </head>
-  <body>
+    <script defer src="planner-support.js"></script>
+  <link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
+  <body class="sc-planner">
     <header>
-      <b><i aria-hidden="true">+</i> StudentCover</b
+      <b><i class="sc-mark sc-waypoint" aria-hidden="true"></i> StudentCover</b
       ><span>Independent insurance planner</span>
     </header>
     <div class="layout">
       <aside>
         <small>YOUR SEMESTER PLAN</small>
+        <button id="open-adviser" class="line">Talk to your adviser</button>
+        <button type="button" id="open-support" class="line" aria-expanded="false" aria-controls="support-panel">Support chat</button>
         <ol id="steps"></ol>
         <hr />
         <p>Classroom prototype<br />Fictional offers and profiles</p>
@@ -27,5 +29,31 @@
       </aside>
       <main id="app"></main>
     </div>
+    <section id="support-panel" aria-labelledby="support-title" hidden>
+      <div class="support-head"><div><h2 id="support-title">Planner support</h2><p>Automated help for this demo</p></div><button type="button" id="support-close" class="line" aria-label="Close support chat">×</button></div>
+      <div id="support-log" role="log" aria-label="Support conversation" aria-relevant="additions"></div>
+      <div class="support-topics" aria-label="Suggested questions">
+        <button type="button" class="line" data-help="How do I start?">Getting started</button>
+        <button type="button" class="line" data-help="What do I need to send?">Documents</button>
+        <button type="button" class="line" data-help="Where is my request?">Request status</button>
+      </div>
+      <form id="support-form"><label class="support-sr" for="support-input">Your support question</label><input id="support-input" placeholder="Ask about the planner" autocomplete="off" maxlength="400" required><button type="submit">Send</button></form>
+      <button type="button" id="support-adviser" class="line">Talk to your adviser</button>
+    </section>
+    <div id="planner-update" hidden><p id="planner-update-text" role="status"></p><button class="line" type="button" id="planner-update-close" aria-label="Dismiss update">×</button></div>
+  <dialog id="adviser-room" style="width:min(940px,95vw);height:85vh;border:0;border-radius:14px;padding:0"><iframe title="StudentCover adviser" style="width:100%;height:100%;border:0"></iframe></dialog>
+    <script>
+      const room = document.querySelector("#adviser-room");
+      document.querySelector("#open-adviser").onclick = () => {
+        room.querySelector("iframe").src = "adviser.html";
+        room.showModal();
+      };
+      window.addEventListener("message", event => {
+        if (event.source !== room.querySelector("iframe").contentWindow || event.data?.type !== "adviser-close") return;
+        window.dispatchEvent(new CustomEvent("adviser-preference", { detail: event.data.priority }));
+        room.close();
+      });
+      room.onclose = () => room.querySelector("iframe").removeAttribute("src");
+    </script>
   </body>
 </html>

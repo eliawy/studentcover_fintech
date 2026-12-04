@@ -328,3 +328,27 @@ ul.verify li.ok{color:#1b5e20}
 ul.verify li.bad{color:#b3261e}
 .button-link{display:inline-block;background:var(--brand);color:#fff;text-decoration:none;border-radius:7px;padding:10px 18px;font-weight:600;margin:3px 6px 3px 0}
 
+
+/* Planner support stays alongside the workflow. */
+#open-support{display:block;margin:6px 0 0}
+#app .example-start{margin-top:20px;max-width:630px}
+#app .example-start p{margin:10px 0}
+#support-panel[hidden],#planner-update[hidden]{display:none!important}
+#support-panel,#planner-update{box-sizing:border-box;position:fixed;z-index:20;right:18px;bottom:18px;width:min(370px,calc(100vw - 36px));background:var(--sc-surface,#fff);border:1px solid var(--sc-line,#cad5eb);border-radius:19px;box-shadow:0 18px 52px #192c5929;color:var(--ink);padding:14px;max-height:calc(100dvh - 36px);overflow:auto}
+#support-panel .support-head,#planner-update{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+#support-panel h2{font-size:1.08rem;margin:0 0 2px}
+#support-panel p,#planner-update p{margin:0;font-size:.84rem;line-height:1.43}
+#support-panel .support-head p{color:var(--muted)}
+#support-close,#planner-update-close{margin:0;padding:2px 9px;font-size:1.2rem;min-width:32px}
+#support-log{min-height:90px;max-height:min(245px,37dvh);overflow:auto;overscroll-behavior:contain;margin:12px 0 8px}
+#support-log p{background:var(--sc-tint,#edf3ff);border:1px solid var(--sc-line,#dbe5ff);padding:8px 10px;margin:0 0 6px;border-radius:9px;overflow-wrap:anywhere}
+#support-log strong{display:block;font-size:.72rem}
+.support-topics{display:flex;flex-wrap:wrap;gap:4px}
+.support-topics button,#support-adviser{font-size:.73rem;margin:0;padding:5px 8px}
+#support-form{display:flex;gap:6px;margin:10px 0 8px}#support-form input{flex:1;min-width:0;margin:0;font-size:.84rem}
+#support-form button{padding:7px 10px}
+.support-sr{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#planner-update{z-index:19;align-items:center;border-left:4px solid var(--brand,#1748cf)}
+#support-panel:not([hidden]) + #planner-update:not([hidden]){right:auto;left:18px}
+@media(max-width:730px){#support-panel:not([hidden]) + #planner-update:not([hidden]){bottom:auto;top:12px}}
+

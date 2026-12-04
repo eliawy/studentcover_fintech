@@ -67,6 +67,13 @@ function studentCover() {
     share: {recipient:"sva", optional:{}, result:null, tamper:null, token:""},
   });
   let state = fresh();
+  window.addEventListener("adviser-preference", event => {
+    const choices = {"Lowest price":"price", "Lower deductible":"deductible"};
+    if (Object.hasOwn(choices, event.detail)) {
+      state.priority = choices[event.detail];
+      render();
+    }
+  });
   let photoUrl = "";
   let pdfName = "";
   let photoVersion = 0;
@@ -120,7 +127,7 @@ function studentCover() {
       : `<img class="policy-photo" src="${photoUrl}" alt="Your selected contract photo">`;
     return `<details class="card" ${photoUrl || state.sampleFound ? "open" : ""}><summary><strong>Review insurance you already have (optional)</strong></summary>
       <p>Add an existing health, travel, liability or household policy to review what it covers. Your health-insurance answer above guides the exemption checklist. The file stays in this browser.</p>
-      <p><a href="Maria-Rossi-sample-travel-policy.pdf" download>Download Maria’s sample travel policy (PDF)</a></p>
+      <p><a href="Maria-Rossi-sample-travel-policy.pdf" download>Download Sample travel policy (PDF)</a></p>
       <label class="photo-picker">Choose a contract PDF or photo<input id="policy-photo" type="file" accept=".pdf,application/pdf,image/jpeg,image/png,image/webp"></label>
       <button type="button" class="line" id="load-sample">Open sample in demo</button>
       <p id="photo-message" role="status"></p>
@@ -196,26 +203,28 @@ function studentCover() {
   const programmes = { "ETH Zurich": "Master", "University of Zurich": "Exchange" };
   function welcome() {
     return `<p class="context">${campus || "Zurich"} · Pre-arrival planning</p>
-      <h1>Which cover do you need in Zurich?</h1>
-      <p class="lead">Maria rents a room from September to February. Her travel policy can help on a weekend away. What happens if her belongings are damaged in the flat?</p>
-      <section class="card note"><h2>Work through Maria’s exchange semester</h2><p>Start with her fictional policy and six-month stay. You can change the dates, trip length and cover before choosing a quote.</p>
-      <button id="example">Review Maria’s cover →</button></section>
-      <button class="line" id="launch">Start with my own details</button>`;
+      <h1>Plan your insurance for Switzerland</h1>
+      <p class="lead">Start with your stay and the insurance you already have. See what you still need to check before comparing cover.</p>
+      <button id="launch">Start your plan →</button>
+      <details class="card example-start"><summary>Try a sample exchange case</summary>
+        <p>Explore a fictional six-month stay with an existing travel policy and a room in a shared flat.</p>
+        <button class="line" id="example">Open sample case →</button>
+      </details>`;
   }
   function semesterEvidence() {
     return `<p class="context">Zurich exchange · Classroom case</p><h1>What follows you to Zurich?</h1>
-      <form><div class="card"><h2>Your stay and your trips</h2><p>Maria has Italian health cover, no Swiss job and a room in a shared flat. A leisure trip is a separate journey during the semester.</p>
+      <form><div class="card"><h2>Your stay and your trips</h2><p>This sample student has Italian health cover, does not work in Switzerland and rents a room in a shared flat. A leisure trip is a separate journey during the semester.</p>
       <div class="grid"><label>Arrival<input required name="arrival" type="date" value="${state.arrival}"></label>
       <label>Departure<input required name="departure" type="date" value="${state.departure}"></label>
       <label>Longest planned leisure trip (days)<input required id="trip-days" type="number" min="1" step="1" value="${state.tripDays}"></label></div></div>
       <section class="card"><h2>Travel interruption · personal policy</h2><p>1 Aug 2028 – 31 Jul 2029. Eligible European leisure trips, including Switzerland, up to 30 days each. Illness or injury can trigger up to CHF 2,000 for unused prepaid costs. Relocation, household losses and routine treatment are excluded.</p>
-      <a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noreferrer">Inspect Maria’s sample policy · page 1 ↗</a>
+      <a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noreferrer">Inspect the sample policy · page 1 ↗</a>
       <p id="trip-finding" role="status"></p><label><input id="confirm-evidence" type="checkbox" ${state.evidenceConfirmed?"checked":""}> Use these sample terms for my comparison</label></section>
       <section class="card"><h2>Does the flat already have cover?</h2><p>The insurer research assistant checked two public AXA pages. Its saved findings are available offline. Retrieved 20 November 2026.</p>
-      <dl><dt>Shared household</dt><dd>AXA describes shared policies that cover named residents. Ask the flatmate for the schedule and confirm the address, names and dates with the insurer. Maria’s inclusion is unknown. <a target="_blank" rel="noreferrer" href="https://www.axa.ch/en/privatkunden/blog/at-home/house-and-home/sharing-a-home.html">Sharing a home · Insurance ↗</a></dd>
+      <dl><dt>Shared household</dt><dd>AXA describes shared policies that cover named residents. Ask the flatmate for the schedule and confirm the address, names and dates with the insurer. The sample student’s inclusion is unknown. <a target="_blank" rel="noreferrer" href="https://www.axa.ch/en/privatkunden/blog/at-home/house-and-home/sharing-a-home.html">Sharing a home · Insurance ↗</a></dd>
       <dt>Damage to the rented room</dt><dd>AXA’s tenant liability example includes sudden damage to rented fixtures and excludes the tenant’s own furniture and ordinary wear. Keep liability and personal belongings as separate decisions. <a target="_blank" rel="noreferrer" href="https://www.axa.ch/en/private-customers/offers/property-living/personal-liability-insurance/tenant-liability-insurance.html">Tenant liability · Damage covered ↗</a></dd></dl>
       <label>Household contents<select id="room-decision"><option value="compare">Compare cover for my belongings</option><option value="defer" ${state.roomDecision==="defer"?"selected":""}>Ask my flatmate first · defer household quote</option></select></label><p id="room-finding" role="status"></p></section>
-      <p><b>Health cover</b> · With state insurance from Italy (EHIC) and no Swiss job, Maria may apply to SVA Zurich for an exemption within three months of arrival. Only the authority decides. <a href="${sva}" target="_blank" rel="noreferrer">Official guidance ↗</a></p>
+      <p><b>Health cover</b> · With state insurance from Italy (EHIC) and no Swiss job, the student may be eligible to apply to SVA Zurich for an exemption within three months of arrival. Only the authority decides. <a href="${sva}" target="_blank" rel="noreferrer">Official guidance ↗</a></p>
       <button>Build my semester comparison →</button></form>`;
   }
   function updateEvidenceFeedback() {
@@ -545,7 +554,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     return [
       { name:"Profile assistant", source:state.imported ? state.campus+" sample enrolment and your edits" : "Your arrival profile",
         check:()=>`Checked your arrival and departure dates. The estimate uses ${billingMonths()} billable months.` },
-      { name:"Policy assistant", source:state.sampleFound ? "Maria’s sample travel policy · page 1" : "Contract review",
+      { name:"Policy assistant", source:state.sampleFound ? "Sample travel policy · page 1" : "Contract review",
         check:policyFinding },
       { name:"Health assistant", source:"Your profile and recorded exemption status",
         check:()=>state.profile.home !== "Zurich" ? "Check with the canton where you live." : state.exemption === "declined" ? "Refusal recorded. Review your decision letter and compare health cover." : healthRoute().title + ". Rule check against the published requirements, not a prediction of the decision." },
@@ -836,6 +845,8 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       if (!providers(state.route).includes(provider) || transition?.[0] !== t.dataset.event) return;
       state.replies[provider] = transition[1];
       render();
+      const update = {requested:"Action needed: the sample insurer asks for a start date.", quoted:"Your sample quote is ready to review.", issued:"Your sample policy is ready to review."}[transition[1]];
+      if (update) document.dispatchEvent(new CustomEvent("studentcover-demo-update",{detail:update}));
     } else if (t.dataset.route) {
       state.route = t.dataset.route;
       go(2);
