@@ -117,6 +117,39 @@
     out.items = [...facts, ...ticks.filter(t => !t.done), ...gaps(c).map(g => ({...g, tickable: false, done: false})), ...ticks.filter(t => t.done)];
     return out;
   }
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const longDate = iso => { const [y, m, d] = iso.split("-").map(Number); return d + " " + MONTHS[m - 1] + " " + y; };
+  // A returning student gets one welcome-back, not one per reload.
+  function needsWelcomeBack(c) {
+    const h = Array.isArray(c.history) ? c.history : [];
+    const last = h.at(-1);
+    return h.some(e => e[0] !== "Adviser") && !(Array.isArray(last?.[3]) && last[3].some(k => k.welcome));
+  }
+  function welcomeBack(c, day) {
+    const o = openItems(c, day);
+    const open = o.items.filter(i => !i.done);
+    let text = "Welcome back" + (c.name ? ", " + c.name : "") + ".";
+    if (!open.length) text += " Everything on your list is done.";
+    else {
+      text += " Still open: " + open[0].label.replace(/\.$/, "") + ".";
+      if (o.deadline && open.some(i => i.tickable)) {
+        const d = o.daysLeft;
+        text += d >= 0 ? " Your deadline to prove health cover is " + longDate(o.deadline) + ", " + (d === 0 ? "today" : d + (d === 1 ? " day" : " days") + " from today") + "."
+          : " Your deadline to prove health cover was " + longDate(o.deadline) + ", " + -d + (d === -1 ? " day" : " days") + " ago. Act now.";
+      }
+    }
+    return {text, card: {tool: "open_items", output: o, source: R.SOURCES.health, welcome: true}};
+  }
+  // Adviser case -> planner fields (one way, on the student's request). null when there is nothing to hand over.
+  function toPlannerState(c) {
+    if (!c || !(c.name || c.policy || c.work || c.arrival)) return null;
+    const done = c.done || {};
+    const docs = {};
+    for (const k of Object.keys(done)) if (done[k] === true && !Object.hasOwn(ACTIONS, k)) docs[k] = true;
+    return {profile: {first: c.name, policy: c.policy, work: c.work, level: c.level, home: c.home},
+      arrival: c.arrival, departure: c.departure, needs: [...c.needs], priority: PRIORITY_KEYS[c.priority] || "",
+      tripDays: c.trip || 0, docs, exemption: done.applied ? "pending" : "prepare"};
+  }
   function routeStatus(c) {
     const route = R.healthRoute(profileOf(c));
     if (route.id === "ehic") return tickables(c).filter(t => t.id !== "enquiry").every(t => (c.done || {})[t.id]) ? {label: "Ready", level: "green"} : {label: "Check", level: "amber"};
@@ -308,5 +341,5 @@
     }
   }
 
-  return {PRIORITIES, CASE_FIELDS, CARD_TOOLS, TOOLS, blankCase, migrateCase, runTool, keyFacts, today, openItems, routeStatus};
+  return {PRIORITIES, CASE_FIELDS, CARD_TOOLS, TOOLS, blankCase, migrateCase, runTool, keyFacts, today, openItems, routeStatus, needsWelcomeBack, welcomeBack, toPlannerState};
 });

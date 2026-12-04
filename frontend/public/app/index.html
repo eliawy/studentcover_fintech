@@ -9,6 +9,7 @@
     <script defer src="../shared/credential.js"></script>
     <script defer src="../shared/api.js"></script>
     <script defer src="../shared/rules.js"></script>
+    <script defer src="../shared/adviser-tools.js"></script>
     <script defer src="app.js"></script>
   </head>
   <body data-theme="uzh">
@@ -37,8 +38,10 @@
         room.showModal();
       };
       window.addEventListener("message", event => {
-        if (event.source !== room.querySelector("iframe").contentWindow || event.data?.type !== "adviser-close") return;
-        window.dispatchEvent(new CustomEvent("adviser-preference", { detail: event.data.priority }));
+        if (event.source !== room.querySelector("iframe").contentWindow) return;
+        if (event.data?.type === "adviser-close") window.dispatchEvent(new CustomEvent("adviser-preference", { detail: event.data.priority }));
+        else if (event.data?.type === "adviser-handoff") window.dispatchEvent(new CustomEvent("adviser-handoff"));
+        else return;
         room.close();
       });
       room.onclose = () => room.querySelector("iframe").removeAttribute("src");

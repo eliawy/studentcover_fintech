@@ -59,6 +59,24 @@ function studentCover() {
       render();
     }
   });
+  // "Take this to my planner" in the adviser room: fill the planner from the adviser's saved case (one way).
+  function applyHandoff() {
+    let plan = null;
+    try { plan = SCTools.toPlannerState(SCTools.migrateCase(JSON.parse(localStorage.getItem("studentcover.adviser.v2")))); } catch (err) { /* nothing saved */ }
+    if (!plan) return;
+    state.example = false;
+    for (const [k, v] of Object.entries(plan.profile)) if (v) state.profile[k] = v;
+    if (plan.arrival) state.arrival = plan.arrival;
+    if (plan.departure) { state.departure = plan.departure; state.customDeparture = true; }
+    if (plan.needs.length) state.needs = plan.needs;
+    if (plan.priority) state.priority = plan.priority;
+    if (plan.tripDays) state.tripDays = plan.tripDays;
+    state.tools.docs = {...state.tools.docs, ...plan.docs};
+    if (plan.exemption === "pending") state.exemption = "pending";
+    state.handoff = true;
+    go(0);
+  }
+  window.addEventListener("adviser-handoff", applyHandoff);
   let photoUrl = "";
   let pdfName = "";
   let photoVersion = 0;
@@ -212,7 +230,7 @@ function studentCover() {
   }
   function profile() {
     if (state.example) return semesterEvidence();
-    return `<h1>Your arrival profile</h1>
+    return `<h1>Your arrival profile</h1>${state.handoff ? '<section class="card note"><p>Filled in from your conversation with Mila. Check the details and add the missing ones.</p></section>' : ""}
 ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details imported" : "Preview later integration · use your " + campus + " sample record?"}</h2><p>${state.imported ? "Review your details below and edit anything that has changed." : "Allow StudentCover to fill your given name, family name, email, date of birth, university and programme from the fictional enrolment record. You can also fill the form manually."}</p>${state.imported ? "" : '<button id="import">Allow sample import</button>'}</section>` : ""}
 <form><h2>Applicant profile</h2><div class="card grid">${Object.entries(identity).map(([k,label])=>`<label>${label}<input name="${k}" required type="${k==="email"?"email":k==="birth"?"date":"text"}" value="${escapeText(state.profile[k])}"></label>`).join("")}${Object.entries(fields)
       .map(
@@ -839,5 +857,9 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   };
   render();
   loadWallet().then(() => { if (state.wallet) render(); });
+  if (new URLSearchParams(location.search).get("handoff") === "1") {
+    const url = new URL(location.href); url.searchParams.delete("handoff"); history.replaceState(null, "", url);
+    applyHandoff();
+  }
 }
 studentCover();

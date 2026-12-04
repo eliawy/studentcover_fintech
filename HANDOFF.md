@@ -26,6 +26,20 @@ On top of that:
 5. **Guided rehearsal** (no key, no network) follows the same story with the same tools, so its answers match the live AI.
 6. Docker: the backend image is built from the repository root and includes `shared/`.
 
+## Update 4 Dec: cards, ticks, welcome back, planner hand-off
+
+Spec `docs/superpowers/specs/2026-12-03-adviser-cards-planner-memory-design.md`, plan
+`docs/superpowers/plans/2026-12-04-adviser-cards-planner-memory.md`.
+
+- Every rule tool Mila uses shows a **card** under her message (route with Check/Ready/Stop label and countdown,
+  trip check, offers, costs, exemption pack, to-do list), with its source. Saved with the conversation.
+- **Tick boxes** on the cards (documents, applied, insured, enquiry sent) are stored in the case; Mila can also tick
+  after the student confirms (`mark_done`). The right panel is now a short summary.
+- **Welcome back**: reopening the room with an existing conversation adds one message with what is still open
+  (`open_items`), counted from today's date. In a live call Mila starts by calling `open_items`.
+- **Take this to my planner** fills the planner's profile, dates, needs, priority, trip, ticked documents and the
+  exemption checklist ("Waiting for a decision" once applied). One way only.
+
 ## Run it
 
 Node 22.9 or later, Chrome for the call.
@@ -48,7 +62,7 @@ Without a key, or without network: **Use guided rehearsal**. It also works from 
 
 ## What was tested
 
-- `npm test`: 28 tests (rules, tools, server call/chat with mocked OpenAI, existing credential API).
+- `npm test`: 43 tests (28 on 3 Dec) (rules, tools, server call/chat with mocked OpenAI, existing credential API).
 - Planner: old and new version driven through the same clicks (Maria's example, 6 health profiles, cover check,
   life events, cost simulator, offers); rendered HTML identical. No console errors apart from the expected
   `/api/health` 404 in static mode.
@@ -73,15 +87,23 @@ real call, Safari and Firefox.
 
 ## Demo script (about 2 minutes)
 
+The story uses real dates: Luca arrived on 15 Sep 2026, so on 9 Dec 2026 his deadline to prove health cover
+(15 Dec 2026) is 6 days away. If the presentation moves past 15 Dec, the cards say "… days ago — act now".
+
 1. Planner → **Talk to your adviser** → **Start AI call**. Mila greets and asks the name.
 2. "I'm Luca, I have an EHIC from Italy and I work Saturdays in Milan." Mila asks whether any work happens in
-   Switzerland. "Only in Milan." Then programme, canton, dates (1 Sep 2028 to 28 Feb 2029).
-3. Mila explains the EHIC exemption route with documents and the deadline; the source shows under the message.
-4. "My longest trip is 31 days." Over the sample policy's limit.
-5. "Lowest price." Offers on the shared screen.
-6. "Can you draft my enquiry?" Draft on the shared screen; review it.
-7. **End call.** In the chat: "I've just started an internship in Zurich." Work changes to *Working in Switzerland*;
-   the health route changes to Swiss health insurance, with source.
+   Switzerland. "Only in Milan." Then programme, canton, dates (15 Sep 2026 to 28 Feb 2027).
+3. Mila explains the EHIC exemption route. A card appears under her message: **Check** label, "Apply by 15 Dec 2026 ·
+   6 days left", the two documents and "Apply to SVA Zurich" as tick boxes, with the source.
+4. Tick "Proof of enrolment" on the card: the summary on the right shows 1 of 2 documents ready.
+5. "My longest trip is 31 days." **Gap** card (over the 30-day limit, and the stay is outside the sample policy's dates).
+6. "Lowest price." Offers card (CHF 41 / 53 / 71).
+7. "Can you draft my enquiry?" Draft on the shared screen.
+8. **End call.** In the chat: "I've just started an internship in Zurich." Life-event card, then the route card turns
+   **Stop**: Swiss health insurance needed.
+9. Close the adviser room and open it again: Mila says "Welcome back, Luca. Still open: Take out Swiss health
+   insurance. Your deadline … 6 days from today." with a to-do card.
+10. **Take this to my planner**: the planner opens on the profile step, filled in from the conversation.
 
 **Venue fallback:** if the network or the key fails, click **Use guided rehearsal** and click through the suggested
 replies: same story, same rules, no network.

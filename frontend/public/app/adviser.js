@@ -187,7 +187,7 @@ function rehearsal(input) {
     return reply("Thanks. " + ask());
   }
   const iso = [...input.matchAll(/\b(\d{4}-\d{2}-\d{2})\b/g)].map(m => m[1]);
-  const dates = iso.length >= 2 ? iso : /1 sep\w* 2028.*28 feb\w* 2029/.test(t) ? ["2028-09-01", "2029-02-28"] : null;
+  const dates = iso.length >= 2 ? iso : /15 sep\w* 2026.*28 feb\w* 2027/.test(t) ? ["2026-09-15", "2027-02-28"] : null;
   if (dates) {
     const a = T.runTool("update_case", {field: "arrival", value: dates[0]}, {...state, departure: ""});
     if (a.output.error) return reply("I couldn’t read those dates. Please use YYYY-MM-DD.");
@@ -218,7 +218,7 @@ function suggestions() {
   if (!state.work && !state.workNote) return ["I work Saturdays in Milan", "I don’t work"];
   if (!state.work) return ["Only in Milan", "Some of it from Zurich"];
   if (!state.level) return ["Exchange at UZH, living in Zurich"];
-  if (!state.arrival) return ["2028-09-01 to 2029-02-28"];
+  if (!state.arrival) return ["2026-09-15 to 2027-02-28"];
   if (!state.trip) return ["My longest trip is 31 days", "About 7 days"];
   if (!state.priority) return ["Lowest price", "Lower deductible"];
   if (!state.draft) return ["Draft my enquiry"];
@@ -374,6 +374,7 @@ function render() {
   el("student-label").textContent = (state.name || "Student") + " · You";
   el("plan-title").textContent = state.name ? state.name + "’s semester plan" : "Your semester plan";
   el("plan").replaceChildren(summary());
+  el("handoff").disabled = !T.toPlannerState(state);
   el("paper").hidden = !state.draft;
   if (document.activeElement !== el("letter")) el("letter").value = state.draft || "";
   document.querySelector("form button").disabled = pending || (el("call").disabled && channel?.readyState !== "open");
@@ -463,6 +464,13 @@ el("clear").onclick = () => {
 el("back").onclick = () => { if (window.parent !== window) parent.postMessage({type: "adviser-close", priority: state.priority}, "*"); else location.href = "index.html" + location.search; };
 window.addEventListener("pagehide", () => { stopCall("Call ended"); window.speechSynthesis?.cancel(); });
 render();
+// Returning student: Mila opens with what is still open (once, not on every reload).
+if (T.needsWelcomeBack(state)) { const w = T.welcomeBack(state, T.today()); say("Adviser", w.text, [w.card.source], [w.card]); }
+el("handoff").onclick = () => {
+  if (!T.toPlannerState(state)) return;
+  if (window.parent !== window) parent.postMessage({type: "adviser-handoff"}, "*");
+  else { const q = new URLSearchParams(location.search); q.set("handoff", "1"); location.href = "index.html?" + q; }
+};
 
 el("mute").onclick = () => {
   const track = stream?.getAudioTracks()[0];

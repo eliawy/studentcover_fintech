@@ -186,3 +186,38 @@ test("migrates cards and done", () => {
   assert.deepEqual(T.migrateCase({...T.blankCase()}).done, {});
   assert.deepEqual(T.blankCase().done, {});
 });
+
+// ---- welcome back and planner hand-off ----
+test("welcome back once", () => {
+  const c = {...luca(), history: [["Adviser", "Hi"], ["Student", "I'm Luca"]]};
+  assert.equal(T.needsWelcomeBack(c), true);
+  const w = T.welcomeBack(c, "2026-12-09");
+  assert.match(w.text, /^Welcome back, Luca\./);
+  assert.match(w.text, /15 Dec 2026/);
+  assert.equal(w.card.tool, "open_items");
+  assert.equal(w.card.welcome, true);
+  assert.equal(w.card.source, R.SOURCES.health);
+  c.history.push(["Adviser", w.text, [w.card.source], [w.card]]);
+  assert.equal(T.needsWelcomeBack(c), false);
+  assert.equal(T.needsWelcomeBack({...luca(), history: [["Adviser", "Hi"]]}), false);
+  assert.match(T.welcomeBack({...T.blankCase(), history: c.history}, "2026-12-09").text, /^Welcome back\./);
+});
+test("welcome back when all done", () => {
+  const done = {[R.ENROL_PROOF]: true, "Copy of your EHIC or GHIC": true, applied: true};
+  assert.match(T.welcomeBack({...luca(), done}, "2026-12-09").text, /Everything on your list is done/);
+});
+test("planner mapping", () => {
+  const p = T.toPlannerState({...luca(), priority: "Lowest price", trip: 31, needs: ["Liability"], done: {applied: true, [R.ENROL_PROOF]: true}});
+  assert.deepEqual(p.profile, {first: "Luca", policy: R.POLICY.ehic, work: "No Swiss employment", level: "Exchange", home: "Zurich"});
+  assert.equal(p.arrival, "2026-09-15");
+  assert.equal(p.departure, "2027-02-28");
+  assert.equal(p.priority, "price");
+  assert.equal(p.tripDays, 31);
+  assert.equal(p.exemption, "pending");
+  assert.deepEqual(p.needs, ["Liability"]);
+  assert.deepEqual(p.docs, {[R.ENROL_PROOF]: true});
+  assert.equal(T.toPlannerState({...T.blankCase(), name: "Ana"}).exemption, "prepare");
+});
+test("empty case does not hand off", () => {
+  assert.equal(T.toPlannerState(T.blankCase()), null);
+});
