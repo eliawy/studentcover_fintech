@@ -146,3 +146,18 @@ dl{margin:8px 0 15px}dt{font-size:.73rem;font-weight:720;color:#37568c}dd{margin
 #partner-update[data-status="action_required"] #partner-status{background:#fff3df;color:#62451a}
 #partner-update[data-status="under_review"] #partner-status{background:#e8f4ed;color:#204e3d}
 #partner-timeline li{border-bottom:0;border-left:2px solid #cbd9ee;padding:.28rem 0 .28rem .55rem;margin-left:.16rem}
+
+
+/* Local partner replies appear without stealing the student's focus. */
+.partner-notification{position:fixed;z-index:120;right:clamp(.75rem,3vw,2rem);bottom:max(1rem,env(safe-area-inset-bottom));display:grid;grid-template-columns:2.25rem minmax(0,1fr) auto;align-items:start;gap:.75rem;width:min(27rem,calc(100vw - 1.5rem));padding:.95rem;border:1px solid #c5d4ed;border-radius:17px;background:#fff;box-shadow:0 14px 40px #172e6036;color:#162846;animation:partner-reply-in 320ms cubic-bezier(.22,.8,.24,1) both}
+.partner-notification[hidden]{display:none!important}
+.partner-notification .partner-notification-icon{display:grid;place-items:center;aspect-ratio:1;border-radius:11px;background:#e7efff;color:#24469e;font-weight:800}
+.partner-notification p,.partner-notification h2{margin:0}
+.partner-notification .partner-notification-kicker{font-size:.66rem;font-weight:800;letter-spacing:.08em;color:#3e5887}
+.partner-notification h2{font-size:1rem;margin:.2rem 0 .25rem}
+#partner-notification-text{font-size:.8rem;line-height:1.4;margin-bottom:.55rem;color:#405471}
+#partner-notification-open{font-size:.78rem;padding:.45rem .7rem}
+.partner-notification .partner-notification-dismiss{padding:.1rem .45rem;min-width:2rem;min-height:2rem;font-size:1.25rem}
+#partner-update-title:focus-visible{outline:2px solid #24469e;outline-offset:4px}
+@keyframes partner-reply-in{from{opacity:0;transform:translateY(.85rem) scale(.98)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.partner-notification{animation:none}}

@@ -51,9 +51,15 @@
   </form>
 
   <div id="partner-update" hidden>
-    <h4>Latest update</h4><p id="partner-status" role="status" aria-live="polite"></p>
+    <h4 id="partner-update-title" tabindex="-1">Latest update</h4><p id="partner-status" role="status" aria-live="polite"></p>
     <div class="controls"><button type="button" id="partner-proof" hidden>Add sample enrolment proof</button><button type="button" class="line" id="partner-refresh" hidden>Check status</button></div>
     <ol id="partner-timeline" class="partner-timeline" aria-label="Request timeline" hidden></ol>
     <button type="button" class="line" id="partner-reset" hidden>Start a new rehearsal</button>
   </div>
-</section><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main><audio autoplay></audio></body></html>
+</section><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main>
+<aside id="partner-notification" class="partner-notification" aria-label="Demo partner notifications" hidden>
+  <div class="partner-notification-icon" aria-hidden="true">↗</div>
+  <div><p class="partner-notification-kicker">SIMULATED PARTNER REPLY</p><h2 id="partner-notification-title"></h2><p id="partner-notification-text"></p>
+  <button type="button" id="partner-notification-open">Open request</button></div>
+  <button type="button" class="line partner-notification-dismiss" id="partner-notification-dismiss" aria-label="Dismiss demo notification">×</button>
+</aside><audio autoplay></audio></body></html>

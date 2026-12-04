@@ -5,6 +5,8 @@ window.StudentCoverPartner = (() => {
   const status = find("partner-status"), updateBox = find("partner-update"), consent = form.elements.approved, submit = find("partner-submit");
   const refresh = find("partner-refresh"), preview = find("partner-preview"), proof = find("partner-proof");
   const reset = find("partner-reset"), docs = find("partner-documents"), timeline = find("partner-timeline");
+  const notification = find("partner-notification");
+  const notificationTitle = find("partner-notification-title"), notificationText = find("partner-notification-text");
   const baseKey = "studentcover.partnerSandbox.v1";
   const names = { received: "Received", action_required: "Action required", under_review: "Under review" };
   const institutions = {
@@ -18,6 +20,7 @@ window.StudentCoverPartner = (() => {
   }
   const fieldNames = ["recipient", "cover", "work", "enrolment"];
   let scope = "default", id = "", key = "", pending = false, epoch = 0, timer = 0, receipt = null, prefilled = false;
+  const shownReplies = new Set();
   const storageKey = () => baseKey + (scope === "default" ? "" : "." + scope);
   function restoreId() { try { id = sessionStorage.getItem(storageKey()) || ""; } catch {} }
   restoreId();
@@ -60,6 +63,34 @@ window.StudentCoverPartner = (() => {
     evidence("Proof of enrolment", proofAdded ? "Sample added" : proofAvailable ? "Available" : "Missing", proofAdded ? "Recorded in the simulation. No PDF uploaded." : proofAvailable ? "Not attached to this request." : "Needed in the sample exemption case.");
     evidence(isCantonal ? "Exemption decision" : "New policy", "No decision", isCantonal ? "A receipt is not an exemption." : "No policy issued and no cover activated.");
   }
+  function closeNotification(moveFocus = false) {
+    if (notification.hidden) return;
+    const focused = notification.contains(document.activeElement);
+    notification.hidden = true;
+    if (moveFocus && focused) find("partner-update-title").focus();
+  }
+  function notifyReply(next) {
+    if (next.status !== "action_required" && next.status !== "under_review") return;
+    const marker = next.id + ":" + next.status;
+    const storedKey = storageKey() + ".last-notified";
+    if (shownReplies.has(marker)) return;
+    shownReplies.add(marker);
+    try {
+      if (sessionStorage.getItem(storedKey) === marker) return;
+      sessionStorage.setItem(storedKey, marker);
+    } catch {}
+    notificationTitle.textContent = next.requestedEvidence === "demo-enrolment"
+      ? "Enrolment proof needed"
+      : next.status === "under_review" ? "Sample proof received" : institutions[next.recipient].name + " needs more details";
+    notificationText.textContent = institutions[next.recipient].name + " (demo): " + next.reply;
+    find("partner-notification-open").textContent = next.requestedEvidence === "demo-enrolment" ? "Open proof request" : "Open request";
+    notification.hidden = false;
+  }
+  find("partner-notification-dismiss").onclick = () => closeNotification(true);
+  find("partner-notification-open").onclick = () => {
+    closeNotification();
+    (receipt?.requestedEvidence === "demo-enrolment" && !proof.hidden && !proof.disabled ? proof : find("partner-update-title")).focus();
+  };
   function setReceipt(next) {
     if (next.mode !== "sandbox" || !names[next.status]) throw new Error("Unexpected partner response.");
     receipt = next; id = next.id;
@@ -77,6 +108,7 @@ window.StudentCoverPartner = (() => {
     previewForm(!form.hidden);
     clearTimeout(timer);
     if (next.status === "received") timer = setTimeout(update, 4400);
+    else notifyReply(next);
   }
   async function call(url, options) {
     const response = await fetch(url, { cache: "no-store", ...options });
@@ -100,11 +132,11 @@ window.StudentCoverPartner = (() => {
     } finally { if (token === epoch) { pending = false; lock(); } }
   }
   function eraseReceipt() {
-    clearTimeout(timer); id = ""; key = ""; receipt = null; consent.checked = false;
+    closeNotification(); clearTimeout(timer); id = ""; key = ""; receipt = null; consent.checked = false;
     try { sessionStorage.removeItem(storageKey()); } catch {}
   }
   function clearView() {
-    epoch++; pending = false; prefilled = false; clearTimeout(timer);
+    closeNotification(); epoch++; pending = false; prefilled = false; clearTimeout(timer);
     receipt = null; id = ""; key = "";
     form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
     panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();
