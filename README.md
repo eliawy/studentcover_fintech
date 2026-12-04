@@ -141,3 +141,30 @@ All optional, see `.env.example`.
 - The Docker setup (`docker-compose.yml`, both Dockerfiles, `nginx.conf`) was written but **not run** on the machine it was
   authored on, which had no Docker. The backend, the tests and the browser flow in all three modes were run.
 - Section 5 of the thesis text was written against the earlier flat file layout and may need its file names updated by whoever owns it.
+
+## Run the live AI adviser
+
+Use Node 22.9 or later. From the repository root, copy `.env.example` to `.env`, set `OPENAI_API_KEY` in that file, and run `npm start`. No package installation is required. Open the adviser URL printed by the server. With the example configuration it is http://127.0.0.1:8088/app/adviser.html. The planner also has a **Talk to your adviser** button. The local presenter server binds to loopback. The existing Docker setup and static files support the guided rehearsal.
+
+Choose **Start AI call**, allow microphone access, and speak normally. The browser exchanges audio over WebRTC with OpenAI. Type or speak during the call, mute the microphone, or choose **End call** to continue by text. AI follow-up chat uses the saved case and recent transcript and can correct facts, compare fictional offers and revise a draft. The shared screen updates as confirmed facts arrive. Use **Return to planner** inside the adviser opened from the planner to apply a recognised comparison preference. Real insurer requests are outside this classroom demo.
+
+For the presentation, mention a Saturday job in Milan, describe a 31-day leisure trip, and ask about a lower deductible. Ask for an enquiry draft. End the call and type “I now have an internship in Zurich.” Check the updated employment entry and ask for a revised draft. Review and save it. The conversation and plan are saved in this browser on this origin. **Clear saved case** resets both. Use a fictional student. Live mode sends audio, messages and recent case context to OpenAI and uses your project's API quota. The API key stays on the server.
+
+If the microphone prompt is blocked, enable microphone permission for the local site in the browser and operating system. If voice or chat reports a provider error, check the project's key, quota and access to the model IDs in `.env`, then restart. **Use guided rehearsal** explicitly selects the key-free scripted mode.
+
+Run `npm test` for the backend and adviser tests. Tests mock OpenAI. To verify actual audio, open the local URL, start a call, listen for a greeting, interrupt with a question, confirm the shared screen changes, and continue the same topic by text after ending the call.
+
+## After the call: Coverage review
+
+End a connected call to open the Coverage review automatically. In Guided
+rehearsal or chat, take a turn and choose **Review this discussion**. The panel
+separates student-reported information, things to check against actual wording,
+and concrete next steps. The sample trip-length check links back to the fictional
+policy, and does not confirm actual coverage. Follow-up prompts open in the text
+box for review before sending. The summary updates when captured facts change
+and can be downloaded as text. A changed case fact invalidates any old advice
+enquiry draft; draft a new one before sending it yourself.
+
+The summary is computed locally; finishing a call does not make another AI
+request. Case data stays in the same browser/origin unless explicitly cleared.
+Active live calls and live chat still use the provider as described above.

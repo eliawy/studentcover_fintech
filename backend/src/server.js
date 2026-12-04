@@ -3,6 +3,7 @@ const http = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
 const config = require("./config");
+const { startCall, followUp } = require("./adviser");
 const { loadIssuer } = require("./credential");
 
 const json = (res, status, body) => {
@@ -42,6 +43,20 @@ async function createServer() {
       }
       if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, issuer: { name: issuer.name, kid: issuer.kid } });
       if (req.method === "GET" && url.pathname === "/api/issuer") return json(res, 200, { name: issuer.name, kid: issuer.kid, jwk: issuer.publicJwk });
+      if (["/api/adviser", "/api/adviser/chat"].includes(url.pathname)) {
+        // This paid voice route is for a presenter running the app on their own computer.
+        const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
+          && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "");
+        const enabled = Boolean(local && process.env.OPENAI_API_KEY);
+        if (req.method === "GET") return json(res, 200, { enabled });
+        if (req.method !== "POST" || !enabled) return json(res, 403, {error:"Voice unavailable"});
+        if (req.headers.origin !== "http://" + req.headers.host) return json(res, 403, {error:"Local origin required"});
+        const body = await readJson(req);
+        if (url.pathname.endsWith("/chat")) return json(res, 200, await followUp(body));
+        const answer = await startCall(body);
+        res.writeHead(200, {"Content-Type":"application/sdp","Cache-Control":"no-store"});
+        return res.end(answer);
+      }
       // DEMO: stands in for the university's enrolment system. In production this call is made by the
       // university after it authenticates the student, never directly from a browser.
       if (req.method === "POST" && url.pathname === "/api/issue") {
@@ -60,7 +75,7 @@ async function createServer() {
     handle().catch((err) => {
       const status = err.status || 500;
       if (status >= 500) console.error(req.method, req.url, err);
-      json(res, status, { error: status >= 500 ? "internal error" : err.message });
+      json(res, status, { error: status >= 500 && !err.providerFailure ? "Request failed. Please try again." : err.message });
     });
   });
 }

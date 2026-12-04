@@ -2,3 +2,5 @@
 node_modules/
 backend/data/
 .DS_Store
+
+/data/

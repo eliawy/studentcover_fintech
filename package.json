@@ -1,0 +1,9 @@
+{
+  "name": "studentcover-live-demo",
+  "private": true,
+  "engines": { "node": ">=22.9" },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env backend/src/demo.js",
+    "test": "node --test backend/test/*.test.js"
+  }
+}

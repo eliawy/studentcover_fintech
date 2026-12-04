@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="call-orb.js"></script><script defer src="coverage-review.js"></script><script defer src="adviser.js"></script><link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
+<body class="sc-adviser"><header><strong><span class="sc-mark sc-waypoint" aria-hidden="true"></span>StudentCover</strong><button id="back">Return to planner</button></header>
+<main><section class="room"><small>SEMESTER CONSULTATION</small><h1>Your adviser room</h1>
+<div class="voice-stage" id="voice-stage" data-state="ready">
+<div class="voice-art" id="voice-art" data-mode="ready" aria-hidden="true">
+  <div class="voice-orb"><span class="orb-halo"></span><span class="orb-glass"></span><span class="orb-light"></span>
+  <svg class="orb-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18M9 9v3a3 3 0 0 0 5.1 2.1M9 5a3 3 0 0 1 6 0v5m-9 2a6 6 0 0 0 10.2 4.3M18 12v.5M12 18v3m-3 0h6"/></svg>
+  </div>
+</div>
+<div class="voice-state">
+  <div class="voice-status" role="status" aria-atomic="true"><span class="voice-cue" aria-hidden="true"></span><strong id="voice-label">Ready to talk</strong></div>
+  <p id="voice-hint">Your microphone is off.</p>
+</div>
+<div class="controls call-controls"><button id="call">Start AI call</button><button id="mute" hidden>Mute microphone</button><button id="end" hidden>End call</button><button id="demo">Use guided rehearsal</button><button id="sound" hidden>Read replies aloud</button></div></div>
+<p id="status" role="status">AI adviser · checking connection</p>
+<h2 class="log-heading">Conversation</h2><div id="log" role="log" aria-label="Conversation"></div><div id="choices"></div>
+<button type="button" id="finish-review" class="review-finish">Review this discussion</button>
+<form><label for="message">Follow-up chat</label><div class="controls"><input id="message" placeholder="Ask about travel, work or your plan" required maxlength="500"><button>Send</button></div></form></section>
+<aside><small>SEMESTER COVERAGE</small><h2 id="plan-title">Your plan</h2><section id="coverage-review" class="coverage-review" hidden aria-labelledby="coverage-title">
+<div class="review-next">
+  <p class="review-kicker">NEXT STEP</p><h3 id="coverage-title" tabindex="-1"></h3>
+  <p id="review-next-note"></p><button type="button" id="review-next-action"></button>
+</div>
+<p class="review-disclaimer">Nothing has been verified, bought, or sent.</p>
+<details class="review-details">
+  <summary>See plan details</summary>
+  <div id="review-content"></div>
+  <div id="review-prompts" class="controls"></div>
+  <button type="button" id="export-review">Download summary</button>
+</details>
+</section><div id="plan"></div><details id="comparison" class="review-details" hidden><summary>Compare sample liability quotes</summary><p>Fictional six-month totals include the CHF 5 service fee.</p><div id="offers"></div></details>
+<div id="paper" hidden><label for="letter">Review enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></div><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main><audio autoplay></audio></body></html>
