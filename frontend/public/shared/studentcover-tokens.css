@@ -1,0 +1,14 @@
+/* StudentCover / Student Folio v0.1 */
+:root {
+  --sc-ink:#172746; --sc-muted:#4d5b70; --sc-paper:#f6f5f0; --sc-surface:#fffefa;
+  --sc-line:#d8dce3; --sc-control:#a0abc0; --sc-action:#214eb8; --sc-action-hover:#173c95;
+  --sc-sky:#eaf1ff; --sc-sage:#e8f1eb; --sc-sage-ink:#235742;
+  --sc-amber:#fff0d4; --sc-amber-ink:#72440d;
+  --sc-rose:#fbe9e9; --sc-rose-ink:#8c2f3c;
+  --sc-font:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+  --sc-radius-control:12px; --sc-radius-panel:22px; --sc-radius-pill:999px;
+  --sc-gap-1:4px; --sc-gap-2:8px; --sc-gap-3:12px; --sc-gap-4:16px;
+  --sc-gap-6:24px; --sc-gap-8:32px; --sc-gap-12:48px;
+  --sc-shadow:0 10px 28px #1727460d;
+  --sc-quick:150ms; --sc-normal:240ms; --sc-ease:cubic-bezier(.2,.75,.28,1);
+}

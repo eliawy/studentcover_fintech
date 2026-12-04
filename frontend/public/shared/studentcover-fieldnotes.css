@@ -1,0 +1,48 @@
+/* StudentCover / Fieldnotes. Opt out with ?design=folio. */
+@font-face{font-family:"Instrument Sans";src:url("fieldnotes-fonts/InstrumentSans.ttf") format("truetype");font-weight:400 700;font-style:normal;font-display:swap}
+@font-face{font-family:"Newsreader";src:url("fieldnotes-fonts/Newsreader.ttf") format("truetype");font-weight:200 800;font-style:normal;font-display:swap}
+:root[data-design=fieldnotes]{
+  --sc-paper:#f3ede3;--sc-surface:#fffcf7;--sc-ink:#31252e;--sc-muted:#5e5259;
+  --sc-action:#a13222;--sc-action-hover:#84281c;--sc-sky:#f8e8df;
+  --sc-line:#dcd1c5;--sc-control:#a99790;
+  --sc-sage:#e8eee2;--sc-sage-ink:#38543e;
+  --sc-amber:#fff0cf;--sc-amber-ink:#744412;
+  --sc-rose:#fae3e0;--sc-rose-ink:#8a302e;
+  --sc-font:"Instrument Sans",system-ui,sans-serif;
+  --sc-display:"Newsreader",Georgia,serif;
+  --sc-radius-panel:15px;--sc-radius-control:10px;
+  --sc-shadow:0 5px 16px #442d1b0a;
+}
+[data-design=fieldnotes] body :is(h1){font-family:var(--sc-display);font-size:clamp(37px,5.9vw,68px);font-weight:500;line-height:1.03;letter-spacing:-.045em}
+[data-design=fieldnotes] body.sc-adviser h1{font-size:clamp(39px,5.2vw,58px);margin-bottom:9px}
+[data-design=fieldnotes] body :is(h2,h3){font-weight:630;letter-spacing:-.025em}
+[data-design=fieldnotes] body small{color:var(--sc-action)}
+[data-design=fieldnotes] body :is(header strong,header b){letter-spacing:-.032em}
+[data-design=fieldnotes] .sc-mark::after{border-color:#f2ad96}
+[data-design=fieldnotes] .sc-adviser #call:hover,[data-design=fieldnotes] .sc-adviser form button:hover{background:var(--sc-action-hover)}
+[data-design=fieldnotes] .sc-adviser header :is(strong,button){color:var(--sc-ink)}
+[data-design=fieldnotes] .sc-adviser .voice-stage{
+  border:1px solid #e9d0be;box-shadow:none;
+  background:radial-gradient(ellipse at 50% 0%,#f3dbca 0,transparent 69%),#fbf1e6;
+}
+[data-design=fieldnotes] .sc-adviser .orb-glass{
+  background:radial-gradient(ellipse at 32% 20%,#fff9f1 0%,#ffdec4 15%,#f7a680 31%,transparent 59%),radial-gradient(ellipse at 77% 73%,#812b3c 0%,transparent 64%),linear-gradient(145deg,#ffe8cb,#de7554 62%,#613141);
+  box-shadow:inset 0 0 0 1px #fffD,inset 0 -9px 16px #6323315a,0 13px 27px #9f402f48;
+}
+[data-design=fieldnotes] .sc-adviser .orb-halo{box-shadow:0 0 16px #bd56394f,inset 0 0 8px #b6534033}
+[data-design=fieldnotes] .sc-adviser [data-mode=connecting] .orb-halo,[data-design=fieldnotes] .sc-adviser [data-mode=thinking] .orb-halo{border-top-color:#ab432d;border-right-color:#d78763}
+[data-design=fieldnotes] .sc-adviser [data-mode=speaking] .orb-glass,[data-design=fieldnotes] .sc-adviser [data-mode=rehearsal] .orb-glass{box-shadow:inset 0 0 0 1px white,0 0 25px #d86b4b91,0 13px 27px #9f402f48}
+[data-design=fieldnotes] .sc-adviser [data-mode=muted] .orb-glass{background:radial-gradient(at 32% 24%,#fff8ee,#e4ded7 50%,#a79ca0);box-shadow:inset 0 0 0 1px white,0 8px 21px #4a32382d}
+[data-design=fieldnotes] .sc-adviser .orb-muted{color:var(--sc-ink)}
+[data-design=fieldnotes] .sc-adviser :is(.voice-label,#log b,dt){color:#743828}
+[data-design=fieldnotes] .sc-adviser #log p{background:#f6efe5;border-radius:8px}
+[data-design=fieldnotes] .sc-adviser #log p:nth-child(even){background:#f2e5e1}
+[data-design=fieldnotes] .sc-adviser #offers p{background:#f6efe5}
+[data-design=fieldnotes] .sc-adviser aside a{color:var(--sc-action)}
+[data-design=fieldnotes] .sc-adviser :is(button,input,textarea){border-color:var(--sc-line)}
+[data-design=fieldnotes] .sc-adviser button:hover{background:#f7ebe1}
+[data-design=fieldnotes] .sc-adviser #end{background:var(--sc-rose);color:var(--sc-rose-ink)}
+[data-design=fieldnotes] .sc-adviser #call,[data-design=fieldnotes] .sc-adviser form button{border-color:transparent}
+[data-design=fieldnotes] .sc-planner .matrix tbody th{background:#f4ebe0}
+[data-design=fieldnotes] .sc-planner .stay-dates{border-bottom-color:#b87559}
+[data-design=fieldnotes] .sc-portal .avatar,[data-design=fieldnotes] .sc-portal.uzh .avatar{background:var(--sc-sky)}

@@ -1,0 +1,28 @@
+/* StudentCover / Waypoint: approved blue identity; shared across all current views. */
+@font-face {
+  font-family:Manrope;
+  src:url("waypoint-fonts/Manrope.ttf") format("truetype");
+  font-style:normal;
+  font-weight:400 800;
+  font-display:swap;
+}
+:root[data-design=waypoint]{
+  --sc-font:Manrope,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+.sc-mark.sc-waypoint {
+  display:inline-block;
+  background:transparent url("studentcover-waypoint.svg") center / 100% no-repeat;
+  width:32px;
+  height:32px;
+}
+.sc-mark.sc-waypoint::before,.sc-mark.sc-waypoint::after{content:none}
+.sc-planner header i.sc-mark.sc-waypoint{background:transparent url("studentcover-waypoint.svg") center / 100% no-repeat}
+:root[data-design=waypoint] body :is(h1,h2,h3){font-family:var(--sc-font)}
+:root[data-design=waypoint] body h1{font-weight:700;letter-spacing:-.052em}
+:root[data-design=waypoint] body :is(header b,header strong){font-weight:800;letter-spacing:-.046em}
+:root[data-design=waypoint] .sc-adviser aside a{color:var(--sc-action)}
+:root[data-design=waypoint] body :is(button,input,textarea,select){font-family:var(--sc-font)}
+:root[data-design=waypoint] body :is(.amount,#offers,.matrix){font-variant-numeric:tabular-nums lining-nums}
+.sc-portal-brand{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sc-portal-brand .sc-mark.sc-waypoint{width:22px;height:22px}
+.sc-portal-brand b{color:var(--sc-ink);font-weight:800;letter-spacing:-.037em}
