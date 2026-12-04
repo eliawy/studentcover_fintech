@@ -33,8 +33,10 @@
 .sc-planner .amount,.sc-adviser #offers{font-variant-numeric:tabular-nums}
 .sc-planner :is(button,select,input:not([type=checkbox]),.button-link),.sc-planner[data-theme="uzh"] :is(button,select,input:not([type=checkbox])){min-height:44px;border-radius:var(--sc-radius-control)}
 .sc-planner :is(input,select,button,textarea),.sc-portal :is(button,select){font-family:var(--sc-font)}
-.sc-planner #adviser-room{border-radius:var(--sc-radius-panel)!important;background:var(--sc-paper)}
-.sc-planner #adviser-room::backdrop{background:#17274655;backdrop-filter:blur(7px)}
+.sc-planner #adviser-room{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:var(--sc-paper);overflow:hidden}
+.sc-planner #adviser-room iframe{display:block;width:100%;height:100%;border:0}
+.sc-planner #adviser-room::backdrop{background:var(--sc-paper)}
+.sc-planner:has(#adviser-room[open]){overflow:hidden}
 
 body.sc-portal,body.sc-portal.uzh{font-family:var(--sc-font);color:var(--sc-ink);background:var(--sc-paper)}
 .sc-portal header,.sc-portal.uzh header{border-top:0;background:var(--sc-surface);border-bottom:1px solid var(--sc-line)}

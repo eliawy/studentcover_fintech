@@ -7,30 +7,30 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="../shared/credential.js"></script>
     <script defer src="../shared/api.js"></script>
-    <script defer src="intake.js"></script><script defer src="app.js"></script>
+    <script defer src="../shared/studentcover-icons.js"></script><script defer src="intake.js"></script><script defer src="app.js"></script>
     <script defer src="planner-support.js"></script>
-  <link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
+  <link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="stylesheet" href="../shared/studentcover-polish.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
   <body class="sc-planner">
     <header>
-      <b><i class="sc-mark sc-waypoint" aria-hidden="true"></i> StudentCover</b
+      <b><a id="studentcover-home" class="sc-home-link" href="index.html" aria-label="StudentCover home"><i class="sc-mark sc-waypoint" aria-hidden="true"></i> StudentCover</a></b
       ><span>Independent insurance planner</span>
     </header>
     <div class="layout">
       <aside>
         <small>YOUR SEMESTER PLAN</small>
-        <button id="open-adviser" class="line">Talk to your adviser</button>
-        <button type="button" id="open-support" class="line" aria-expanded="false" aria-controls="support-panel">Support chat</button>
+        <button id="open-adviser" class="line"><span class="sc-icon-slot" data-sc-icon="voice" aria-hidden="true"></span><span>Talk to your adviser</span></button>
+        <button type="button" id="open-support" class="line" aria-expanded="false" aria-controls="support-panel"><span class="sc-icon-slot" data-sc-icon="chat" aria-hidden="true"></span><span>Support chat</span></button>
         <ol id="steps"></ol>
         <hr />
         <p>Classroom prototype<br />Fictional offers and profiles</p>
         <p id="affil"></p>
-        <a id="campus-return" rel="noopener" href="../portal/index.html">Demo university portal</a><br>
-        <button id="reset" class="line">Restart demo</button>
+        <a id="campus-return" rel="noopener" href="../portal/index.html"><span class="sc-icon-slot" data-sc-icon="campus" aria-hidden="true"></span><span>Demo university portal</span></a><br>
+        <button id="reset" class="line"><span class="sc-icon-slot" data-sc-icon="reset" aria-hidden="true"></span><span>Restart demo</span></button>
       </aside>
       <main id="app"></main>
     </div>
     <section id="support-panel" aria-labelledby="support-title" hidden>
-      <div class="support-head"><div><h2 id="support-title">Planner support</h2><p>Automated help for this demo</p></div><button type="button" id="support-close" class="line" aria-label="Close support chat">×</button></div>
+      <div class="support-head"><div><h2 id="support-title"><span class="sc-icon-slot" data-sc-icon="chat" aria-hidden="true"></span> Planner support</h2><p>Automated help for this demo</p></div><button type="button" id="support-close" class="line" aria-label="Close support chat">×</button></div>
       <div id="support-log" role="log" aria-label="Support conversation" aria-relevant="additions"></div>
       <div class="support-topics" aria-label="Suggested questions">
         <button type="button" class="line" data-help="How do I start?">Getting started</button>
@@ -40,8 +40,8 @@
       <form id="support-form"><label class="support-sr" for="support-input">Your support question</label><input id="support-input" placeholder="Ask about the planner" autocomplete="off" maxlength="400" required><button type="submit">Send</button></form>
       <button type="button" id="support-adviser" class="line">Talk to your adviser</button>
     </section>
-    <div id="planner-update" hidden><p id="planner-update-text" role="status"></p><button class="line" type="button" id="planner-update-close" aria-label="Dismiss update">×</button></div>
-  <dialog id="adviser-room" style="width:min(940px,95vw);height:85vh;border:0;border-radius:14px;padding:0"><iframe title="StudentCover adviser" style="width:100%;height:100%;border:0"></iframe></dialog>
+    <div id="planner-update" hidden><span class="sc-icon-slot" data-sc-icon="bell" aria-hidden="true"></span><p id="planner-update-text" role="status"></p><button class="line" type="button" id="planner-update-close" aria-label="Dismiss update">×</button></div>
+  <dialog id="adviser-room" aria-label="StudentCover adviser room"><iframe title="StudentCover adviser"></iframe></dialog>
     <script>
       const room = document.querySelector("#adviser-room");
       document.querySelector("#open-adviser").onclick = () => {
@@ -49,11 +49,17 @@
         room.showModal();
       };
       window.addEventListener("message", event => {
-        if (event.origin !== location.origin || event.source !== room.querySelector("iframe").contentWindow || event.data?.type !== "adviser-close") return;
+        if (event.origin !== location.origin || event.source !== room.querySelector("iframe").contentWindow) return;
+        if(event.data?.type==="adviser-home"){
+          room.close();
+          window.dispatchEvent(new Event("planner-home"));
+          return;
+        }
+        if(event.data?.type!=="adviser-close") return;
         if (event.data.notes && typeof event.data.notes==="object") window.dispatchEvent(new CustomEvent("adviser-import", {detail:event.data.notes}));
         room.close();
       });
-      room.onclose = () => room.querySelector("iframe").removeAttribute("src");
+      room.onclose = () => { if (!room.open) room.querySelector("iframe").removeAttribute("src"); };
     </script>
   </body>
 </html>

@@ -13,7 +13,7 @@ function showCampus() {
   document.querySelector("#programme").textContent = isUZH ? "Exchange" : "Master";
   walletToken = "";
   document.querySelector("#cert-status").textContent = "";
-  { certButton.disabled = false; certButton.textContent = "Get my certificate"; const m = certRow.querySelector(".circle, .check"); m.className = "circle"; m.textContent = ""; }
+  { certButton.disabled = false; certButton.textContent = "Get my certificate"; const m = certRow.querySelector(".circle, .check"); m.className = "circle sc-step-glyph"; m.innerHTML = StudentCoverIcons.mark("review"); }
   document.querySelector(".active small").textContent = pilotNote;
   document.querySelector("#launch").href = "../app/index.html?from=" + campusPicker.value;
   document.title = name + " · Pre-arrival checklist (demo)";
@@ -42,7 +42,7 @@ certButton.addEventListener("click", async () => {
     document.querySelector("#launch").href = "../app/index.html?from=" + campusPicker.value + "#wallet=" + encodeURIComponent(walletToken);
     document.querySelector(".active small").textContent = "Pilot welcome link · Your certificate comes along inside the link. It is not sent to any server in this demo.";
     const mark = certRow.querySelector(".circle, .check");
-    mark.className = "check"; mark.textContent = "✓";
+    mark.className = "check sc-step-glyph"; mark.innerHTML = StudentCoverIcons.mark("check");
     certButton.textContent = "Certificate issued"; certButton.disabled = true;
     status.textContent = "Certificate issued to you. It is valid for 30 days, and “Plan my semester” brings it along.";
   } catch (err) {

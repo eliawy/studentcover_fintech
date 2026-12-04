@@ -82,6 +82,10 @@ The wallet card shows the issuer name, which tells you which mode you are in:
 6. Click **Try to tamper with it**. The signature check fails.
 7. **Prepare my application** gives the calendar file (.ics), an email draft and a cover sheet with the consent record.
 
+### After the adviser: local partner sandbox
+
+In **Your adviser room**, choose **Review this discussion**, then **Review a partner enquiry**. Review the four fictional choices, approve them explicitly, and send a local demo enquiry. The cantonal and insurer recipients return different prompts. Received is a receipt, not approval or cover. Status refreshes once after a short delay. The conversation, draft, documents and identifiers are not included in the outbound packet. There is no external integration. Entries are in memory for up to 30 minutes and disappear on restart. A live pilot still needs a partner-approved test endpoint, agreement on fields and statuses, and consent/security review.
+
 ## API
 
 | Method and path | Purpose |

@@ -1,27 +1,28 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="call-orb.js"></script><script defer src="coverage-review.js"></script><script defer src="adviser.js"></script><link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
-<body class="sc-adviser"><header><strong><span class="sc-mark sc-waypoint" aria-hidden="true"></span>StudentCover</strong><button id="back">Return to planner</button></header>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="../shared/studentcover-icons.js"></script><script defer src="call-orb.js"></script><script defer src="coverage-review.js"></script><script defer src="partner-handoff.js"></script><script defer src="adviser.js"></script><link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="stylesheet" href="../shared/studentcover-polish.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
+<body class="sc-adviser"><header><strong><a id="studentcover-home" class="sc-home-link" href="index.html" target="_top" aria-label="StudentCover home"><span class="sc-mark sc-waypoint" aria-hidden="true"></span>StudentCover</a></strong><button id="back"><span class="sc-icon-slot" data-sc-icon="back" aria-hidden="true"></span> Return to planner</button></header>
 <main><section class="room"><small>SEMESTER CONSULTATION</small><h1>Your adviser room</h1>
 <div class="voice-stage" id="voice-stage" data-state="ready">
 <div class="voice-art" id="voice-art" data-mode="ready" aria-hidden="true">
-  <div class="voice-orb"><span class="orb-halo"></span><span class="orb-glass"></span><span class="orb-light"></span>
+  <div class="voice-orb"><span class="orb-halo"></span><span class="orb-glass"></span><span class="orb-ribbon orb-ribbon-a"></span><span class="orb-ribbon orb-ribbon-b"></span><span class="orb-light"></span><span class="orb-core"></span>
   <svg class="orb-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18M9 9v3a3 3 0 0 0 5.1 2.1M9 5a3 3 0 0 1 6 0v5m-9 2a6 6 0 0 0 10.2 4.3M18 12v.5M12 18v3m-3 0h6"/></svg>
   </div>
 </div>
+<div class="orb-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 <div class="voice-state">
   <div class="voice-status" role="status" aria-atomic="true"><span class="voice-cue" aria-hidden="true"></span><strong id="voice-label">Ready to talk</strong></div>
   <p id="voice-hint">Your microphone is off.</p>
 </div>
-<div class="controls call-controls"><button id="call">Start AI call</button><button id="mute" hidden>Mute microphone</button><button id="end" hidden>End call</button><button id="demo">Use guided rehearsal</button><button id="sound" hidden>Read replies aloud</button></div></div>
+<div class="controls call-controls"><button id="call"><span class="sc-icon-slot" data-sc-icon="voice" aria-hidden="true"></span> Start AI call</button><button id="mute" hidden>Mute microphone</button><button id="end" hidden>End call</button><button id="demo" aria-describedby="practice-help">Practice with sample replies</button><button id="sound" hidden>Read replies aloud</button></div><p id="practice-help" class="practice-help">Practice mode uses scripted replies. No API key or microphone needed.</p></div>
 <p id="status" role="status">AI adviser · checking connection</p>
 <div id="planner-handoff" hidden><button id="import-to-planner" type="button">Use adviser notes in the form</button><p>Copies reported details to blank fields for you to review. Nothing is submitted.</p></div><h2 class="log-heading">Conversation</h2><div id="log" role="log" aria-label="Conversation"></div><div id="choices"></div>
 <button type="button" id="finish-review" class="review-finish">Review this discussion</button>
 <form><label for="message">Follow-up chat</label><div class="controls"><input id="message" placeholder="Ask about travel, work or your plan" required maxlength="500"><button>Send</button></div></form></section>
 <aside><small>SEMESTER COVERAGE</small><h2 id="plan-title">Your plan</h2><section id="coverage-review" class="coverage-review" hidden aria-labelledby="coverage-title">
 <div class="review-next">
-  <p class="review-kicker">NEXT STEP</p><h3 id="coverage-title" tabindex="-1"></h3>
+  <p class="review-kicker"><span class="sc-icon-slot" data-sc-icon="flag" aria-hidden="true"></span> NEXT STEP</p><h3 id="coverage-title" tabindex="-1"></h3>
   <p id="review-next-note"></p><button type="button" id="review-next-action"></button>
 </div>
-<p class="review-disclaimer">Nothing has been verified, bought, or sent.</p>
+<p class="review-disclaimer">Nothing has been verified, purchased, or sent to a real recipient.</p>
 <details class="review-details">
   <summary>See plan details</summary>
   <div id="review-content"></div>
@@ -29,4 +30,17 @@
   <button type="button" id="export-review">Download summary</button>
 </details>
 </section><div id="plan"></div><details id="comparison" class="review-details" hidden><summary>Compare sample liability quotes</summary><p>Fictional six-month totals include the CHF 5 service fee.</p><div id="offers"></div></details>
-<div id="paper" hidden><label for="letter">Review enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></div><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main><audio autoplay></audio></body></html>
+<div id="paper" hidden><label for="letter">Review enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></div><section id="partner-handoff" hidden aria-labelledby="partner-title">
+  <p class="review-kicker">LOCAL SANDBOX · FICTIONAL DATA ONLY</p><h3 id="partner-title">Review a partner enquiry</h3>
+  <p>Test the handoff without contacting SVA Zürich, a university or an insurer. Only the four sample choices below go to this local demo server. Your conversation, draft text and documents are not included.</p>
+  <form id="partner-form">
+    <label>Recipient<select name="recipient"><option value="canton">Demo cantonal office · assess exemption route</option><option value="insurer">Demo insurer · ask about a new policy</option></select></label>
+    <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
+    <label>Reported work location<select name="work"><option value="unknown">Not confirmed</option><option value="no">No paid work reported</option><option value="abroad">Abroad only</option><option value="switzerland">Switzerland</option><option value="mixed">Multiple countries</option></select></label>
+    <label>Proof of enrolment<select name="enrolment"><option value="not-ready">Not ready</option><option value="available">Available (not attached)</option></select></label>
+    <label class="partner-consent"><input name="approved" type="checkbox"> I reviewed these fictional fields and agree to send them to the local sandbox.</label>
+    <button type="submit" id="partner-submit" disabled>Send demo enquiry</button>
+  </form>
+  <p id="partner-status" role="status" aria-live="polite"></p>
+  <div class="controls"><button type="button" class="line" id="partner-refresh" hidden>Check demo status</button><button type="button" class="line" id="partner-reset">Start a new demo enquiry</button></div>
+</section><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main><audio autoplay></audio></body></html>

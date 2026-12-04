@@ -26,3 +26,7 @@ the shared visual identity, without changing workflow logic. Waypoint is the
 default for a new session and overrides the old stored theme preference once.
 The warm comparison can be opened with `?design=fieldnotes` and switched back
 with `?design=waypoint`. For compatibility, `?design=folio` now opens Waypoint.
+
+### Symbols and status
+
+Use consistent outline symbols with visible text. A form and waveform distinguish the two intake paths; home, profile, shield, document and inbox identify the planner steps. Reserve emoji for a greeting, and reserve amber or green for a meaningful request status. The label, not the colour or animation, carries the meaning. Use a subtly tinted canvas and keep the main content surfaces almost opaque.

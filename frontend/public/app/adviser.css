@@ -2,7 +2,7 @@
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:radial-gradient(ellipse at 18% 0%,#e6efff 0,transparent 45%),#f5f7fb;color:var(--ink);font:15px/1.52 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header,main{max-width:1120px;margin:auto;padding-inline:clamp(16px,4vw,44px)}
+header,main{max-width:1480px;margin:auto;padding-inline:clamp(16px,4vw,44px)}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:15px;border-bottom:1px solid var(--line)}
 header strong{font-size:1.08rem;letter-spacing:-.035em;color:#1a3366}
 main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:clamp(16px,3vw,28px);padding-block:24px 40px}
@@ -18,7 +18,7 @@ button:hover{background:#edf3ff}button:active{transform:scale(.97)}button:disabl
 #end{background:#ffedf1;border-color:#f7cbd4;color:#98253e}
 .controls,#choices{display:flex;gap:7px;flex-wrap:wrap}.call-controls{justify-content:center}
 .voice-stage{position:relative;display:grid;justify-items:center;gap:8px;padding:15px 12px 13px;margin-top:16px;border:1px solid #fff;border-radius:22px;background:radial-gradient(ellipse at 50% -14%,#d9eaff 0,transparent 68%),linear-gradient(145deg,#f0f6ff,#e7effe 50%,#f8fbff);box-shadow:inset 0 0 0 1px #8ea9eb35;isolation:isolate}
-.voice-art{width:100%;height:105px;display:grid;place-items:center;--voice-level:0}
+.voice-art{width:100%;height:105px;display:grid;place-items:center}
 .voice-orb{width:79px;aspect-ratio:1;position:relative;isolation:isolate;border-radius:50%;transform:scale(calc(1 + var(--voice-level) * .085))}
 .orb-halo,.orb-glass,.orb-light{position:absolute;border-radius:50%;pointer-events:none}
 .orb-halo{inset:-8px;border:1px solid #fff;box-shadow:0 0 21px #5796fa52,inset 0 0 9px #7daeff4d;opacity:calc(.62 + var(--voice-level) * .38);transform:scale(calc(1 + var(--voice-level) * .13))}
@@ -92,3 +92,34 @@ dl{margin:8px 0 15px}dt{font-size:.73rem;font-weight:720;color:#37568c}dd{margin
 .demo-tools summary{font-weight:590;color:var(--secondary)}
 
 .review-details:not([open]) > :not(summary){display:none!important}
+
+#partner-handoff{margin-top:1rem;padding:1rem;border:1px solid #bdcce2;border-radius:14px;background:#f5f8ff}#partner-handoff h3{margin:.3rem 0}#partner-form{display:grid;gap:.65rem}#partner-form label:not(.partner-consent){display:grid;gap:.2rem}#partner-form select{width:100%;padding:.45rem;border:1px solid #9cafcc;border-radius:8px;background:#fff;color:#162846;font:inherit}#partner-form .partner-consent{display:flex;align-items:flex-start;gap:.55rem}#partner-form .partner-consent input{width:auto;flex:none;accent-color:#24469e}#partner-status:not(:empty){background:#e8effc;margin:.75rem 0;padding:.7rem;border-radius:8px}#partner-handoff [hidden]{display:none!important}
+
+/* Orb: layered refracted glass, rotating bands and a distinct mic/voice signal. */
+.voice-stage{gap:8px;overflow:hidden}
+.voice-art{height:126px;position:relative;perspective:500px}
+.voice-art::before{content:"";position:absolute;z-index:-1;width:244px;height:104px;border-radius:50%;background:radial-gradient(ellipse,#89b6ff5c,transparent 68%);filter:blur(8px)}
+.voice-orb{width:90px;transform:scale(calc(1 + var(--voice-level) * .12))}
+.orb-glass{background:radial-gradient(ellipse at 28% 22%,#fff 0 3%,#e0f8ff 10%,transparent 42%),radial-gradient(ellipse at 75% 73%,#3c42cb,transparent 55%),linear-gradient(145deg,#d2f3ff 2%,#95c8fa 32%,#4269da 62%,#262671);box-shadow:inset 0 0 0 1px #f5fbffdd,inset 0 -9px 21px #2826aa5c,0 15px 30px #305bdb45}
+.orb-ribbon{position:absolute;inset:2%;border-radius:50%;mix-blend-mode:screen;pointer-events:none;opacity:.72;mask-image:radial-gradient(#000 62%,#000a 72%,transparent 77%)}
+.orb-ribbon-a{background:conic-gradient(from 35deg,transparent 4%,#c4faff 17%,#4aaef2a8 26%,transparent 39%,#9fa9ff 58%,transparent 70%,#86ffff9e 87%,transparent 96%);transform:rotate(-20deg) scale(.93) skewY(-9deg);filter:blur(5px)}
+.orb-ribbon-b{inset:9%;background:radial-gradient(ellipse at 29% 74%,#a6eaff 4%,transparent 54%),radial-gradient(ellipse at 81% 26%,#c9bbff 15%,transparent 57%);transform:rotate(-28deg);filter:blur(7px);opacity:.53}
+.orb-core{position:absolute;inset:25%;border-radius:50%;background:radial-gradient(ellipse,#f4f7ffcc,#e4edff00 70%);opacity:calc(.28 + var(--voice-level) * .49);filter:blur(5px);mix-blend-mode:screen;pointer-events:none}
+[data-mode=speaking] .orb-ribbon-a{animation:sc-orb-current 3.8s linear infinite}
+[data-mode=speaking] .orb-ribbon-b{animation:sc-orb-current 5.6s linear infinite reverse}
+[data-mode=hearing] .orb-ribbon-a{background:conic-gradient(transparent,#a0ffe9,transparent,#98efd0,transparent);animation:sc-orb-current 5s linear infinite}
+[data-mode=thinking] .orb-ribbon-a,[data-mode=connecting] .orb-ribbon-a{animation:sc-orb-current 2.9s linear infinite}
+[data-mode=rehearsal] .orb-ribbon-a{animation:sc-orb-current 4.4s linear infinite}
+[data-mode=muted] :is(.orb-ribbon,.orb-core){opacity:.12}
+@keyframes sc-orb-current{from{transform:rotate(0deg) scale(.95) skewY(-9deg)}to{transform:rotate(360deg) scale(.95) skewY(-9deg)}}
+.orb-signal{display:flex;align-items:center;justify-content:center;gap:4px;height:15px;margin-top:-9px;color:#5171c6;opacity:.32;transition:opacity .24s}
+.orb-signal i{display:block;width:3px;height:13px;border-radius:99px;background:currentColor;transform:scaleY(.22);transition:transform .09s ease-out}
+.orb-signal i:nth-child(2n){--gain:.74}.orb-signal i:nth-child(3n){--gain:.95}.orb-signal i:nth-child(4){--gain:1.15}
+[data-state=speaking] .orb-signal,[data-state=hearing] .orb-signal,[data-state=rehearsal] .orb-signal{opacity:.92}
+[data-state=hearing] .orb-signal{color:#207f69}
+[data-state=speaking] .orb-signal i,[data-state=hearing] .orb-signal i{transform:scaleY(clamp(.22,calc(.22 + var(--voice-level,0) * var(--gain,.45)),1.2))}
+[data-state=rehearsal] .orb-signal i{animation:sc-wave .92s ease-in-out infinite alternate}
+[data-state=rehearsal] .orb-signal i:nth-child(2n){animation-delay:-.36s}
+@keyframes sc-wave{from{transform:scaleY(.24)}to{transform:scaleY(.86)}}
+.practice-help{font-size:.76rem;text-align:center;margin:0;color:#4c5870}
+@media(prefers-reduced-motion:reduce){.voice-orb,.voice-art *, .orb-signal i{animation:none!important;transition:none!important;transform:none!important}}

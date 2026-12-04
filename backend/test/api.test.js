@@ -63,3 +63,18 @@ test("bad input and unknown routes", async () => {
   const info = await (await fetch(base + "/api/issuer")).json();
   assert.equal(info.jwk.d, undefined, "private key must never be published");
 });
+
+test("partner demo HTTP handoff is local-only and exposes receipt status", async () => {
+  const key = require("node:crypto").randomUUID();
+  const body = { recipient: "canton", cover: "foreign-statutory", work: "no", enrolment: "not-ready", approved: true, key };
+  const send = (b, origin) => fetch(base + "/api/partner-sandbox", { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify(b) });
+  assert.equal((await send(body, "https://example.test")).status, 403);
+  assert.equal((await send({ ...body, transcript: "private" }, base)).status, 400);
+  const response = await send(body, base);
+  assert.equal(response.status, 201);
+  const receipt = await response.json();
+  assert.equal(receipt.status, "received");
+  assert.equal(receipt.confirmsCoverage, false);
+  assert.equal((await send(body, base)).status, 200);
+  assert.equal((await (await fetch(base + "/api/partner-sandbox/" + receipt.id)).json()).id, receipt.id);
+});

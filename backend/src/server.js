@@ -5,6 +5,7 @@ const path = require("node:path");
 const config = require("./config");
 const { startCall, followUp } = require("./adviser");
 const { loadIssuer } = require("./credential");
+const { createPartnerSandbox } = require("./partner-sandbox");
 
 const json = (res, status, body) => {
   res.writeHead(status, { "Content-Type": "application/json", "Cache-Control": "no-store" });
@@ -34,11 +35,29 @@ function serveStatic(req, res) {
 
 async function createServer() {
   const issuer = await loadIssuer(config);
+  const sandbox = createPartnerSandbox();
   return http.createServer((req, res) => {
     const url = new URL(req.url, "http://x");
     const handle = async () => {
       if (!url.pathname.startsWith("/api/")) {
         if (config.staticDir && req.method === "GET") return serveStatic(req, res);
+        return json(res, 404, { error: "not found" });
+      }
+      if (url.pathname === "/api/partner-sandbox" || url.pathname.startsWith("/api/partner-sandbox/")) {
+        const local = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress)
+          && /^(localhost|127\.0\.0\.1)(:\d+)?$/.test(req.headers.host || "");
+        if (!local || (req.headers.origin && req.headers.origin !== "http://" + req.headers.host)) {
+          return json(res, 403, { error: "Local demo only." });
+        }
+        if (req.method === "POST" && url.pathname === "/api/partner-sandbox") {
+          if (req.headers.origin !== "http://" + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")) {
+            return json(res, 403, { error: "Local origin and JSON are required." });
+          }
+          const { duplicate, result } = sandbox.submit(await readJson(req));
+          return json(res, duplicate ? 200 : 201, result);
+        }
+        const id = /^\/api\/partner-sandbox\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
+        if (req.method === "GET" && id) return json(res, 200, sandbox.read(id));
         return json(res, 404, { error: "not found" });
       }
       if (req.method === "GET" && url.pathname === "/api/health") return json(res, 200, { ok: true, issuer: { name: issuer.name, kid: issuer.kid } });

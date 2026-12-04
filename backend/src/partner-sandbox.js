@@ -1,0 +1,68 @@
+const { randomUUID } = require("node:crypto");
+
+const fields = {
+  recipient: new Set(["canton", "insurer"]),
+  cover: new Set(["foreign-statutory", "foreign-private", "swiss", "unknown"]),
+  work: new Set(["no", "switzerland", "abroad", "mixed", "unknown"]),
+  enrolment: new Set(["available", "not-ready"])
+};
+const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const labels = { canton: "Demo cantonal office", insurer: "Demo insurer" };
+const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
+
+function createPartnerSandbox({ now = Date.now, delay = 4000 } = {}) {
+  const cases = new Map();
+  const keys = new Map();
+  const expiry = 30 * 60 * 1000;
+  function prune() {
+    for (const [id, entry] of cases) if (now() - entry.created >= expiry) {
+      cases.delete(id); keys.delete(entry.key);
+    }
+  }
+  function view(entry) {
+    const { id, recipient, cover, work, enrolment, created } = entry;
+    const receipt = new Date(created).toISOString();
+    const base = { id, recipient, recipientName: labels[recipient], receipt, mode: "sandbox", confirmsCoverage: false };
+    if (now() - created < delay) return { ...base, status: "received", reply: "The demo partner received the enquiry. No coverage or exemption has been granted." };
+    let reply;
+    if (recipient === "canton") {
+      if (enrolment === "not-ready") reply = "Add proof of enrolment before asking for assessment.";
+      else if (work === "unknown" || work === "mixed" || work === "switzerland") reply = "Clarify where you physically work and on which dates so the office can assess the applicable route.";
+      else if (cover === "foreign-statutory") reply = "Provide evidence of your existing statutory cover and confirm which dates it applies to. The office would review the application separately.";
+      else if (cover === "foreign-private") reply = "Provide the policy and ask what proof of equivalent Swiss coverage the office requires.";
+      else reply = "Confirm the type of existing cover before requesting an exemption assessment.";
+    } else {
+      reply = "Confirm the requested start date and coverage type before requesting a quote. This is not an offer or a policy.";
+    }
+    return { ...base, status: "action_required", updatedAt: new Date(created + delay).toISOString(), reply };
+  }
+  return {
+    submit(body) {
+      prune();
+      const allowed = Object.keys(fields);
+      if (!body || Array.isArray(body) || typeof body !== "object" ||
+          Object.keys(body).length !== allowed.length + 2 ||
+          body.approved !== true || typeof body.key !== "string" || !uuid.test(body.key) ||
+          allowed.some(k => !fields[k].has(body[k]))) {
+        fail(400, "Only the reviewed sample fields and explicit approval can be sent.");
+      }
+      const values = Object.fromEntries(allowed.map(k => [k, body[k]]));
+      const previous = cases.get(keys.get(body.key));
+      if (previous) {
+        if (allowed.some(k => values[k] !== previous[k])) fail(409, "This request was already used. Review a new request.");
+        return { duplicate: true, result: view(previous) };
+      }
+      if (cases.size >= 100) fail(429, "Demo queue is full. Restart the local demo server to clear it.");
+      const entry = { ...values, key: body.key, id: randomUUID(), created: now() };
+      cases.set(entry.id, entry); keys.set(entry.key, entry.id);
+      return { duplicate: false, result: view(entry) };
+    },
+    read(id) {
+      prune();
+      const entry = cases.get(id);
+      if (!entry) fail(404, "Demo receipt expired or server restarted. You can review a new request.");
+      return view(entry);
+    }
+  };
+}
+module.exports = { createPartnerSandbox };

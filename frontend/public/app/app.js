@@ -1,5 +1,5 @@
 function studentCover() {
-  const app = document.querySelector("#app"), intake=window.StudentCoverIntake;
+  const app = document.querySelector("#app"), intake=window.StudentCoverIntake, glyph=window.StudentCoverIcons.mark;
   const steps = [
     "Arrival profile",
     "Coverage comparison",
@@ -205,7 +205,7 @@ function studentCover() {
   const programmes = { "ETH Zurich": "Master", "University of Zurich": "Exchange" };
   function welcome() {
     return `<p class="context">${campus || "Zurich"} · Pre-arrival planning</p>
-      <h1>Plan your insurance for Switzerland</h1>
+      <p class="sc-welcome-tag"><span aria-hidden="true">👋</span> Welcome to StudentCover</p><h1>Plan your insurance for Switzerland</h1>
       <p class="lead">Start with your stay and the insurance you already have. See what you still need to check before comparing cover.</p>
       <button id="launch">Start your plan →</button>
       <details class="card example-start"><summary>Try a sample exchange case</summary>
@@ -248,7 +248,7 @@ function studentCover() {
     return "Trip length or stay dates exceed the sample terms. Include travel in the comparison and verify the actual trip dates and benefits with the insurer.";
   }
   function intakeChoice(){
-    return '<div class="intake-choices"><section class="card"><h2>Fill in the form</h2><p>Go at your own pace. Follow-up questions adapt to your answers.</p><button type="button" id="show-intake">Fill in the form</button></section><section class="card"><h2>Talk to your adviser</h2><p>Use voice or chat, then bring your notes back to review in the form.</p><button type="button" class="line" id="intake-adviser">Open adviser</button></section></div>';
+    return '<div class="intake-choices"><section class="card intake-card intake-form"><div class="sc-feature-icon">'+glyph('form')+'</div><p class="sc-section-kicker">SELF-GUIDED</p><h2>Fill in the form</h2><p>Go at your own pace. Follow-up questions adapt to your answers.</p><button type="button" id="show-intake">Fill in the form</button></section><section class="card intake-card intake-voice"><div class="sc-feature-icon">'+glyph("voice")+'</div><p class="sc-section-kicker">VOICE OR CHAT</p><h2>Talk to your adviser</h2><p>Use voice or chat, then bring your notes back to review in the form.</p><button type="button" class="line" id="intake-adviser">Open adviser</button></section></div>';
   }
   const extras={
     nationality:"Citizenship (optional)",originCountry:"Country you are moving from (optional)",cantonName:"Canton name",
@@ -264,7 +264,7 @@ function studentCover() {
     else control='<input name="'+key+'" type="'+type+'" value="'+escapeText(val)+'"'+(key==="hours"?' min="0" max="168" step="0.5"':key==="leisureDays"?' min="1" max="999" step="1"':'')+req+'>';
     return '<label>'+extras[key]+control+'</label>';
   }
-  const section=(t,body)=>'<section class="card intake-group"><h2>'+t+'</h2>'+body+'</section>';
+  const section=(t,body)=>'<section class="card intake-group"><h2 class="sc-icon-heading">'+glyph({"Residence and paid work":"briefcase","Existing health cover":"shield","Housing and travel":"plane"}[t])+t+'</h2>'+body+'</section>';
   const when=(key,body)=>'<div class="grid intake-subgrid" data-intake="'+key+'" hidden>'+body+'</div>';
   function details() {
     return section("Residence and paid work", '<p class="muted">Use fictional details. Include jobs, internships and remote work.</p><div class="grid">'+extra("nationality")+extra("originCountry")+'</div>'+when("canton",extra("cantonName"))+when("paid",extra("workStart","date")+extra("hours","number")+extra("remoteWork","select",["Yes","No","Not sure"]))+when("foreign",extra("workCountry"))+extra("workNote","textarea"))
@@ -722,7 +722,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
         issued: ["Policy issued", policyDetails(provider,categories,price)],
       };
       const [status, action] = workflow[stage];
-      return `<section class="card"><small>${status}</small><h2>${provider}</h2><p>${categories.join(", ")} · Sample quotation request</p>${action}</section>`;
+      return `<section class="card"><span class="sc-status-chip" data-stage="${stage}">${glyph(stage==="issued"?"shield":stage==="requested"?"flag":stage==="quoted"?"review":"clock")}${status}</span><h2>${provider}</h2><p>${categories.join(", ")} · Sample quotation request</p>${action}</section>`;
     });
     const count = providers(state.route).length;
     const issued = Object.values(state.replies).filter(s=>s==="issued").length;
@@ -740,14 +740,19 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     document.querySelector("#campus-return").href = "../portal/index.html" + (campus ? "?campus=" + origin : "");
     document.querySelector("#steps").innerHTML = ["Welcome", ...(state.example ? ["Existing cover", "Semester comparison", "Sharing permissions", "Requests and next steps"] : steps)]
       .map(
-        (s, i) =>
-          `<li ${i === state.step + 1 ? 'aria-current="step"' : ""}>${s}</li>`,
+        (s,i)=>`<li ${i===state.step+1?'aria-current="step"':""}><span class="sc-nav-icon">${glyph(["home","profile","shield","review","inbox"][i])}</span><span class="sc-nav-label">${s}</span><span class="sc-nav-state" aria-hidden="true">${i<state.step+1?glyph("check"):i+1}</span></li>`,
       )
       .join("");
     app.innerHTML = state.step === -1 ? welcome() : views[state.step]();
+    if(state.step>=0)app.insertAdjacentHTML("afterbegin", '<div class="sc-progress"><span>Step '+(state.step+2)+' of 5</span><progress max="5" value="'+(state.step+2)+'" aria-label="Current planner step"></progress></div>');
     if (state.example && state.step === 0) updateEvidenceFeedback();
     syncIntake();
   }
+  window.addEventListener("planner-home",()=>go(-1));
+  document.querySelector("#studentcover-home").addEventListener("click",e=>{
+    if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    e.preventDefault();go(-1);
+  });
   function go(step) {
     state.step = step;
     render();

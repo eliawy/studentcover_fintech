@@ -24,6 +24,9 @@ function rehearsal(input) {
   const supplied = input.match(/^i (?:already )?(?:have|hold)(?: an?| some)? (.+)$/i);
   if (supplied && /insurance|cover|policy|card|ehic/i.test(supplied[1])) {
     applyUpdate({field:"existing",value:supplied[1]});
+    if (/^german statutory health insurance$/i.test(supplied[1])) {
+      return "I’ve noted that you report German statutory health insurance. Will you also be working during the exchange, and if so, where? We can prepare an enquiry about which proof is needed. This does not confirm an exemption.";
+    }
     return "I’ve noted the insurance you reported. That does not confirm which dates, places or activities it covers. Check the policy wording.";
   }
   if (/what existing insurance did i report|what insurance did i (say|tell)/.test(t)) {
@@ -50,6 +53,9 @@ function rehearsal(input) {
   }
   if (/study only|no paid work/.test(t)) {
     state.work = "No paid work reported"; state.draft = "";
+    if (/^german statutory health insurance$/i.test(state.existing || "")) {
+      return "You’ve reported existing German statutory cover and no paid work. Let’s review what proof a cantonal office might ask for before you buy anything. Choose Review this discussion.";
+    }
     return "Understood. How long is your longest planned leisure trip during the semester?";
   }
   const days = t.match(/\b(\d{1,3})[ -]?days?\b/);
@@ -162,6 +168,7 @@ function renderReview() {
   }
 }
 function finishReview() {
+  window.StudentCoverPartner?.show(state);
   state.reviewAt = Date.now();
   render();
   el("coverage-review").querySelector("details").open=false;
@@ -197,13 +204,14 @@ function render() {
   el("offers").replaceChildren(...offers.map(([name,cost,deductible]) => {
     const p=document.createElement("p"); p.textContent=name+" · CHF "+cost+" for the stay · CHF "+deductible+" deductible"; return p;
   }));
-  document.querySelector("form button").disabled = pending || (el("call").disabled && channel?.readyState !== "open");
+  document.querySelector(".room form button").disabled = pending || (el("call").disabled && channel?.readyState !== "open");
   el("call").setAttribute("aria-disabled",String(pending || el("call").disabled));
   el("demo").disabled = pending || el("call").disabled;
   renderReview();
+  if (state.reviewAt && el("partner-handoff").hidden) window.StudentCoverPartner?.show(state);
   if (peer || !guided) return;
   let options;
-  if (!state.work) options=["I work Saturdays in Milan","I study only"];
+  if (!state.work) options=["I have German statutory health insurance","I study only","I work Saturdays in Milan"];
   else if (state.work.includes("location to confirm")) options=["Only in Milan","I work in Switzerland too"];
   else if (state.work.startsWith("Swiss employment —")) options=["I start on 2029-01-15","Draft my enquiry"];
   else if (!state.trip) options=["7 days","31 days"];
@@ -225,7 +233,7 @@ function finishSession(message) {
 }
 el("call").onclick=async()=>{
   if(pending)return;
-  guided=false;speaking=false;el("sound").hidden=true;el("demo").textContent="Use guided rehearsal";
+  guided=false;speaking=false;el("sound").hidden=true;el("demo").textContent="Practice with sample replies";
   const current=++attempt;
   window.studentCoverOrb?.connect();
   deadline=setTimeout(()=>{if(current===attempt)stopCall("Connection timed out. You can retry the call.");},35000);
@@ -253,6 +261,9 @@ el("call").onclick=async()=>{
       if(m.type==="input_audio_buffer.speech_started") window.studentCoverOrb?.speech(true);
       if(m.type==="input_audio_buffer.speech_stopped") window.studentCoverOrb?.speech(false);
       if(m.type==="response.created") window.studentCoverOrb?.think(true);
+      if (["output_audio_buffer.started","output_audio_buffer.stopped","output_audio_buffer.cleared"].includes(m.type)) {
+        window.studentCoverOrb?.playback(m.type.split(".")[1],m.response_id);
+      }
       if(m.type==="error") window.studentCoverOrb?.think(false);
       if(m.type==="response.done"){
         if(awaitingToolResponse){awaitingToolResponse=false; dc.send(JSON.stringify({type:"response.create"}));}
@@ -279,13 +290,18 @@ el("call").onclick=async()=>{
 el("end").onclick=()=>finishSession("Call ended · review your plan or continue by chat.");
 el("sound").onclick=()=>{speaking=!speaking;el("sound").textContent=speaking?"Mute rehearsal":"Read replies aloud";if(speaking && !peer)readRehearsalReply(state.history.at(-1)[1]);else {window.speechSynthesis?.cancel();window.studentCoverOrb?.rehearsal(false);}};
 document.querySelector("form").onsubmit=e=>{e.preventDefault();const t=el("message").value.trim();if(t && !pending)send(t);el("message").value=""};
-el("clear").onclick=()=>{chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();window.speechSynthesis?.cancel();render()};
+el("clear").onclick=()=>{window.StudentCoverPartner?.clear();chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();window.speechSynthesis?.cancel();render()};
 function returnToPlanner(useNotes=false) {
   if(window.parent===window){location.href="index.html";return;}
   const notes=useNotes ? Object.fromEntries(["work","existing","activities","trip","priority"].map(key=>[key,state[key]])) : undefined;
   parent.postMessage({type:"adviser-close",notes},location.origin==="null"?"*":location.origin);
 }
 el("back").onclick=()=>returnToPlanner();
+el("studentcover-home").addEventListener("click",e=>{
+  if(window.parent===window || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey)return;
+  e.preventDefault();
+  parent.postMessage({type:"adviser-home"},location.origin==="null"?"*":location.origin);
+});
 el("planner-handoff").hidden=window.parent===window;
 el("import-to-planner").onclick=()=>returnToPlanner(true);
 window.addEventListener("pagehide",()=>{stopCall("Call ended");window.speechSynthesis?.cancel()});render();
@@ -297,8 +313,8 @@ el("mute").onclick=()=>{
 el("demo").onclick=()=>{
   guided=!guided; window.studentCoverOrb?.end(); speaking=false;window.speechSynthesis?.cancel();
   el("sound").hidden=!guided;el("sound").textContent="Read replies aloud";
-  el("demo").textContent=guided?"Return to AI chat":"Use guided rehearsal";
-  el("status").textContent=guided?"Guided rehearsal · scripted replies":"AI follow-up chat";render();
+  el("demo").textContent=guided?"Back to AI adviser":"Practice with sample replies";
+  el("status").textContent=guided?"Practice mode · scripted replies · no live AI":"AI follow-up chat";render();
 };
 el("letter").oninput=()=>{state.draft=el("letter").value.slice(0,2000);try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
 el("download").onclick=()=>{
