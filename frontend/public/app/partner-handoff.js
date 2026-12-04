@@ -2,11 +2,20 @@ window.StudentCoverPartner = (() => {
   const find = id => document.getElementById(id);
   const form = find("partner-form"), panel = find("partner-handoff");
   if (!form || !panel) return { show() {}, clear() {}, selectCase() {} };
-  const status = find("partner-status"), consent = form.elements.approved, submit = find("partner-submit");
+  const status = find("partner-status"), updateBox = find("partner-update"), consent = form.elements.approved, submit = find("partner-submit");
   const refresh = find("partner-refresh"), preview = find("partner-preview"), proof = find("partner-proof");
   const reset = find("partner-reset"), docs = find("partner-documents"), timeline = find("partner-timeline");
   const baseKey = "studentcover.partnerSandbox.v1";
   const names = { received: "Received", action_required: "Action required", under_review: "Under review" };
+  const institutions = {
+    canton: { name: "SVA Zürich", role: "Cantonal authority", mark: "SVA", subject: "Health insurance exemption" },
+    insurer: { name: "CSS", role: "Swiss health insurer", mark: "CSS", subject: "Basic health insurance enquiry" }
+  };
+  function updateStatus(value, state) {
+    status.textContent = value;
+    updateBox.hidden = !value;
+    updateBox.dataset.status = state || "";
+  }
   const fieldNames = ["recipient", "cover", "work", "enrolment"];
   let scope = "default", id = "", key = "", pending = false, epoch = 0, timer = 0, receipt = null, prefilled = false;
   const storageKey = () => baseKey + (scope === "default" ? "" : "." + scope);
@@ -29,21 +38,34 @@ window.StudentCoverPartner = (() => {
     const row = document.createElement("li"), name = document.createElement("strong");
     name.textContent = title; row.append(name, document.createTextNode(detail)); parent.append(row);
   }
+  function evidence(title, state, detail) {
+    const row = document.createElement("li"), label = document.createElement("strong"), statusTag = document.createElement("span"), sub = document.createElement("small");
+    label.textContent = title; statusTag.textContent = state; statusTag.className = "partner-evidence-tag"; statusTag.dataset.evidence = state;
+    sub.textContent = detail; row.append(label, statusTag, sub); docs.append(row);
+  }
   function renderDocuments() {
     docs.replaceChildren();
     const cover = form.elements.cover.value;
-    const isCantonal = form.elements.recipient.value === "canton";
-    const existing = { "foreign-statutory": scope === "nicolas" ? "German statutory health cover" : "Foreign statutory health cover", "foreign-private": "Foreign private health cover", swiss: "Swiss health cover", unknown: "Current health cover" };
-    addLine(docs, existing[cover], cover === "unknown" ? "Not confirmed. Check the policy before relying on it." : "Reported only. Dates and coverage in Switzerland still need verification.");
-    addLine(docs, "Proof of enrolment", receipt?.evidence === "demo-enrolment" ? "Sample marker recorded by the demo partner. No PDF uploaded." : form.elements.enrolment.value === "available" ? "Marked available, not attached." : "Missing from this demo request.");
-    addLine(docs, isCantonal ? "Exemption decision" : "New policy", isCantonal ? "Not granted. Receipt does not change your obligations." : "Not issued. Receipt does not start cover.");
+    const recipient = form.elements.recipient.value;
+    const isCantonal = recipient === "canton";
+    const institution = institutions[recipient] || institutions.canton;
+    find("partner-title").textContent = institution.subject;
+    find("partner-recipient-name").textContent = institution.name + " · " + institution.role;
+    find("partner-monogram").textContent = institution.mark;
+    const isTkExample = scope === "nicolas" && cover === "foreign-statutory";
+    const existing = { "foreign-statutory": isTkExample ? "Techniker Krankenkasse (TK)" : "Foreign statutory health cover", "foreign-private": "Foreign private health cover", swiss: "Swiss health cover", unknown: "Current health cover" };
+    const proofAdded = receipt?.evidence === "demo-enrolment";
+    const proofAvailable = form.elements.enrolment.value === "available";
+    evidence(existing[cover], cover === "unknown" ? "Not confirmed" : "Reported", isTkExample ? "Example German insurer for this fictional case. Swiss coverage isn’t verified." : cover === "unknown" ? "Check the policy before relying on it." : "Dates and coverage in Switzerland still need verification.");
+    evidence("Proof of enrolment", proofAdded ? "Sample added" : proofAvailable ? "Available" : "Missing", proofAdded ? "Recorded in the simulation. No PDF uploaded." : proofAvailable ? "Not attached to this request." : "Needed in the sample exemption case.");
+    evidence(isCantonal ? "Exemption decision" : "New policy", "No decision", isCantonal ? "A receipt is not an exemption." : "No policy issued and no cover activated.");
   }
   function setReceipt(next) {
     if (next.mode !== "sandbox" || !names[next.status]) throw new Error("Unexpected partner response.");
     receipt = next; id = next.id;
     try { sessionStorage.setItem(storageKey(), id); } catch {}
     for (const k of fieldNames) if (next.submittedFields?.[k]) form.elements[k].value = next.submittedFields[k];
-    status.textContent = names[next.status] + " · " + next.recipientName + " · Reference " + id.slice(0, 8).toUpperCase() + ". " + next.reply;
+    updateStatus(names[next.status] + " · " + institutions[next.recipient].name + " · Reference " + id.slice(0, 8).toUpperCase() + ". " + next.reply, next.status);
     timeline.replaceChildren();
     for (const event of next.events || []) {
       const time = new Date(event.at);
@@ -83,7 +105,7 @@ window.StudentCoverPartner = (() => {
   function clearView() {
     epoch++; pending = false; prefilled = false; clearTimeout(timer);
     receipt = null; id = ""; key = "";
-    form.reset(); timeline.replaceChildren(); timeline.hidden = true; status.textContent = "";
+    form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
     panel.hidden = true; previewForm(false); lock();
   }
   preview.onclick = () => previewForm(form.hidden);
@@ -100,7 +122,7 @@ window.StudentCoverPartner = (() => {
     key ||= crypto.randomUUID();
     const body = Object.fromEntries(fieldNames.map(k => [k, form.elements[k].value]));
     pending = true; lock();
-    status.textContent = "Sending the reviewed sample fields…";
+    updateStatus("Simulating submission…");
     try {
       const next = await call("/api/partner-sandbox", post({ ...body, key, approved: true }));
       if (token === epoch) { previewForm(false); setReceipt(next); }
@@ -122,7 +144,7 @@ window.StudentCoverPartner = (() => {
   reset.onclick = () => {
     if (pending) return;
     epoch++; eraseReceipt(); timeline.replaceChildren(); timeline.hidden = true;
-    status.textContent = "Ready to review a new sample request.";
+    updateStatus("");
     renderDocuments(); previewForm(true); lock();
   };
   lock();

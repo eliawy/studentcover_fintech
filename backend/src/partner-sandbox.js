@@ -7,7 +7,7 @@ const fields = {
   enrolment: new Set(["available", "not-ready"])
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
-const labels = { canton: "Demo cantonal office", insurer: "Demo insurer" };
+const labels = { canton: "SVA Zürich", insurer: "CSS" };
 const fail = (status, message) => { throw Object.assign(new Error(message), { status }); };
 
 function createPartnerSandbox({ now = Date.now, delay = 4000 } = {}) {

@@ -11,6 +11,8 @@ test("sandbox issues a receipt, not coverage, then adds a recipient-specific rep
   const { result, duplicate } = sandbox.submit(body);
   assert.equal(duplicate, false);
   assert.equal(result.status, "received");
+  assert.equal(result.recipientName, "SVA Zürich");
+  assert.equal(result.mode, "sandbox");
   assert.equal(result.confirmsCoverage, false);
   assert.equal(sandbox.submit(body).result.id, result.id);
   assert.throws(() => sandbox.submit({ ...body, recipient: "insurer" }), { status: 409 });

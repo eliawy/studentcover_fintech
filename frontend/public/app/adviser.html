@@ -30,20 +30,29 @@
   <button type="button" id="export-review">Download summary</button>
 </details>
 </section><div id="plan"></div><details id="comparison" class="review-details" hidden><summary>Compare sample liability quotes</summary><p>Fictional six-month totals include the CHF 5 service fee.</p><div id="offers"></div></details>
-<div id="paper" hidden><label for="letter">Review enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></div><section id="partner-handoff" hidden aria-labelledby="partner-title">
-  <p class="review-kicker">REHEARSAL ONLY · NOTHING GOES TO A REAL RECIPIENT</p><h3 id="partner-title">Your request and documents</h3>
-  <p>See what the recipient needs, review the sample fields and follow the reply. The chat, draft and PDFs are not shared here.</p>
-  <ul id="partner-documents" class="partner-documents" aria-label="Policies and proof"></ul>
+<div id="paper" hidden><details class="review-details"><summary>Read or save the enquiry draft</summary><label for="letter">Enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></details></div><section id="partner-handoff" hidden aria-labelledby="partner-title">
+
+  <div class="partner-head"><p class="partner-eyebrow">REQUEST TRACKER</p><span class="partner-badge">Simulation</span></div>
+  <div class="partner-hero">
+    <span aria-hidden="true" id="partner-monogram" class="partner-monogram">SVA</span>
+    <div><h3 id="partner-title">Health insurance exemption</h3><p id="partner-recipient-name">SVA Zürich · Cantonal authority</p></div>
+  </div>
+  <p class="partner-simulation-note">StudentCover simulation. Not connected to the named organisations.</p>
+  <div class="partner-section-label">EVIDENCE &amp; DECISION</div><ul id="partner-documents" class="partner-documents" aria-label="Policies and proof"></ul>
   <button type="button" class="line" id="partner-preview" aria-expanded="false" aria-controls="partner-form">Preview what would be sent</button>
   <form id="partner-form" hidden>
-    <label>Recipient<select name="recipient"><option value="canton">Demo cantonal office · assess exemption route</option><option value="insurer">Demo insurer · ask about a new policy</option></select></label>
+    <label>Recipient<select name="recipient"><option value="canton">SVA Zürich · Exemption enquiry</option><option value="insurer">CSS · Basic health insurance enquiry</option></select></label>
     <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
     <label>Reported work location<select name="work"><option value="unknown">Not confirmed</option><option value="no">No paid work reported</option><option value="abroad">Abroad only</option><option value="switzerland">Switzerland</option><option value="mixed">Multiple countries</option></select></label>
     <label>Proof of enrolment<select name="enrolment"><option value="not-ready">Not ready</option><option value="available">Available (not attached)</option></select></label>
-    <label class="partner-consent"><input name="approved" type="checkbox"> I reviewed these fictional fields and agree to send them to the local sandbox.</label>
-    <button type="submit" id="partner-submit" disabled>Send demo enquiry</button>
+    <label class="partner-consent"><input name="approved" type="checkbox"> I reviewed these sample fields. No real request will be sent.</label>
+    <p class="partner-form-note">Only these choices are used. Your chat, draft and PDFs stay out of the request.</p><button type="submit" id="partner-submit" disabled>Simulate submission</button>
   </form>
-  <p id="partner-status" role="status" aria-live="polite"></p>
-  <ol id="partner-timeline" class="partner-timeline" aria-label="Request timeline" hidden></ol>
-  <div class="controls"><button type="button" class="line" id="partner-proof" hidden>Send sample proof (no PDF upload)</button><button type="button" class="line" id="partner-refresh" hidden>Check demo status</button><button type="button" class="line" id="partner-reset" hidden>Start a new demo enquiry</button></div>
+
+  <div id="partner-update" hidden>
+    <h4>Latest update</h4><p id="partner-status" role="status" aria-live="polite"></p>
+    <div class="controls"><button type="button" id="partner-proof" hidden>Add sample enrolment proof</button><button type="button" class="line" id="partner-refresh" hidden>Check status</button></div>
+    <ol id="partner-timeline" class="partner-timeline" aria-label="Request timeline" hidden></ol>
+    <button type="button" class="line" id="partner-reset" hidden>Start a new rehearsal</button>
+  </div>
 </section><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main><audio autoplay></audio></body></html>

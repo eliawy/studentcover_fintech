@@ -150,7 +150,7 @@ function renderReview() {
   el("review-next-note").textContent=primary.detail;
   const action=el("review-next-action");
   action.textContent=primary.action;
-  action.onclick=()=>primary.prompt ? fillQuestion(primary.prompt) : el("letter").focus();
+  action.onclick=()=>{if(primary.prompt) return fillQuestion(primary.prompt); el("paper").querySelector("details").open=true; el("letter").focus();};
   const content=el("review-content"); content.replaceChildren();
   for (const [heading, rows] of [["What you reported",latestReview.reported],["Still to check",latestReview.checks],["What to do next",latestReview.next]]) {
     const group=document.createElement("div"), h=document.createElement("h4"), list=document.createElement("ul");
@@ -219,6 +219,10 @@ function render() {
   el("leave-nicolas-demo").hidden = !sample;
   el("call").hidden = sample;
   el("demo").hidden = sample;
+  el("voice-stage").hidden = sample;
+  const tracker = el("partner-handoff");
+  if (sample && el("plan-title").nextElementSibling !== tracker) el("plan-title").after(tracker);
+  if (!sample && el("paper").nextElementSibling !== tracker) el("paper").after(tracker);
   el("planner-handoff").hidden = sample || window.parent === window;
   el("nicolas-demo-note").textContent = sample ? "Fictional case. No live AI, insurer or authority is contacted." : "Skip the interview with fictional answers. Your existing chat is kept separate.";
   const log = el("log"); log.replaceChildren();
@@ -236,7 +240,7 @@ function render() {
   const choices=el("choices"); choices.replaceChildren();
   el("paper").hidden = !state.draft;
   if (document.activeElement !== el("letter")) el("letter").value = state.draft || "";
-  el("comparison").hidden = !state.priority;
+  el("comparison").hidden = sample || !state.priority;
   const offers = [["Separate",41,300],["Campus Essentials",53,200],["Campus Plus",71,100]];
   if (state.priority === "Lower deductible") offers.reverse();
   el("offers").replaceChildren(...offers.map(([name,cost,deductible]) => {
