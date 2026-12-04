@@ -96,18 +96,24 @@ function speak(text) {
   u.onend = u.onerror = () => setGlow(tile, false);
   speechSynthesis.speak(u);
 }
-function say(role, message, sources) {
-  state.history.push(sources?.length ? [role, message, [...new Set(sources)]] : [role, message]);
-  state.history = state.history.slice(-80);
+function say(role, message, sources, cards) {
+  const entry = [role, message];
+  if (sources?.length || cards?.length) entry.push([...new Set(sources || [])]);
+  if (cards?.length) entry.push(cards);
+  state.history.push(entry);
+  state.history = state.history.slice(-80).map((e, i, all) => i < all.length - 40 && e.length > 3 ? e.slice(0, 3) : e);
   if (role === "Adviser") { el("caption").textContent = message; speak(message); }
   render();
 }
-function tool(name, args, sources) {
+// collect: {sources: [], cards: []} gathers what the next adviser message shows under it.
+function tool(name, args, collect) {
   const result = T.runTool(name, args, state);
   state = result.case;
-  if (result.source && sources) sources.push(result.source);
+  if (collect && result.source) collect.sources.push(result.source);
+  if (collect && !result.output.error && T.CARD_TOOLS.includes(name)) collect.cards.push({tool: name, output: result.output, source: result.source});
   return result.output;
 }
+const collector = () => ({sources: [], cards: []});
 function context() {
   const {history, ...caseData} = state;
   let recent = history.slice(-8).map(([role, text]) => [role, text.slice(0, 400)]);
@@ -125,8 +131,8 @@ function routeReply(o) {
   return parts.join(" ");
 }
 function rehearsal(input) {
-  const t = input.toLowerCase().trim(), src = [];
-  const reply = text => ({text, sources: src});
+  const t = input.toLowerCase().trim(), src = collector();
+  const reply = text => ({text, sources: src.sources, cards: src.cards});
   const ask = () => {
     if (!state.name) return "What’s your name?";
     if (!state.policy) return "What health insurance do you have at home right now?";
@@ -225,7 +231,7 @@ async function send(t) {
   if (channel?.readyState === "open") {
     channel.send(JSON.stringify({type: "conversation.item.create", item: {type: "message", role: "user", content: [{type: "input_text", text: t}]}}));
     channel.send(JSON.stringify({type: "response.create"})); say(studentRole(), t);
-  } else if (guided) { say(studentRole(), t); const r = rehearsal(t); say("Adviser", r.text, r.sources); }
+  } else if (guided) { say(studentRole(), t); const r = rehearsal(t); say("Adviser", r.text, r.sources, r.cards); }
   else {
     const version = ++chatVersion;
     const prior = context();
@@ -235,8 +241,8 @@ async function send(t) {
       const result = await r.json();
       if (!r.ok) throw Error(result.error || "Unable to reach the adviser.");
       if (version !== chatVersion) return;
-      for (const update of result.updates || []) tool("update_case", update);
-      say("Adviser", result.reply, result.sources);
+      for (const u of result.updates || []) u.field === "done" ? tool("mark_done", u.value) : tool("update_case", u);
+      say("Adviser", result.reply, result.sources, result.cards);
       el("status").textContent = "AI follow-up chat";
     } catch (e) {
       if (version === chatVersion) el("status").textContent = "Message unanswered. " + e.message;
@@ -248,54 +254,126 @@ async function send(t) {
 
 // ---------- Rendering ----------
 function save() { try { localStorage.setItem(key, JSON.stringify(state)); } catch {} }
-function row(dl, label, value, source) {
+function node(tag, cls, text) { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; }
+function row(dl, label, value, extra) {
   if (!value) return;
-  const dt = document.createElement("dt"), dd = document.createElement("dd");
-  dt.textContent = label; dd.textContent = value;
-  if (source) { const s = document.createElement("small"); s.className = "src"; s.textContent = "Source: " + source; dd.append(s); }
+  const dt = node("dt", "", label), dd = node("dd", "", value);
+  if (extra) dd.append(extra);
   dl.append(dt, dd);
+}
+// "Apply by 15 Dec 2026 · 6 days left" — days from the real current date.
+function countdown(deadline, routeId) {
+  const days = Math.round((Date.parse(deadline + "T00:00:00Z") - Date.parse(T.today() + "T00:00:00Z")) / 86400000);
+  const when = days > 1 ? days + " days left" : days === 1 ? "1 day left" : days === 0 ? "today" : -days + (days === -1 ? " day" : " days") + " ago — act now";
+  return (["ehic", "private"].includes(routeId) ? "Apply by " : "Prove your cover by ") + formatDate(deadline) + " · " + when;
+}
+const STATIC_STATUS = {ehic: ["Check", "amber"], private: ["Check", "amber"], swiss: ["Stop", "red"], none: ["Stop", "red"], unsure: ["Info", "grey"]};
+function statusFor(routeId) {
+  const current = T.runTool("health_route", {}, state).output.id;
+  if (routeId === current) { const s = T.routeStatus(state); return [s.label, s.level]; }
+  return STATIC_STATUS[routeId] || ["Info", "grey"];
+}
+function tag(label, level) { return node("span", "tag " + level, label); }
+function tickList(items) {
+  const ul = node("ul", "ticks");
+  for (const item of items) {
+    const li = node("li", item.kind === "gap" ? "gap" : item.kind === "fact" ? "fact" : "");
+    if (item.tickable) {
+      const label = node("label"), box = node("input");
+      box.type = "checkbox"; box.dataset.item = item.id; box.checked = state.done?.[item.id] === true;
+      label.append(box, document.createTextNode(" " + item.label));
+      li.append(label);
+    } else li.textContent = (item.kind === "gap" ? "⚠ " : item.kind === "fact" ? "? " : "") + item.label;
+    ul.append(li);
+  }
+  return ul;
+}
+function table(head, rows) {
+  const t = node("table"), tr = node("tr");
+  for (const h of head) tr.append(node("th", "", h));
+  t.append(tr);
+  for (const r of rows) { const row = node("tr"); for (const c of r) row.append(node("td", "", c)); t.append(row); }
+  return t;
+}
+function renderCard(card) {
+  const o = card.output, box = node("div", "card"), h = node("h4");
+  let level = "blue";
+  box.append(h);
+  if (card.tool === "health_route") {
+    const [label, lv] = statusFor(o.id); level = lv;
+    h.append(tag(label, lv), document.createTextNode(o.title));
+    if (o.deadline) box.append(node("p", "due", countdown(o.deadline, o.id)));
+    if (o.docs?.length) box.append(tickList([...o.docs.map(d => ({id: d, label: d, tickable: true})), {id: "applied", label: "Apply to SVA Zurich for the exemption", tickable: true}]));
+    else box.append(node("p", "", o.body.split(". ").slice(0, 2).join(". ") + "."));
+  } else if (card.tool === "exemption_pack") {
+    h.textContent = "Your exemption pack";
+    if (o.deadline) box.append(node("p", "due", countdown(o.deadline, o.route)));
+    const items = o.docs.map(d => ({id: d, label: d, tickable: true}));
+    if (["ehic", "private"].includes(o.route)) items.push({id: "applied", label: "Apply to SVA Zurich for the exemption", tickable: true});
+    box.append(tickList(items), node("p", "muted", "Where: " + o.where + (o.note ? ". " + o.note : "")));
+  } else if (card.tool === "open_items") {
+    h.textContent = "Still open";
+    if (o.deadline) box.append(node("p", "due", countdown(o.deadline, o.route)));
+    const open = o.items.filter(i => !(i.tickable && state.done?.[i.id]));
+    box.append(open.length ? tickList(o.items) : node("p", "", "Everything on this list is done."));
+    level = o.daysLeft != null && o.daysLeft <= 14 && open.some(i => i.tickable) ? "red" : "blue";
+  } else if (card.tool === "trip_check") {
+    level = o.fits ? "green" : "red";
+    h.append(tag(o.fits ? "Fits" : "Gap", level), document.createTextNode("Travel policy check"));
+    box.append(node("p", "", o.text));
+  } else if (card.tool === "compare_offers") {
+    h.textContent = "Offers · " + o.needs.join(" + ") + " · " + o.months + " months";
+    box.append(table(["Plan", "Stay", "Deductible"], o.offers.map(x => [x.name, chf(x.stay), chf(x.deductible)])), node("p", "muted", o.note));
+  } else if (card.tool === "simulate_costs") {
+    h.textContent = "What you would pay for " + chf(o.cost) + " of treatment";
+    box.append(table(["Franchise", "This case", "Worst case / year"], o.rows.map(r => [chf(r.franchise), chf(r.yourCost), chf(r.worstCase)])));
+  } else if (card.tool === "cover_check") {
+    level = o.level === "grey" ? "grey" : o.level === "amber" ? "amber" : o.level;
+    h.append(tag(o.tag, level), document.createTextNode(o.head));
+    const ul = node("ul"); for (const w of o.why) ul.append(node("li", "", w)); box.append(ul);
+  } else if (card.tool === "life_event") {
+    h.textContent = o.title;
+    box.append(node("p", "", "Health route now: " + o.newRoute.title));
+  }
+  box.classList.add(level);
+  if (card.source) box.append(node("small", "src", "Source: " + card.source));
+  return box;
+}
+function summary() {
+  const dl = node("dl");
+  const route = state.policy ? T.runTool("health_route", {}, state).output : null;
+  row(dl, "Name", state.name || "To discuss");
+  if (route) {
+    const [label, level] = statusFor(route.id);
+    row(dl, "Health route", route.title, node("span", "tag " + level + " after", label));
+  } else row(dl, "Health insurance", "To discuss");
+  const items = T.openItems(state, T.today());
+  if (items.deadline) row(dl, "Deadline", countdown(items.deadline, items.route));
+  const docs = items.items.filter(i => i.kind === "doc");
+  if (docs.length) row(dl, "Documents ready", docs.filter(d => d.done).length + " of " + docs.length + (state.done?.applied ? " · applied" : ""));
+  const offers = state.arrival && state.departure ? T.runTool("compare_offers", {}, state).output : null;
+  if (offers && !offers.error) row(dl, "Best offer", offers.offers[0].name + " · " + chf(offers.offers[0].stay) + " for the stay");
+  if (state.trip) { const trip = T.runTool("trip_check", {days: state.trip}, state).output; row(dl, "Longest trip", state.trip + " days · " + (trip.fits ? "fits the sample policy" : "gap, see the travel card")); }
+  row(dl, "Preference", state.priority);
+  return dl;
 }
 function render() {
   save();
   const log = el("log"); log.replaceChildren();
-  for (const [role, line, sources] of state.history) {
-    const p = document.createElement("p"), b = document.createElement("b");
-    b.textContent = displayRole(role); p.append(b, document.createTextNode(line));
-    if (sources?.length) { const s = document.createElement("small"); s.className = "src"; s.textContent = "Source: " + sources.join("; "); p.append(s); }
+  for (const [role, line, sources, cards] of state.history) {
+    const p = node("p"), b = node("b", "", displayRole(role));
+    p.append(b, document.createTextNode(line));
+    const shown = new Set((cards || []).map(c => c.source));
+    const rest = (sources || []).filter(s => !shown.has(s));
+    if (rest.length) p.append(node("small", "src", "Source: " + rest.join("; ")));
     log.append(p);
+    if (cards?.length) { const wrap = node("div", "cards"); for (const c of cards) wrap.append(renderCard(c)); log.append(wrap); }
   }
   log.scrollTop = log.scrollHeight;
   el("initial").textContent = state.name ? state.name[0].toUpperCase() : "?";
   el("student-label").textContent = (state.name || "Student") + " · You";
   el("plan-title").textContent = state.name ? state.name + "’s semester plan" : "Your semester plan";
-  const dl = document.createElement("dl");
-  el("plan").replaceChildren(dl);
-  const known = state.policy || state.work || state.level;
-  const route = known ? T.runTool("health_route", {}, state) : null;
-  row(dl, "Name", state.name || "To discuss");
-  row(dl, "Home insurance", state.policy || "To discuss");
-  row(dl, "Work in Switzerland", [state.work, state.workNote].filter(Boolean).join(" · ") || "To discuss");
-  row(dl, "Programme", state.level);
-  row(dl, "Canton", state.home);
-  row(dl, "Stay", state.arrival && (formatDate(state.arrival) + (state.departure ? " – " + formatDate(state.departure) : "")));
-  if (route && state.policy) row(dl, "Health route", route.output.title + (route.output.deadline ? " · apply by " + formatDate(route.output.deadline) : ""), route.source);
-  if (state.trip) { const trip = T.runTool("trip_check", {days: state.trip}, state); row(dl, "Travel", trip.output.text, trip.source); }
-  row(dl, "Preference", state.priority);
-  row(dl, "Cover to compare", state.needs.join(", "));
-  row(dl, "Activities", state.activities);
-  row(dl, "Existing cover", state.existing);
-  const offers = state.arrival && state.departure ? T.runTool("compare_offers", {}, state) : null;
-  el("comparison").hidden = !offers || !!offers.output.error;
-  if (offers && !offers.output.error) {
-    const o = offers.output;
-    el("offer-note").textContent = o.needs.join(" + ") + " · " + o.months + " months · " + o.note;
-    el("offers").replaceChildren(...o.offers.map(x => {
-      const p = document.createElement("p");
-      p.textContent = x.name + " · " + chf(x.stay) + " for the stay · " + chf(x.deductible) + " deductible";
-      return p;
-    }));
-    el("offer-source").textContent = "Source: " + offers.source;
-  }
+  el("plan").replaceChildren(summary());
   el("paper").hidden = !state.draft;
   if (document.activeElement !== el("letter")) el("letter").value = state.draft || "";
   document.querySelector("form button").disabled = pending || (el("call").disabled && channel?.readyState !== "open");
@@ -339,7 +417,7 @@ el("call").onclick = async () => {
     pc.onconnectionstatechange = () => { if (["disconnected", "failed"].includes(pc.connectionState)) stopCall("Call disconnected. Continue in the AI follow-up chat."); };
     mic.getTracks().forEach(t => pc.addTrack(t, mic));
     const dc = channel = pc.createDataChannel("adviser");
-    let awaitingToolResponse = false, callSources = [];
+    let awaitingToolResponse = false, callCollect = collector();
     dc.onclose = () => { if (current === attempt) stopCall("Call ended. Continue in follow-up chat."); };
     dc.onopen = () => { if (current !== attempt) return; clearTimeout(deadline); el("mute").hidden = false; el("mute").textContent = "Mute microphone"; render(); el("status").textContent = "AI call connected · microphone on"; dc.send(JSON.stringify({type: "response.create"})); };
     dc.onmessage = e => {
@@ -354,10 +432,10 @@ el("call").onclick = async () => {
       if (m.type === "response.created") el("caption").textContent = "";
       if (m.type === "response.output_audio_transcript.delta" && m.delta) el("caption").textContent += m.delta;
       if (m.type === "conversation.item.input_audio_transcription.completed" && m.transcript) say(studentRole(), m.transcript);
-      if (m.type === "response.output_audio_transcript.done" && m.transcript) { say("Adviser", m.transcript, callSources); callSources = []; }
+      if (m.type === "response.output_audio_transcript.done" && m.transcript) { say("Adviser", m.transcript, callCollect.sources, callCollect.cards); callCollect = collector(); }
       if (m.type === "response.function_call_arguments.done") {
         let output;
-        try { output = tool(m.name, JSON.parse(m.arguments || "{}"), callSources); }
+        try { output = tool(m.name, JSON.parse(m.arguments || "{}"), callCollect); }
         catch { output = {error: "Arguments must be valid JSON"}; }
         render();
         dc.send(JSON.stringify({type: "conversation.item.create", item: {type: "function_call_output", call_id: m.call_id, output: JSON.stringify(output)}}));
@@ -396,6 +474,14 @@ el("demo").onclick = () => {
   el("demo").textContent = guided ? "Return to AI chat" : "Use guided rehearsal";
   el("status").textContent = guided ? "Guided rehearsal · scripted replies, same rules" : "AI follow-up chat"; render();
 };
+// Ticking a box on any card records it in the case; every card and the summary follow.
+el("log").addEventListener("change", e => {
+  const item = e.target.dataset?.item;
+  if (!item) return;
+  const r = T.runTool("mark_done", {item, done: e.target.checked}, state);
+  if (r.output.error) { e.target.checked = !e.target.checked; el("status").textContent = "That item no longer applies to your situation."; return; }
+  state = r.case; render();
+});
 el("letter").oninput = () => { state.draft = el("letter").value.slice(0, 2000); save(); };
 el("download").onclick = () => {
   const file = URL.createObjectURL(new Blob([el("letter").value], {type: "text/plain"}));
