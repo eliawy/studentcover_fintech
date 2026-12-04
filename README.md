@@ -86,6 +86,12 @@ The wallet card shows the issuer name, which tells you which mode you are in:
 
 In **Your adviser room**, choose **Review this discussion**, then **Review a partner enquiry**. Review the four fictional choices, approve them explicitly, and send a local demo enquiry. The cantonal and insurer recipients return different prompts. Received is a receipt, not approval or cover. Status refreshes once after a short delay. The conversation, draft, documents and identifiers are not included in the outbound packet. There is no external integration. Entries are in memory for up to 30 minutes and disappear on restart. A live pilot still needs a partner-approved test endpoint, agreement on fields and statuses, and consent/security review.
 
+### Nicolas rehearsal and integration decision
+
+In the adviser, select **Finish with Nicolas’s demo case**. It uses a complete fictional set of answers and starts at review without a paid call. The current conversation stays separate. **Preview what would be sent** shows the recipient and sample fields. Approve them to get a local receipt. Check the timeline for **Action required**, send the **sample proof marker**, and see **Under review**. Neither the German policy nor a Swiss exemption is verified. Receipts remain available in this browser session while the local server retains them (up to 30 minutes); this is not a durable policy system.
+
+For a first real pilot, start with one reviewed PDF/document pack that the student submits through the official channel. Let them record the official reference and mark the status as user-reported. Do not email or upload documents automatically. A later partner integration should send approved structured fields plus only requested evidence through the partner’s agreed interface, and ingest authenticated status updates linked to the partner reference. Do not infer policy activation or exemption from a receipt. Real integration requires agreement on the recipient, fields, evidence, status meanings, consent, retention and access.
+
 ## API
 
 | Method and path | Purpose |

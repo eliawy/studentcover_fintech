@@ -123,3 +123,5 @@ dl{margin:8px 0 15px}dt{font-size:.73rem;font-weight:720;color:#37568c}dd{margin
 @keyframes sc-wave{from{transform:scaleY(.24)}to{transform:scaleY(.86)}}
 .practice-help{font-size:.76rem;text-align:center;margin:0;color:#4c5870}
 @media(prefers-reduced-motion:reduce){.voice-orb,.voice-art *, .orb-signal i{animation:none!important;transition:none!important;transform:none!important}}
+
+.adviser-demo-shortcut{margin:10px 0 12px}.adviser-demo-shortcut p{margin:.35rem 0 0;font-size:.78rem}.partner-documents,.partner-timeline{list-style:none;margin:10px 0 14px;padding:0}.partner-documents li,.partner-timeline li{border-bottom:1px solid #d5dfef;padding:7px 0;font-size:.81rem;color:#4c5870}.partner-documents strong,.partner-timeline strong{display:block;color:#162846}.partner-timeline li{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#partner-preview{margin:.1rem 0 .3rem}.partner-timeline[hidden],#partner-form[hidden]{display:none!important}

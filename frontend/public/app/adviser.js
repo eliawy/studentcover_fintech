@@ -4,7 +4,17 @@ const welcome = "What will a normal week look like during your semester?";
 const blank = () => ({ history: [["Adviser", welcome]], work: "", trip: 0, priority: "", draft: "" });
 let state = blank();
 try { const old = JSON.parse(localStorage.getItem(key)); if (Array.isArray(old?.history)) state = { ...state, ...old }; } catch {}
-let guided = false, pending = false, chatVersion = 0, deadline;
+const demoKey = "studentcover.adviser.nicolas";
+let personalState;
+try {
+  const sample = JSON.parse(sessionStorage.getItem(demoKey));
+  if (sample?.nicolasDemo && Array.isArray(sample.history)) { personalState = state; state = sample; }
+} catch {}
+if (state.nicolasDemo) window.StudentCoverPartner?.selectCase(true);
+function saveAdviserState() {
+  try { (state.nicolasDemo ? sessionStorage : localStorage).setItem(state.nicolasDemo ? demoKey : key, JSON.stringify(state)); } catch {}
+}
+let guided = Boolean(state.nicolasDemo), pending = false, chatVersion = 0, deadline;
 let peer, stream, channel, speaking = false, attempt = 0, callWasConnected = false;
 function say(role, message) {
   state.history.push([role, message]);
@@ -175,6 +185,27 @@ function finishReview() {
   el("coverage-title").focus();
 }
 el("finish-review").onclick=finishReview;
+el("load-nicolas-demo").onclick=()=>{
+  if (state.nicolasDemo) return;
+  chatVersion++; pending=false; speaking=false;
+  window.speechSynthesis?.cancel();
+  stopCall("Nicolas’s demo · completed consultation");
+  personalState=state;
+  state=window.StudentCoverNicolas.build();
+  guided=true; el("sound").hidden=true;
+  window.StudentCoverPartner?.selectCase(true);
+  finishReview();
+};
+function leaveNicolas() {
+  if (!state.nicolasDemo) return;
+  chatVersion++; pending=false; speaking=false; guided=false;
+  window.speechSynthesis?.cancel();
+  state=personalState || blank(); personalState=undefined;
+  try { sessionStorage.removeItem(demoKey); } catch {}
+  window.StudentCoverPartner?.selectCase(false);
+  stopCall("Back to your conversation");
+}
+el("leave-nicolas-demo").onclick=leaveNicolas;
 el("export-review").onclick=()=>{
   if(!latestReview)return;
   const url=URL.createObjectURL(new Blob([window.StudentCoverReview.exportText(latestReview)],{type:"text/plain;charset=utf-8"}));
@@ -182,7 +213,14 @@ el("export-review").onclick=()=>{
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
 function render() {
-  try { localStorage.setItem(key,JSON.stringify(state)); } catch {}
+  saveAdviserState();
+  const sample = Boolean(state.nicolasDemo);
+  el("load-nicolas-demo").hidden = sample;
+  el("leave-nicolas-demo").hidden = !sample;
+  el("call").hidden = sample;
+  el("demo").hidden = sample;
+  el("planner-handoff").hidden = sample || window.parent === window;
+  el("nicolas-demo-note").textContent = sample ? "Fictional case. No live AI, insurer or authority is contacted." : "Skip the interview with fictional answers. Your existing chat is kept separate.";
   const log = el("log"); log.replaceChildren();
   for (const [role,line] of state.history) {
     const p=document.createElement("p"), b=document.createElement("b");
@@ -209,7 +247,7 @@ function render() {
   el("demo").disabled = pending || el("call").disabled;
   renderReview();
   if (state.reviewAt && el("partner-handoff").hidden) window.StudentCoverPartner?.show(state);
-  if (peer || !guided) return;
+  if (peer || !guided || sample) return;
   let options;
   if (!state.work) options=["I have German statutory health insurance","I study only","I work Saturdays in Milan"];
   else if (state.work.includes("location to confirm")) options=["Only in Milan","I work in Switzerland too"];
@@ -232,7 +270,7 @@ function finishSession(message) {
   if(finished)finishReview();
 }
 el("call").onclick=async()=>{
-  if(pending)return;
+  if(pending || state.nicolasDemo)return;
   guided=false;speaking=false;el("sound").hidden=true;el("demo").textContent="Practice with sample replies";
   const current=++attempt;
   window.studentCoverOrb?.connect();
@@ -290,7 +328,7 @@ el("call").onclick=async()=>{
 el("end").onclick=()=>finishSession("Call ended · review your plan or continue by chat.");
 el("sound").onclick=()=>{speaking=!speaking;el("sound").textContent=speaking?"Mute rehearsal":"Read replies aloud";if(speaking && !peer)readRehearsalReply(state.history.at(-1)[1]);else {window.speechSynthesis?.cancel();window.studentCoverOrb?.rehearsal(false);}};
 document.querySelector("form").onsubmit=e=>{e.preventDefault();const t=el("message").value.trim();if(t && !pending)send(t);el("message").value=""};
-el("clear").onclick=()=>{window.StudentCoverPartner?.clear();chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();window.speechSynthesis?.cancel();render()};
+el("clear").onclick=()=>{if(state.nicolasDemo){window.StudentCoverPartner?.clear();leaveNicolas();return;}window.StudentCoverPartner?.clear();chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();window.speechSynthesis?.cancel();render()};
 function returnToPlanner(useNotes=false) {
   if(window.parent===window){location.href="index.html";return;}
   const notes=useNotes ? Object.fromEntries(["work","existing","activities","trip","priority"].map(key=>[key,state[key]])) : undefined;
@@ -316,7 +354,7 @@ el("demo").onclick=()=>{
   el("demo").textContent=guided?"Back to AI adviser":"Practice with sample replies";
   el("status").textContent=guided?"Practice mode · scripted replies · no live AI":"AI follow-up chat";render();
 };
-el("letter").oninput=()=>{state.draft=el("letter").value.slice(0,2000);try{localStorage.setItem(key,JSON.stringify(state))}catch{}};
+el("letter").oninput=()=>{state.draft=el("letter").value.slice(0,2000);saveAdviserState()};
 el("download").onclick=()=>{
   const file=URL.createObjectURL(new Blob([el("letter").value],{type:"text/plain"}));
   const link=document.createElement("a");link.href=file;link.download="studentcover-enquiry.txt";link.click();setTimeout(()=>URL.revokeObjectURL(file),1000);
@@ -325,6 +363,7 @@ async function showAvailability() {
   const version=attempt;
   let enabled=false;
   try { if(location.protocol!=="file:")enabled=(await fetch("/api/adviser").then(r=>r.json())).enabled; } catch {}
+  if (state.nicolasDemo) el("status").textContent = "Nicolas’s demo · completed consultation";
   if(version===attempt && !guided && !pending)el("status").textContent=enabled?"AI voice and follow-up chat ready":"Live AI requires the local server and its API key. Guided rehearsal is available.";
 }
 showAvailability();
