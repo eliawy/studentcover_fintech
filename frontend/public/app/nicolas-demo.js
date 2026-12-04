@@ -16,7 +16,13 @@
       ]
     };
   }
-  const api = { build };
+  // Rehearsal form values deliberately come from the fictional case, never from a
+  // transcript or PII. Build a fresh allowlisted draft for each review.
+  function partnerDraft(state) {
+    if (state?.nicolasDemo !== true) return null;
+    return { recipient: "canton", cover: "foreign-statutory", work: "no", enrolment: "not-ready" };
+  }
+  const api = { build, partnerDraft };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.StudentCoverNicolas = api;
 })(typeof window === "object" ? window : globalThis);

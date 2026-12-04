@@ -41,12 +41,13 @@
   <div class="partner-section-label">EVIDENCE &amp; DECISION</div><ul id="partner-documents" class="partner-documents" aria-label="Policies and proof"></ul>
   <button type="button" class="line" id="partner-preview" aria-expanded="false" aria-controls="partner-form">Preview what would be sent</button>
   <form id="partner-form" hidden>
+    <p class="partner-form-note" id="partner-prefill-note" hidden>Prefilled from the fictional consultation. Check these choices before sending.</p>
     <label>Recipient<select name="recipient"><option value="canton">SVA Zürich · Exemption enquiry</option><option value="insurer">CSS · Basic health insurance enquiry</option></select></label>
     <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
     <label>Reported work location<select name="work"><option value="unknown">Not confirmed</option><option value="no">No paid work reported</option><option value="abroad">Abroad only</option><option value="switzerland">Switzerland</option><option value="mixed">Multiple countries</option></select></label>
     <label>Proof of enrolment<select name="enrolment"><option value="not-ready">Not ready</option><option value="available">Available (not attached)</option></select></label>
-    <label class="partner-consent"><input name="approved" type="checkbox"> I reviewed these sample fields. No real request will be sent.</label>
-    <p class="partner-form-note">Only these choices are used. Your chat, draft and PDFs stay out of the request.</p><button type="submit" id="partner-submit" disabled>Simulate submission</button>
+    <label class="partner-consent"><input name="approved" type="checkbox"> I reviewed and approve sharing these sample fields with the local simulator.</label>
+    <p class="partner-form-note">Only these choices are used. Your chat, draft and PDFs stay out of the request. No real submission is made.</p><button type="submit" id="partner-submit" disabled>Approve &amp; simulate sending</button>
   </form>
 
   <div id="partner-update" hidden>

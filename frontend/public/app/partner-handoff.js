@@ -32,7 +32,7 @@ window.StudentCoverPartner = (() => {
   function previewForm(open) {
     form.hidden = !open;
     preview.setAttribute("aria-expanded", String(open));
-    preview.textContent = open ? "Hide request preview" : id ? "See fields that were sent" : "Preview what would be sent";
+    preview.textContent = open ? "Hide request preview" : id ? "See fields that were sent" : scope === "nicolas" ? "Review prefilled request" : "Preview what would be sent";
   }
   function addLine(parent, title, detail) {
     const row = document.createElement("li"), name = document.createElement("strong");
@@ -63,6 +63,7 @@ window.StudentCoverPartner = (() => {
   function setReceipt(next) {
     if (next.mode !== "sandbox" || !names[next.status]) throw new Error("Unexpected partner response.");
     receipt = next; id = next.id;
+    find("partner-prefill-note").hidden = true;
     try { sessionStorage.setItem(storageKey(), id); } catch {}
     for (const k of fieldNames) if (next.submittedFields?.[k]) form.elements[k].value = next.submittedFields[k];
     updateStatus(names[next.status] + " · " + institutions[next.recipient].name + " · Reference " + id.slice(0, 8).toUpperCase() + ". " + next.reply, next.status);
@@ -106,7 +107,7 @@ window.StudentCoverPartner = (() => {
     epoch++; pending = false; prefilled = false; clearTimeout(timer);
     receipt = null; id = ""; key = "";
     form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
-    panel.hidden = true; previewForm(false); lock();
+    panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();
   }
   preview.onclick = () => previewForm(form.hidden);
   form.addEventListener("input", event => {
@@ -157,12 +158,19 @@ window.StudentCoverPartner = (() => {
     show(state) {
       panel.hidden = false;
       if (!prefilled && !id) {
-        const work = String(state?.work || "");
-        if (/^No paid work reported$/i.test(work)) form.elements.work.value = "no";
-        else if (/^Paid work in Italy only — confirmation needed$/i.test(work)) form.elements.work.value = "abroad";
-        else if (/^Swiss employment(?: —| from )/i.test(work)) form.elements.work.value = "switzerland";
-        else form.elements.work.value = "unknown";
-        if (/^german statutory health insurance$/i.test(state?.existing || "")) form.elements.cover.value = "foreign-statutory";
+        const sample = scope === "nicolas" ? window.StudentCoverNicolas?.partnerDraft(state) : null;
+        if (sample) {
+          for (const field of fieldNames) form.elements[field].value = sample[field];
+          find("partner-prefill-note").hidden = false;
+          previewForm(true);
+        } else {
+          const work = String(state?.work || "");
+          if (/^No paid work reported$/i.test(work)) form.elements.work.value = "no";
+          else if (/^Paid work in Italy only — confirmation needed$/i.test(work)) form.elements.work.value = "abroad";
+          else if (/^Swiss employment(?: —| from )/i.test(work)) form.elements.work.value = "switzerland";
+          else form.elements.work.value = "unknown";
+          if (/^german statutory health insurance$/i.test(state?.existing || "")) form.elements.cover.value = "foreign-statutory";
+        }
         prefilled = true;
       }
       renderDocuments(); lock(); if (id) update();
