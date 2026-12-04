@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="../shared/credential.js"></script>
     <script defer src="../shared/api.js"></script>
-    <script defer src="app.js"></script>
+    <script defer src="intake.js"></script><script defer src="app.js"></script>
     <script defer src="planner-support.js"></script>
   <link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
   <body class="sc-planner">
@@ -24,7 +24,7 @@
         <hr />
         <p>Classroom prototype<br />Fictional offers and profiles</p>
         <p id="affil"></p>
-        <a id="campus-return" rel="noopener" href="../portal/index.html">University checklist</a><br>
+        <a id="campus-return" rel="noopener" href="../portal/index.html">Demo university portal</a><br>
         <button id="reset" class="line">Restart demo</button>
       </aside>
       <main id="app"></main>
@@ -49,8 +49,8 @@
         room.showModal();
       };
       window.addEventListener("message", event => {
-        if (event.source !== room.querySelector("iframe").contentWindow || event.data?.type !== "adviser-close") return;
-        window.dispatchEvent(new CustomEvent("adviser-preference", { detail: event.data.priority }));
+        if (event.origin !== location.origin || event.source !== room.querySelector("iframe").contentWindow || event.data?.type !== "adviser-close") return;
+        if (event.data.notes && typeof event.data.notes==="object") window.dispatchEvent(new CustomEvent("adviser-import", {detail:event.data.notes}));
         room.close();
       });
       room.onclose = () => room.querySelector("iframe").removeAttribute("src");

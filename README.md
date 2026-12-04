@@ -168,3 +168,10 @@ enquiry draft; draft a new one before sending it yourself.
 The summary is computed locally; finishing a call does not make another AI
 request. Case data stays in the same browser/origin unless explicitly cleared.
 Active live calls and live chat still use the provider as described above.
+
+
+### Two ways to start a plan
+
+Open the planner and choose **Start your plan**. The form reveals questions about paid work and cross-border work, existing policy dates, shared housing and planned travel as applicable. Work abroad and unresolved work details lead to a confirmation step, never a coverage decision. Reported facts remain distinct from policy evidence.
+
+Alternatively open the adviser by call or chat, then choose **Use adviser notes in the form**. Only blank fields receive applicable notes; existing answers stay as entered. Review work and insurance choices yourself before continuing. No information is sent to a recipient in either path. Support chat uses local scripted help. Insurer replies and their notifications are simulated.

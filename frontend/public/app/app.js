@@ -1,5 +1,5 @@
 function studentCover() {
-  const app = document.querySelector("#app");
+  const app = document.querySelector("#app"), intake=window.StudentCoverIntake;
   const steps = [
     "Arrival profile",
     "Coverage comparison",
@@ -13,14 +13,14 @@ function studentCover() {
     level: ["Master", "Bachelor", "Exchange", "PhD"],
     home: ["Zurich", "Another canton"],
     policy: ["EU/EFTA/UK state insurance (EHIC or GHIC)", "Private insurance from an EU or non-EU country", "No current cover", "Unsure"],
-    work: ["No Swiss employment", "Working in Switzerland", "Unsure"],
+    work: intake.work,
   };
   const labels = {
     school: "University",
     level: "Programme",
     home: "Canton of residence",
     policy: "Current health insurance",
-    work: "Employment (incl. part-time jobs and internships)",
+    work: "Paid work during your stay (including internships)",
   };
   const catalogue = {
     Health: [
@@ -39,7 +39,7 @@ function studentCover() {
   document.querySelector("#affil").textContent = origin === "uzh" ? "Independent service. Not affiliated with the University of Zurich." : "";
   const toolsDefault = () => ({open:{}, letter:"", letterRun:false, travelOnly:false, standard:"unknown", docs:{}, event:"", scenario:"leg", cost:6000, days:3, under25:true});
   const fresh = () => ({
-    step: -1,
+    step: -1, showIntake:false, importMessage:"",
     example: false,
     tripDays: 7,
     roomDecision: "compare",
@@ -67,12 +67,14 @@ function studentCover() {
     share: {recipient:"sva", optional:{}, result:null, tamper:null, token:""},
   });
   let state = fresh();
-  window.addEventListener("adviser-preference", event => {
-    const choices = {"Lowest price":"price", "Lower deductible":"deductible"};
-    if (Object.hasOwn(choices, event.detail)) {
-      state.priority = choices[event.detail];
-      render();
-    }
+  window.addEventListener("adviser-import", ({detail})=>{
+    if(state.example)return;
+    const result=intake.merge(state.profile,detail);
+    state.profile=result.profile;
+    const choices={"Lowest price":"price","Lower deductible":"deductible"};
+    if(Object.hasOwn(choices,detail.priority))state.priority=choices[detail.priority];
+    state.importMessage=result.count ? "Adviser notes added to blank fields. Review them before continuing." : "No blank fields updated. Your form answers were kept.";
+    state.showIntake=true;go(0);
   });
   let photoUrl = "";
   let pdfName = "";
@@ -245,9 +247,41 @@ function studentCover() {
     if (tripFits()) return `A ${state.tripDays}-day leisure trip fits the duration limit. The policy period spans your stay. Confirming the terms leaves extra travel cover out of the starting comparison.`;
     return "Trip length or stay dates exceed the sample terms. Include travel in the comparison and verify the actual trip dates and benefits with the insurer.";
   }
+  function intakeChoice(){
+    return '<div class="intake-choices"><section class="card"><h2>Fill in the form</h2><p>Go at your own pace. Follow-up questions adapt to your answers.</p><button type="button" id="show-intake">Fill in the form</button></section><section class="card"><h2>Talk to your adviser</h2><p>Use voice or chat, then bring your notes back to review in the form.</p><button type="button" class="line" id="intake-adviser">Open adviser</button></section></div>';
+  }
+  const extras={
+    nationality:"Citizenship (optional)",originCountry:"Country you are moving from (optional)",cantonName:"Canton name",
+    workCountry:"Other countries where you physically work",workStart:"First day of paid work during your stay",hours:"Hours per week with this employer",remoteWork:"Will you work remotely across a border?",workNote:"Work details or adviser notes",
+    insurerCountry:"Country where you are insured",policyEnd:"When does your current cover end?",existingNote:"Existing cover or adviser notes",
+    housing:"Where will you live?",householdCover:"Does the dwelling’s policy cover you?",plansTrip:"Are you planning leisure trips?",leisureDays:"Longest planned trip (days)",destination:"Destination or region",activities:"Activities or adviser notes"};
+  const requiredDetails=new Set(["workCountry","cantonName","leisureDays"]);
+  function extra(key,type="text",opts){
+    const val=state.profile[key]||"",req=requiredDetails.has(key)?" required":"";
+    let control;
+    if(opts)control='<select name="'+key+'"'+req+'><option value="">Choose…</option>'+opts.map(x=>'<option '+(x===val?'selected':'')+'>'+x+'</option>').join("")+'</select>';
+    else if(type==="textarea")control='<textarea name="'+key+'" maxlength="600" rows="2">'+escapeText(val)+'</textarea>';
+    else control='<input name="'+key+'" type="'+type+'" value="'+escapeText(val)+'"'+(key==="hours"?' min="0" max="168" step="0.5"':key==="leisureDays"?' min="1" max="999" step="1"':'')+req+'>';
+    return '<label>'+extras[key]+control+'</label>';
+  }
+  const section=(t,body)=>'<section class="card intake-group"><h2>'+t+'</h2>'+body+'</section>';
+  const when=(key,body)=>'<div class="grid intake-subgrid" data-intake="'+key+'" hidden>'+body+'</div>';
+  function details() {
+    return section("Residence and paid work", '<p class="muted">Use fictional details. Include jobs, internships and remote work.</p><div class="grid">'+extra("nationality")+extra("originCountry")+'</div>'+when("canton",extra("cantonName"))+when("paid",extra("workStart","date")+extra("hours","number")+extra("remoteWork","select",["Yes","No","Not sure"]))+when("foreign",extra("workCountry"))+extra("workNote","textarea"))
+      +section("Existing health cover",when("policy",extra("insurerCountry")+extra("policyEnd","date"))+extra("existingNote","textarea"))
+      +section("Housing and travel",'<div class="grid">'+extra("housing","select",["Shared flat","University housing","Own rental","Staying with family or friends","Not decided"])+extra("plansTrip","select",["Yes","No","Not sure"])+'</div>'+when("dwelling",extra("householdCover","select",["Yes, confirmed","No","Not sure"]))+when("trip",extra("leisureDays","number")+extra("destination"))+extra("activities","textarea"));
+  }
+  function syncIntake(){
+    const flags=intake.visibility(state.profile);
+    app.querySelectorAll("[data-intake]").forEach(node=>{
+      node.hidden=!flags[node.dataset.intake];
+      node.querySelectorAll("input,select,textarea").forEach(field=>field.disabled=node.hidden);
+    });
+  }
   function profile() {
     if (state.example) return semesterEvidence();
-    return `<h1>Your arrival profile</h1>
+    if(!state.showIntake)return '<h1>How would you like to start?</h1><p class="lead">Both paths lead to a plan you review before comparing insurance.</p>'+intakeChoice();
+    return `<h1>Your arrival profile</h1><button class="line intake-switch" type="button" id="intake-adviser">Talk to your adviser instead</button>${state.importMessage ? '<p class="card note" role="status">'+escapeText(state.importMessage)+'</p>' : ''}
 ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details imported" : "Preview later integration · use your " + campus + " sample record?"}</h2><p>${state.imported ? "Review your details below and edit anything that has changed." : "Allow StudentCover to fill your given name, family name, email, date of birth, university and programme from the fictional enrolment record. You can also fill the form manually."}</p>${state.imported ? "" : '<button id="import">Allow sample import</button>'}</section>` : ""}
 <form><h2>Applicant profile</h2><div class="card grid">${Object.entries(identity).map(([k,label])=>`<label>${label}<input name="${k}" required type="${k==="email"?"email":k==="birth"?"date":"text"}" value="${escapeText(state.profile[k])}"></label>`).join("")}${Object.entries(fields)
       .map(
@@ -256,7 +290,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       )
       .join(
         "",
-      )}<label>Arrival date<input required type="date" name="arrival" value="${state.arrival}"></label><label>Planned stay<select id="stay">${[6,12].map(m=>`<option value="${m}" ${state.months===m?"selected":""}>${m===6?"One semester":"Two semesters"} · ${m} months</option>`).join("")}</select></label><label>Departure date<input required type="date" name="departure" value="${escapeText(state.departure)}" aria-describedby="departure-help"><span class="muted" id="departure-help">Suggested from your arrival date. You can edit it directly.</span></label><label>Budget for this stay (CHF, optional)<input type="number" id="budget" min="1" step="1" value="${escapeText(state.budget)}"></label></div>${policyReview()}<fieldset><legend>Cover to compare</legend>${choices()}</fieldset><button>Compare my cover options →</button></form>`;
+      )}<label>Arrival date<input required type="date" name="arrival" value="${state.arrival}"></label><label>Planned stay<select id="stay">${[6,12].map(m=>`<option value="${m}" ${state.months===m?"selected":""}>${m===6?"One semester":"Two semesters"} · ${m} months</option>`).join("")}</select></label><label>Departure date<input required type="date" name="departure" value="${escapeText(state.departure)}" aria-describedby="departure-help"><span class="muted" id="departure-help">Suggested from your arrival date. You can edit it directly.</span></label><label>Budget for this stay (CHF, optional)<input type="number" id="budget" min="1" step="1" value="${escapeText(state.budget)}"></label></div>${details()}${policyReview()}<fieldset><legend>Cover to compare</legend>${choices()}</fieldset><button>Compare my cover options →</button></form>`;
   }
   function reminder() {
     const arrival = new Date(state.arrival + "T12:00:00");
@@ -273,9 +307,11 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   const eAdmin = "https://www.eadminportal.ch/svazh/ekvg/ekvg/form/#/wizard";
   const enrolProof = "Proof of enrolment or a copy of your valid student card";
   // Rule check against the published requirements (UZH fact sheet, FOPH, SVA Zurich). It informs; the authority decides.
-  function worksInSwitzerland() { return state.profile.work === "Working in Switzerland" || state.profile.level === "PhD"; }
+  function worksInSwitzerland() { return intake.route(state.profile)==="swiss"; }
   function healthRoute() {
-    const p = state.profile.policy;
+    const p = state.profile.policy,workRoute=intake.route(state.profile);
+    if(workRoute==="coordinate") return {id:"coordinate",title:"Confirm which country is responsible for your cover",body:"Paid work abroad or cross-border remote work can change which rules apply. Confirm the places and dates of work with the competent authority or insurer before buying cover or relying on a student exemption.",docs:[]};
+    if(workRoute==="unclear") return {id:"unsure",title:"Confirm your work plans first",body:"Where you physically work can change which rules apply. Confirm your work location before relying on an exemption.",docs:[]};
     if (p === POLICY.ehic && worksInSwitzerland()) return {id:"swiss", title:"You will probably need Swiss health insurance", body:"An EHIC or GHIC exemption is only for students who do not work. SVA counts any paid work, including part-time jobs, internships and doctorates. If you work, you need Swiss health insurance (regular or a package for international students), and your home insurer can refuse to pay claims. Students with an EHIC who live in Germany, Austria, Italy or France may be able to apply for an exemption while working (option right), after the employment contract has started and only for its duration.", docs:[]};
     if (p === POLICY.ehic) return {id:"ehic", title:"You may be able to apply for an exemption with your EHIC or GHIC", body:"You are insured by an EU/EFTA/UK state and do not work in Switzerland, so you can apply to the cantonal authority (SVA Zurich in the canton of Zurich) for an exemption from the Swiss obligation. If you later take any paid work, even part-time, the exemption no longer applies.", docs:[enrolProof, "Copy of your EHIC or GHIC"]};
     if (p === POLICY.priv) return {id:"private", title:"A private foreign policy is rarely accepted", body:"The authority accepts it only if it covers at least the Swiss basic standard with no gaps or restrictions, and your insurer must sign Form A. The UZH fact sheet says approvals are extremely rare and recommends a Swiss package for international students from the start. Travel insurance is not accepted.", docs:[enrolProof, "Form A, signed and stamped by your insurer", "Copy of your private policy or certificate"], alt:"Alternative: a Swiss package for international students. It also needs an exemption application, with proof of enrolment and a copy of the policy."};
@@ -350,6 +386,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     const r = healthRoute(), c = state.tools;
     const missing = r.docs.filter(d => !c.docs[d] && !(d === enrolProof && state.wallet));
     if (c.travelOnly) return {level:"red", tag:"Stop", head:"Travel insurance is not accepted", why:["Travel insurance does not count as cover while you live in Switzerland."], docsLeft:0};
+    if(r.id==="coordinate") return {level:"grey",tag:"Check",head:r.title,why:[r.body],docsLeft:0};
     if (r.id === "swiss") return {level:"red", tag:"Stop", head:"An exemption is not available while you work", why:["SVA counts paid work, including internships and doctorates, so an EHIC or GHIC exemption does not apply.", "Plan Swiss health insurance, or ask SVA about the option right if you live in Germany, Austria, Italy or France."], docsLeft:0};
     if (r.id === "none" || r.id === "unsure") return {level:"grey", tag:"Info", head:"Nothing to check yet", why:[r.id === "none" ? "You have no current cover. Choose Swiss basic insurance or a package for international students." : "Choose your type of cover in the profile first."], docsLeft:0};
     if (r.id === "ehic") return missing.length
@@ -619,10 +656,26 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     ${row("Your choice",routes.map(r=>`<button data-route="${r}" aria-label="Choose ${plans[r].name}">Choose plan</button>`))}
     </tbody></table></div><p class="muted">Estimates round each started month up to a full month. ${state.supplement ? "Your existing service fee covers this additional request." : "They include one CHF 5 service fee per semester."} Monthly prices are sample premiums. Optional covers exclude intentional damage.</p>${state.needs.includes("Health") ? `<p class="muted">Basic health insurance gives the same benefits at every insurer, so compare premium, insurance model and franchise (deductible). After the franchise you pay 10% of treatment costs, up to CHF 700 per year, plus CHF 15 per hospital day (not for students under 25). Dental treatment is not covered. The UZH fact sheet advises applying only after you arrive and register.</p>` : ""}`;
   }
+  function intakeSummary(){
+    if(state.example)return "";
+    const p=state.profile, relevant=intake.visibility(p);
+    const rows=[
+      [labels.work,p.work],
+      ["Other work locations",relevant.foreign&&p.workCountry],
+      ["Existing health cover",p.policy],
+      ["Reported coverage end",relevant.policy&&p.policyEnd],
+      ["Shared policy",relevant.dwelling&&p.householdCover],
+      ["Longest leisure trip",relevant.trip&&p.leisureDays?p.leisureDays+" days":p.plansTrip==="No"?"None planned":""]
+    ].filter(([,v])=>v);
+    const hints=[];
+    if(relevant.policy&&p.policyEnd&&state.departure&&p.policyEnd<state.departure) hints.push("Your reported policy ends before your planned departure. Confirm the remaining dates before relying on your cover.");
+    if(relevant.dwelling&&p.householdCover!=="Yes, confirmed")hints.push("Ask who the dwelling’s policy actually covers before adding household insurance.");
+    return '<details class="card"><summary>Review your intake answers</summary><dl class="record">'+rows.map(([k,v])=>'<div><dt>'+k+'</dt><dd>'+escapeText(v)+'</dd></div>').join("")+'</dl>'+hints.map(text=>'<p>'+text+'</p>').join("")+'</details>';
+  }
   function compare() {
     if (state.supplement) return `<h1>Compare health cover</h1>${semesterPlan()}${assistantPanel()}<p>Separate follow-up request · Your earlier applications remain in your dashboard. Your existing semester service fee also covers this request.</p><section id="offers">${offers()}</section><button id="return-dashboard" class="line">Return to my requests</button>`;
     const summary = state.example ? `<section class="card semester-plan"><h2>${formatDate(state.arrival)} – ${formatDate(state.departure)}</h2><p>${state.evidenceConfirmed ? tripFeedback() : "Travel terms unconfirmed. Review the policy before relying on it."}</p><p>${state.roomDecision === "defer" ? "Follow up with the flatmate about shared household cover." : "Check whether the flat already covers your belongings before buying."} Health exemption remains a separate decision for SVA Zurich.</p></section>` : semesterPlan();
-    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${autopilot()}${toolkit()}`;
+    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${intakeSummary()}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${autopilot()}${toolkit()}`;
   }
   function exampleReview() {
     const demoEmail = "exchange.student@example.org";
@@ -693,6 +746,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       .join("");
     app.innerHTML = state.step === -1 ? welcome() : views[state.step]();
     if (state.example && state.step === 0) updateEvidenceFeedback();
+    syncIntake();
   }
   function go(step) {
     state.step = step;
@@ -704,6 +758,10 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   }
   app.addEventListener("input", (event) => {
     const field = event.target;
+    if(state.step===0&&!state.example&&field.name&&(Object.hasOwn(identity,field.name)||Object.hasOwn(fields,field.name)||Object.hasOwn(extras,field.name))){
+      state.profile[field.name]=field.value;
+      if(field.tagName==="SELECT")syncIntake();
+    }
     if (field.id === "reply-email") app.querySelectorAll("[name^=approve-]").forEach(box=>box.checked=false);
     if (field.id === "trip-days") state.tripDays = Number(field.value);
     if (field.name === "departure") state.customDeparture = true;
@@ -754,7 +812,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
           document.querySelector("#exclude-cover").disabled = true;
         }
       }
-    } else if (t.name) state.profile[t.name] = t.value;
+    } else if (t.name) { state.profile[t.name]=t.value; syncIntake(); }
     else if (t.id === "consent")
       document.querySelector("#submit").disabled = !t.checked;
   });
@@ -815,7 +873,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     if (t.id === "resume-comparison") { go(1); return; }
     if (t.id === "example") {
       state.example = true;
-      state.profile = {home:"Zurich",policy:fields.policy[0],work:"No Swiss employment"};
+      state.profile = {home:"Zurich",policy:fields.policy[0],work:"No paid work"};
       state.arrival = "2028-09-01";
       state.departure = "2029-03-01";
       state.customDeparture = true;
@@ -824,6 +882,8 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       return;
     }
     if (t.id === "launch") { go(0); return; }
+    if(t.id==="show-intake"){ state.showIntake=true; go(0); return; }
+    if(t.id==="intake-adviser"){ document.querySelector("#open-adviser").click();return; }
     if (t.id === "close-photo") {
       clearPhoto();
       render();

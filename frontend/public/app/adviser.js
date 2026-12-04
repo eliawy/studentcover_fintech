@@ -280,7 +280,14 @@ el("end").onclick=()=>finishSession("Call ended · review your plan or continue 
 el("sound").onclick=()=>{speaking=!speaking;el("sound").textContent=speaking?"Mute rehearsal":"Read replies aloud";if(speaking && !peer)readRehearsalReply(state.history.at(-1)[1]);else {window.speechSynthesis?.cancel();window.studentCoverOrb?.rehearsal(false);}};
 document.querySelector("form").onsubmit=e=>{e.preventDefault();const t=el("message").value.trim();if(t && !pending)send(t);el("message").value=""};
 el("clear").onclick=()=>{chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();window.speechSynthesis?.cancel();render()};
-el("back").onclick=()=>{if(window.parent !== window)parent.postMessage({type:"adviser-close",priority:state.priority},"*");else location.href="index.html"};
+function returnToPlanner(useNotes=false) {
+  if(window.parent===window){location.href="index.html";return;}
+  const notes=useNotes ? Object.fromEntries(["work","existing","activities","trip","priority"].map(key=>[key,state[key]])) : undefined;
+  parent.postMessage({type:"adviser-close",notes},location.origin==="null"?"*":location.origin);
+}
+el("back").onclick=()=>returnToPlanner();
+el("planner-handoff").hidden=window.parent===window;
+el("import-to-planner").onclick=()=>returnToPlanner(true);
 window.addEventListener("pagehide",()=>{stopCall("Call ended");window.speechSynthesis?.cancel()});render();
 
 el("mute").onclick=()=>{

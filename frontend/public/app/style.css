@@ -352,3 +352,12 @@ ul.verify li.bad{color:#b3261e}
 #support-panel:not([hidden]) + #planner-update:not([hidden]){right:auto;left:18px}
 @media(max-width:730px){#support-panel:not([hidden]) + #planner-update:not([hidden]){bottom:auto;top:12px}}
 
+
+.intake-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.intake-choices .card{margin:0;display:flex;flex-direction:column;align-items:flex-start}
+.intake-choices .card p{flex:1}
+.intake-switch{margin:0 0 16px}
+.intake-group textarea{display:block;width:100%;border:1px solid var(--input-line);border-radius:10px;background:transparent;color:inherit;font:inherit;padding:9px;margin-top:5px;resize:vertical}
+.intake-subgrid{margin:10px 0}.intake-subgrid[hidden]{display:none!important}
+@media(max-width:700px){.intake-choices{grid-template-columns:1fr}}
+
