@@ -102,7 +102,7 @@ test("other tools return rule outputs with sources", () => {
 test("outputs stay small", () => {
   let c = apply(ehicCase(), "departure", "2029-02-28");
   for (const [f, v] of [["name", "Luca"], ["needs", "Health, Liability, Household, Travel"], ["trip", "31"], ["workNote", "x".repeat(600)], ["activities", "y".repeat(600)], ["existing", "z".repeat(600)], ["draft", "d".repeat(600)]]) c = apply(c, f, v);
-  const args = {update_case: {field: "home", value: "Zurich"}, life_event: {id: "job"}, trip_check: {days: 31}, simulate_costs: {cost: 6000, days: 3, under25: false}, draft_enquiry: {question: "q".repeat(600)}};
+  const args = {update_case: {field: "home", value: "Zurich"}, life_event: {id: "job"}, trip_check: {days: 31}, simulate_costs: {cost: 6000, days: 3, under25: false}, draft_enquiry: {question: "q".repeat(600)}, mark_done: {item: "applied", done: true}};
   for (const tool of T.TOOLS) {
     const r = T.runTool(tool.name, args[tool.name] || {}, c);
     assert.ok(!r.output.error, tool.name + ": " + r.output.error);
@@ -123,4 +123,66 @@ test("tool definitions are strict JSON schemas", () => {
     assert.equal(t.parameters.type, "object");
     assert.equal(t.parameters.additionalProperties, false);
   }
+});
+
+// ---- open items, ticks, card snapshots ----
+function luca() {
+  return {...T.blankCase(), name: "Luca", policy: R.POLICY.ehic, work: "No Swiss employment", workNote: "Saturdays in Milan, only in Italy",
+    level: "Exchange", home: "Zurich", arrival: "2026-09-15", departure: "2027-02-28"};
+}
+test("open items count down from today", () => {
+  const o = T.runTool("open_items", {}, luca(), {today: "2026-12-09"}).output;
+  assert.equal(o.deadline, "2026-12-15");
+  assert.equal(o.daysLeft, 6);
+  assert.deepEqual(o.items.filter(i => i.tickable).map(i => i.id), [R.ENROL_PROOF, "Copy of your EHIC or GHIC", "applied"]);
+  assert.equal(T.runTool("open_items", {}, luca()).source, R.SOURCES.health);
+});
+test("passed deadline", () => {
+  const o = T.openItems(luca(), "2026-12-18");
+  assert.equal(o.daysLeft, -3);
+  assert.equal(o.items[0].tickable, true);
+});
+test("open items without dates", () => {
+  const o = T.openItems(T.blankCase(), "2026-12-09");
+  assert.equal(o.deadline, undefined);
+  assert.ok(o.items.some(i => i.id === "fact:policy" && i.kind === "fact"));
+  assert.equal(T.runTool("exemption_pack", {}, T.blankCase()).output.daysLeft, undefined);
+  assert.equal(T.runTool("exemption_pack", {}, luca(), {today: "2026-12-09"}).output.daysLeft, 6);
+});
+test("ticks change status and are validated", () => {
+  let c = luca();
+  assert.equal(T.routeStatus(c).label, "Check");
+  for (const item of [R.ENROL_PROOF, "Copy of your EHIC or GHIC", "applied"]) c = T.runTool("mark_done", {item, done: true}, c).case;
+  assert.equal(T.routeStatus(c).label, "Ready");
+  assert.equal(T.openItems(c, "2026-12-09").items.at(-1).done, true);
+  const r = T.runTool("mark_done", {item: R.ENROL_PROOF, done: true}, c);
+  assert.deepEqual(r.update, {field: "done", value: {item: R.ENROL_PROOF, done: true}});
+  assert.equal(T.runTool("mark_done", {item: "applied", done: false}, c).case.done.applied, undefined);
+});
+test("mark_done validates", () => {
+  const swiss = {...luca(), work: "Working in Switzerland"};
+  const r = T.runTool("mark_done", {item: "applied", done: true}, swiss);
+  assert.ok(r.output.error);
+  assert.deepEqual(r.case, swiss);
+  assert.equal(T.routeStatus(swiss).label, "Stop");
+  assert.ok(T.runTool("mark_done", {item: "insured", done: true}, swiss).case.done.insured);
+  assert.ok(T.runTool("mark_done", {item: "applied", done: "yes"}, luca()).output.error);
+});
+test("gaps from the trip", () => {
+  const ids = T.openItems({...luca(), trip: 31}, "2026-12-09").items.filter(i => i.kind === "gap").map(i => i.id);
+  assert.deepEqual(ids, ["gap:trip-limit", "gap:policy-period"]);
+});
+test("enquiry becomes tickable once drafted", () => {
+  const ids = T.openItems({...luca(), draft: "Hello"}, "2026-12-09").items.filter(i => i.tickable).map(i => i.id);
+  assert.ok(ids.includes("enquiry"));
+});
+test("migrates cards and done", () => {
+  const good = {tool: "health_route", output: {id: "ehic"}, source: R.SOURCES.health};
+  const history = Array.from({length: 45}, (_, i) => ["Adviser", "m" + i, [], [good, {tool: "evil", output: 1}]]);
+  const m = T.migrateCase({...T.blankCase(), history, done: {applied: true, hacked: "yes"}});
+  assert.deepEqual(m.done, {applied: true});
+  assert.equal(m.history[0].length <= 3, true);
+  assert.deepEqual(m.history.at(-1)[3], [good]);
+  assert.deepEqual(T.migrateCase({...T.blankCase()}).done, {});
+  assert.deepEqual(T.blankCase().done, {});
 });

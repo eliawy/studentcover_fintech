@@ -13,13 +13,37 @@
 
   function blankCase() {
     return {version: 2, name: "", policy: "", work: "", level: "", home: "", arrival: "", departure: "", workNote: "",
-      trip: 0, needs: [], priority: "", activities: "", existing: "", draft: "", history: []};
+      trip: 0, needs: [], priority: "", activities: "", existing: "", draft: "", done: {}, history: []};
   }
   const clone = c => JSON.parse(JSON.stringify(c));
   const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
   const str = (v, max = TEXT_LIMIT) => typeof v === "string" ? v.slice(0, max) : "";
-  const cleanHistory = h => Array.isArray(h) ? h.filter(x => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "string")
-    .map(x => Array.isArray(x[2]) ? [x[0], x[1], x[2].filter(s => typeof s === "string")] : [x[0], x[1]]).slice(-80) : [];
+  // Tool results shown as cards under the message that used them. Snapshots, kept on the last CARD_KEEP entries only.
+  const CARD_TOOLS = ["health_route", "cover_check", "life_event", "trip_check", "compare_offers", "simulate_costs", "exemption_pack", "open_items"];
+  const CARD_KEEP = 40, CARDS_PER_ENTRY = 6, CARD_SIZE = 4000;
+  function cleanCards(cards) {
+    if (!Array.isArray(cards)) return [];
+    return cards.filter(k => isObject(k) && CARD_TOOLS.includes(k.tool) && isObject(k.output) && JSON.stringify(k).length < CARD_SIZE)
+      .slice(0, CARDS_PER_ENTRY)
+      .map(k => ({tool: k.tool, output: k.output, ...(typeof k.source === "string" ? {source: k.source} : {}), ...(k.welcome === true ? {welcome: true} : {})}));
+  }
+  function cleanHistory(h) {
+    if (!Array.isArray(h)) return [];
+    const list = h.filter(x => Array.isArray(x) && typeof x[0] === "string" && typeof x[1] === "string").slice(-80);
+    return list.map((x, i) => {
+      const entry = [x[0], x[1]];
+      const sources = Array.isArray(x[2]) ? x[2].filter(s => typeof s === "string") : null;
+      const cards = i >= list.length - CARD_KEEP ? cleanCards(x[3]) : [];
+      if (sources || cards.length) entry.push(sources || []);
+      if (cards.length) entry.push(cards);
+      return entry;
+    });
+  }
+  function cleanDone(d) {
+    const out = {};
+    if (isObject(d)) for (const [k, v] of Object.entries(d)) if (v === true && TICK_IDS.includes(k)) out[k] = true;
+    return out;
+  }
 
   // Accepts a stored case from any version of the adviser room. Never throws.
   function migrateCase(stored) {
@@ -30,6 +54,7 @@
       if (Array.isArray(stored.needs)) c.needs = stored.needs.filter(k => Object.hasOwn(R.CATALOGUE, k));
       for (const k of Object.keys(ENUMS)) if (!ENUMS[k].includes(c[k])) c[k] = "";
       c.history = cleanHistory(stored.history);
+      c.done = cleanDone(stored.done);
       return c;
     }
     if (!Array.isArray(stored.history)) return c;
@@ -47,6 +72,58 @@
 
   const validDate = v => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + "T00:00:00Z")) && new Date(v + "T00:00:00Z").toISOString().slice(0, 10) === v;
   function profileOf(c) { return {policy: c.policy, work: c.work, level: c.level, home: c.home}; }
+
+  // ---- Dates, open items and ticks ----
+  function today() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+  const daysBetween = (from, to) => Math.round((Date.parse(to + "T00:00:00Z") - Date.parse(from + "T00:00:00Z")) / 86400000);
+  // Every id a tick can have: documents of any route plus the actions.
+  const ACTIONS = {applied: "Apply to SVA Zurich for the exemption", insured: "Take out Swiss health insurance", enquiry: "Send your enquiry"};
+  const TICK_IDS = [...new Set([R.POLICY.ehic, R.POLICY.priv, R.POLICY.none].flatMap(policy => R.packDocs({policy, work: "No Swiss employment"})))].concat(Object.keys(ACTIONS));
+  const FACT_LABELS = {name: "Tell Mila your name", policy: "Your current health insurance", work: "Any paid work in Switzerland", level: "Your programme",
+    home: "Your canton of residence", arrival: "Your arrival date", departure: "Your departure date"};
+  function tickables(c) {
+    const route = R.healthRoute(profileOf(c));
+    const list = [];
+    if (route.id === "ehic" || route.id === "private") {
+      for (const doc of R.packDocs(profileOf(c))) list.push({id: doc, label: doc, kind: "doc"});
+      list.push({id: "applied", label: ACTIONS.applied, kind: "action"});
+    }
+    if (route.id === "swiss" || route.id === "none") list.push({id: "insured", label: ACTIONS.insured, kind: "action"});
+    if (c.draft) list.push({id: "enquiry", label: ACTIONS.enquiry, kind: "action"});
+    return list;
+  }
+  function gaps(c) {
+    if (!c.trip) return [];
+    const text = R.tripCheck(c.trip, c.arrival || undefined, c.departure || undefined).text;
+    const [limit, period] = text.split(" Your stay");
+    const out = [];
+    if (c.trip > R.SAMPLE_POLICY.limitDays) out.push({id: "gap:trip-limit", label: limit, kind: "gap"});
+    if (period && c.arrival && c.departure) out.push({id: "gap:policy-period", label: "Your stay" + period, kind: "gap"});
+    return out;
+  }
+  function openItems(c, day) {
+    const done = c.done || {};
+    const route = R.healthRoute(profileOf(c));
+    const out = {today: day, route: route.id};
+    if (c.arrival && route.id !== "unsure") {
+      out.deadline = R.exemptionDeadline(c.arrival);
+      out.daysLeft = daysBetween(day, out.deadline);
+    }
+    const facts = Object.keys(FACT_LABELS).filter(k => !c[k]).map(k => ({id: "fact:" + k, label: FACT_LABELS[k], kind: "fact", tickable: false, done: false}));
+    const ticks = tickables(c).map(t => ({...t, tickable: true, done: done[t.id] === true}));
+    out.items = [...facts, ...ticks.filter(t => !t.done), ...gaps(c).map(g => ({...g, tickable: false, done: false})), ...ticks.filter(t => t.done)];
+    return out;
+  }
+  function routeStatus(c) {
+    const route = R.healthRoute(profileOf(c));
+    if (route.id === "ehic") return tickables(c).filter(t => t.id !== "enquiry").every(t => (c.done || {})[t.id]) ? {label: "Ready", level: "green"} : {label: "Check", level: "amber"};
+    if (route.id === "private") return {label: "Check", level: "amber"};
+    if (route.id === "swiss" || route.id === "none") return {label: "Stop", level: "red"};
+    return {label: "Info", level: "grey"};
+  }
   function keyFacts(c) {
     const out = {};
     for (const k of ["name", "policy", "work", "level", "home", "arrival", "departure", "trip", "needs", "priority"])
@@ -132,6 +209,10 @@
       }, required: ["cost", "days", "under25"], additionalProperties: false}},
     {name: "exemption_pack", description: "Documents to prepare, deadline and where to apply for the health-insurance exemption.",
       parameters: {type: "object", properties: {}, additionalProperties: false}},
+    {name: "open_items", description: "What is still open for the student, most urgent first: missing facts, documents and actions they have not ticked off, gaps, and the deadline to prove health cover with the days left from today. Call it at the start of a returning conversation.",
+      parameters: {type: "object", properties: {}, additionalProperties: false}},
+    {name: "mark_done", description: "Tick an open item off (or untick it) after the student confirmed it, e.g. a document is ready or they applied to SVA Zurich. item must be the id of a tickable item from open_items.",
+      parameters: {type: "object", properties: {item: {type: "string"}, done: {type: "boolean"}}, required: ["item", "done"], additionalProperties: false}},
     {name: "draft_enquiry", description: "Write an editable enquiry for the student from the recorded case and their question. It is shown on the shared screen; the student reviews and sends it themselves.",
       parameters: {type: "object", properties: {question: {type: "string", maxLength: 600}}, required: ["question"], additionalProperties: false}},
   ];
@@ -186,14 +267,25 @@
       if (!Number.isInteger(days) || days < 0 || days > 365) return {output: {error: "days must be a whole number from 0 to 365"}};
       return {output: {...R.simulateCosts({cost, days, under25: args.under25 === true}), note: "After the franchise you pay 10% up to CHF 700 per year, plus CHF 15 per hospital day (not under 25). Dental treatment is not covered."}, source: R.SOURCES.costs};
     },
-    exemption_pack(args, c) {
+    exemption_pack(args, c, env) {
       const r = R.healthRoute(profileOf(c));
       const out = {route: r.id, docs: R.packDocs(profileOf(c)), where: "SVA Zurich online application (canton of Zurich)"};
-      if (c.arrival) out.deadline = R.exemptionDeadline(c.arrival);
+      if (c.arrival) { out.deadline = R.exemptionDeadline(c.arrival); out.daysLeft = daysBetween(env.today, out.deadline); }
       if (r.id === "swiss") out.note = "No exemption while working in Switzerland. Plan Swiss health insurance.";
       if (r.id === "unsure") out.note = "Find out the type of current cover first.";
       if (c.home === "Another canton") out.where = "The cantonal authority of the canton where you live";
       return {output: out, source: R.SOURCES.health};
+    },
+    open_items(args, c, env) {
+      return {output: openItems(c, env.today), source: R.SOURCES.health};
+    },
+    mark_done(args, c, env) {
+      if (typeof args.done !== "boolean") return {output: {error: "done must be true or false"}};
+      const allowed = openItems(c, env.today).items.filter(i => i.tickable).map(i => i.id);
+      if (!allowed.includes(args.item)) return {output: {error: "item must be one of: " + allowed.map(i => JSON.stringify(i)).join(", ")}};
+      c.done = {...(c.done || {})};
+      if (args.done) c.done[args.item] = true; else delete c.done[args.item];
+      return {output: {ok: true, item: args.item, done: args.done}, update: {field: "done", value: {item: args.item, done: args.done}}};
     },
     draft_enquiry(args, c) {
       if (typeof args.question !== "string" || !args.question.trim()) return {output: {error: "question must be text"}};
@@ -202,12 +294,13 @@
     },
   };
 
-  function runTool(name, args, caseData) {
+  function runTool(name, args, caseData, env) {
+    const context = {today: env && validDate(env.today) ? env.today : today()};
     const original = caseData && typeof caseData === "object" ? caseData : blankCase();
     try {
       if (!Object.hasOwn(handlers, name)) return {output: {error: "Unknown tool " + String(name).slice(0, 40)}, case: original};
       const working = clone(original);
-      const result = handlers[name](isObject(args) ? args : {}, working);
+      const result = handlers[name](isObject(args) ? args : {}, working, context);
       if (result.output.error) return {output: result.output, case: original};
       return {...result, case: working};
     } catch (err) {
@@ -215,5 +308,5 @@
     }
   }
 
-  return {PRIORITIES, CASE_FIELDS, TOOLS, blankCase, migrateCase, runTool, keyFacts};
+  return {PRIORITIES, CASE_FIELDS, CARD_TOOLS, TOOLS, blankCase, migrateCase, runTool, keyFacts, today, openItems, routeStatus};
 });
