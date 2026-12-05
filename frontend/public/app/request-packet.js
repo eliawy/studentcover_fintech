@@ -54,7 +54,7 @@
       ["Existing policy documents", "Not shared for an initial enquiry"]
     ];
     return {
-      institution, mailbox: replyAddress, subject: institution.subject, canton, date: dateLabel,
+      institution, mailbox: replyAddress, subject: institution.subject, canton, nicolas, signed, date: dateLabel,
       caseReference: /^([a-z]+)\.case-([a-f0-9]{8})@studentcover\.invalid$/.exec(replyAddress)?.[2]?.toUpperCase() || "DRAFT",
       person: nicolas ? "Nicolas (fictional demo profile)" : "Student (fictional demo profile)",
       signature: signed ? nicolas ? "Nicolas (demo signature)" : "Student (demo signature)" : "Signature pending",
@@ -71,6 +71,23 @@
         : ["Please tell the student how to apply for Swiss basic health insurance.", "Provide the next steps and available options. This is an initial enquiry."],
       distinction: canton ? "This enquiry does not grant an exemption." : "This enquiry does not request or activate a policy."
     };
+  }
+  // Original synthetic ink paths: never derived from an actual signature.
+  function signatureInk(nicolas) {
+    const handwriting = nicolas ? [
+      "0 1 m 3 -4 13 -2 17 7 c 19 12 22 22 22 27 c 18 28 12 24 8 18 c",
+      "15 6 m 25 12 32 19 37 26 c 31 16 27 7 28 3 c 29 -2 35 4 39 9 c 40 6 37 0 42 0 c 47 1 50 5 53 8 c 55 12 50 13 47 9 c 42 3 48 -2 54 1 c 58 3 60 7 64 11 c 67 13 70 11 69 7 c 68 1 62 -2 60 1 c 56 7 63 12 66 10 c 69 7 73 6 78 11 c 82 16 87 26 85 28 c 82 29 77 23 74 15 c 68 1 74 -3 80 2 c 84 5 86 9 91 10 c 98 13 96 5 91 2 c 83 -4 81 4 87 8 c",
+      "96 9 m 93 4 92 -1 96 0 c 101 0 104 6 109 12 c 107 8 117 5 112 1 c 108 -3 100 -2 102 1 c 110 2 117 2 126 9 c",
+      "40 15 m 41 16 42 16 42 17 c"
+    ] : [
+      "2 14 m 12 22 27 27 34 24 c 42 21 28 16 19 14 c 11 12 13 9 24 7 c 33 4 31 -2 22 -4 c 12 -8 2 -7 1 -3 c",
+      "30 4 m 39 10 45 22 49 25 c 44 18 40 3 43 1 c 47 -3 56 3 59 7 c 62 12 61 8 57 2 c 54 -3 62 -2 66 3 c 73 9 75 16 80 20 c 80 13 75 5 69 3 c 63 -1 67 -4 74 -1 c 80 2 85 9 89 8 c 94 7 88 3 84 3 c 81 -3 94 -2 100 4 c 105 10 111 8 107 3 c 104 -1 110 -2 115 3 c 120 9 125 19 129 22 c 125 13 120 0 125 0 c 131 -1 138 4 145 10 c",
+      "34 13 m 41 14 52 15 57 14 c"
+    ];
+    const flourish = nicolas ? "9 -8 m 37 -8 84 -9 144 -2 c 131 -7 104 -11 93 -11 c" : "10 -10 m 48 -8 99 -12 151 -4 c";
+    return "q 1 0 0 1 50 239 cm 0.10 0.19 0.37 RG 1 J 1 j 1.45 w\n" +
+      handwriting.map((path,i) => path + (i === 0 ? " S 1.08 w" : " S")).join("\n") +
+      "\n0.72 w " + flourish + " S Q\n";
   }
   function pdf(data) {
     const esc = s => String(s).replace(/ü/g, "ue").normalize("NFKD").replace(/[^\x20-\x7e]/g, "").replace(/[\\()]/g, "\\$&");
@@ -110,8 +127,14 @@
     line("Reply with any missing information and the case reference above.", 50, 322, 10);
     box(43,206,509,85, "0.94 0.96 1");
     section("STUDENT SIGNATURE", 272);
-    line(data.signature, 50, 246, 18, "F3");
-    line(data.signatureDate, 50, 225, 10);
+    if (data.signed) {
+      content += signatureInk(data.nicolas);
+      line(data.signature, 50, 215, 9);
+      line("Signed on " + data.signatureDate, 393, 225, 10);
+    } else {
+      line(data.signature, 50, 246, 14, "F1");
+      line(data.signatureDate, 50, 225, 10);
+    }
     rule(177);
     line("Classroom demonstration only. No message leaves StudentCover.", 50, 157, 9, "F2", blue);
     line("Not an official form or a legally binding signature, policy or authority decision.", 50, 140, 9);

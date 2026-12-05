@@ -7,6 +7,8 @@ test("review packet makes a valid ASCII PDF with a fictional mailbox and signatu
   assert.equal(data.mailbox, "nicolas.case-12345678@studentcover.invalid");
   const output = pdf(data);
   assert.match(output, /^%PDF-1\.4/);
+  assert.match(output, /cm 0\.10 0\.19 0\.37 RG 1 J 1 j 1\.45 w/);
+  assert.doesNotMatch(pdf(packet({recipient:"canton"}, key, true, false)), /1 J 1 j 1\.45 w/);
   assert.match(output, /Nicolas \\\(demo signature\\\)/);
   assert.doesNotMatch(output, /Private name/);
   assert.equal(output.slice(Number(/startxref\n(\d+)/.exec(output)[1]), -1).slice(0, 4), "xref");
