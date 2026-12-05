@@ -52,6 +52,7 @@ window.StudentCoverPartner = (() => {
   };
   find("partner-pdf-download").onclick = () => { if (!pdfUrl) pdfLink(); };
   find("partner-pdf-close").onclick = () => pdfDialog.close();
+  pdfDialog.addEventListener("cancel", event => { if (pending) event.preventDefault(); });
   pdfDialog.addEventListener("close", () => {
     confirmStep(false);
     pdfFrame.removeAttribute("src");
@@ -87,6 +88,7 @@ window.StudentCoverPartner = (() => {
     submit.disabled = frozen || !signed;
     confirmSend.disabled = frozen || !signed;
     find("partner-back-to-pdf").disabled = pending;
+    find("partner-pdf-close").disabled = pending;
     sign.disabled = frozen || !reviewed || signed;
     refresh.hidden = !id; refresh.disabled = pending;
     reset.hidden = !id; reset.disabled = pending;
@@ -121,7 +123,7 @@ window.StudentCoverPartner = (() => {
     const proofAdded = receipt?.evidence === "demo-enrolment";
     const proofAvailable = form.elements.enrolment.value === "available";
     evidence(existing[cover], cover === "unknown" ? "Not confirmed" : "Reported", isTkExample ? "Example German insurer for this fictional case. Swiss coverage isn’t verified." : cover === "unknown" ? "Check the policy before relying on it." : "Dates and coverage in Switzerland still need verification.");
-    evidence("Proof of enrolment", proofAdded ? "Sample added" : proofAvailable ? "Available" : "Missing", proofAdded ? "Recorded in the simulation. No PDF uploaded." : proofAvailable ? "Not attached to this request." : "Needed in the sample exemption case.");
+    evidence("Proof of enrolment", proofAdded ? "Sample added" : !isCantonal ? "Not requested" : proofAvailable ? "Available" : "Missing", proofAdded ? "Recorded in the simulation. No PDF uploaded." : !isCantonal ? "No proof is shared for a first insurer enquiry." : proofAvailable ? "Not attached to this request." : "Needed in the sample exemption case.");
     evidence(isCantonal ? "Exemption decision" : "New policy", "No decision", isCantonal ? "A receipt is not an exemption." : "No policy issued and no cover activated.");
   }
   function closeNotification(moveFocus = false) {

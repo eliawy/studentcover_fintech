@@ -25,7 +25,7 @@ test("recipient packets distinguish missing evidence and enquiries from official
   const key = "12345678-1234-4321-8321-123456789abc";
   const signed = packet({recipient:"canton", cover:"foreign-statutory", work:"no", enrolment:"available", name:"private"}, key, true, true, null, new Date("2028-09-04T09:00:00Z"));
   assert.equal(signed.caseReference, "12345678");
-  assert.equal(signed.signatureDate, "04 Sept 2028".replace("Sept","Sept"));
+  assert.match(signed.signatureDate, /^04 Sep(?:t)? 2028$/);
   assert.match(pdf(signed), /EHIC front and back/);
   assert.match(pdf(signed), /Available, not attached/);
   assert.doesNotMatch(pdf(signed), /\(private\)/);

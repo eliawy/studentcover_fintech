@@ -223,3 +223,5 @@ body.sc-adviser main.next-stage{display:block;min-width:0}
 #partner-send-confirm{padding:.6rem .8rem;border:1px solid #cddcf2;border-radius:11px;background:#fff}
 #partner-send-confirm h3{margin:0 0 .25rem}
 #partner-send-error{color:#96291e}
+
+#partner-options input[type="radio"]{width:1rem;height:1rem;min-height:0;flex:none;margin:.16rem 0 0}
