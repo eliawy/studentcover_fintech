@@ -49,10 +49,13 @@ async function createServer() {
         if (!local || (req.headers.origin && req.headers.origin !== "http://" + req.headers.host)) {
           return json(res, 403, { error: "Local demo only." });
         }
+        const reviewerKey = /^\/api\/partner-sandbox\/reviewer\/([0-9a-f-]{36})$/.exec(url.pathname)?.[1];
+        if (req.method === "GET" && reviewerKey) return json(res, 200, sandbox.review(reviewerKey));
         if (req.method === "POST") {
           if (req.headers.origin !== "http://" + req.headers.host || !/^application\/json(?:;|$)/i.test(req.headers["content-type"] || "")) {
             return json(res, 403, { error: "Local origin and JSON are required." });
           }
+          if (reviewerKey) return json(res, 200, sandbox.decide(reviewerKey, await readJson(req)));
           if (url.pathname === "/api/partner-sandbox") {
             const { duplicate, result } = sandbox.submit(await readJson(req));
             return json(res, duplicate ? 200 : 201, result);

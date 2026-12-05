@@ -7,8 +7,20 @@ window.StudentCoverPartner = (() => {
   const reset = find("partner-reset"), docs = find("partner-documents"), timeline = find("partner-timeline");
   const notification = find("partner-notification");
   const notificationTitle = find("partner-notification-title"), notificationText = find("partner-notification-text");
+  const presenter = find("partner-presenter"), reviewerLink = find("partner-open-reviewer");
+  function renderPresenter(next) {
+    const enabled = next?.status === "under_review" && /^[0-9a-f-]{36}$/.test(next.reviewerKey || "");
+    presenter.hidden = !enabled;
+    if (enabled) reviewerLink.href = new URL("reviewer.html#" + next.reviewerKey, location.href).href;
+    else { reviewerLink.removeAttribute("href"); presenter.open = false; }
+  }
+  find("partner-copy-reviewer").onclick = async () => {
+    if (!reviewerLink.hasAttribute("href")) return;
+    try { await navigator.clipboard.writeText(reviewerLink.href); find("partner-copy-feedback").textContent = "Reviewer link copied."; }
+    catch { find("partner-copy-feedback").textContent = "Copy the link from the reviewer window instead."; }
+  };
   const baseKey = "studentcover.partnerSandbox.v1";
-  const names = { received: "Received", action_required: "Action required", under_review: "Under review" };
+  const names = { received: "Received", action_required: "Action required", under_review: "Under review", decision_available: "Decision available" };
   const packets = window.StudentCoverPacket;
   const institutions = packets.institutions;
   const pdfDialog = find("partner-pdf-dialog"), pdfFrame = find("partner-pdf-frame");
@@ -210,7 +222,7 @@ window.StudentCoverPartner = (() => {
       }
       enrolmentRow.append(controls);
     }
-    evidence(isCantonal ? "Exemption decision" : "New policy", "No decision", isCantonal ? "A receipt is not an exemption." : "No policy issued and no cover activated.");
+    evidence(isCantonal ? "Exemption decision" : "New policy", receipt?.decision ? "Demo decision ready" : "No decision", receipt?.decision ? "Sample outcome only. No real exemption was granted." : isCantonal ? "A receipt is not an exemption." : "No policy issued and no cover activated.");
   }
   function closeNotification(moveFocus = false) {
     if (notification.hidden) return;
@@ -219,7 +231,7 @@ window.StudentCoverPartner = (() => {
     if (moveFocus && focused) (find("next-step-stage").hidden ? find("finish-review") : find("partner-update-title")).focus();
   }
   function notifyReply(next) {
-    if (next.status !== "action_required" && next.status !== "under_review") return;
+    if (!["action_required", "under_review", "decision_available"].includes(next.status)) return;
     const marker = next.id + ":" + next.status;
     const storedKey = storageKey() + ".last-notified";
     if (shownReplies.has(marker)) return;
@@ -228,17 +240,22 @@ window.StudentCoverPartner = (() => {
       if (sessionStorage.getItem(storedKey) === marker) return;
       sessionStorage.setItem(storedKey, marker);
     } catch {}
-    notificationTitle.textContent = next.requestedEvidence === "demo-enrolment"
+    notificationTitle.textContent = next.status === "decision_available" ? "Your demo decision is available" : next.requestedEvidence === "demo-enrolment"
       ? "Enrolment proof needed"
       : next.status === "under_review" ? "Sample proof received" : institutions[next.recipient].name + " needs more details";
     notificationText.textContent = institutions[next.recipient].name + " (demo): " + next.reply;
-    find("partner-notification-open").textContent = next.requestedEvidence === "demo-enrolment" ? "Open proof request" : "Open request";
+    find("partner-notification-open").textContent = next.status === "decision_available" ? "Read decision" : next.requestedEvidence === "demo-enrolment" ? "Open proof request" : "Open request";
     notification.hidden = false;
   }
   find("partner-notification-dismiss").onclick = () => closeNotification(true);
   find("partner-notification-open").onclick = () => {
     closeNotification();
     if (find("next-step-stage").hidden) find("finish-review").click();
+    if (receipt?.status === "decision_available") {
+      find("partner-mailbox").open = true;
+      const latest = find("partner-mail-list").querySelector("details");
+      if (latest) { latest.open = true; latest.querySelector("summary").focus(); return; }
+    }
     (receipt?.requestedEvidence === "demo-enrolment" && !proof.hidden && !proof.disabled ? proof : find("partner-update-title")).focus();
   };
   function renderInbox(next) {
@@ -257,9 +274,16 @@ window.StudentCoverPartner = (() => {
       card.append(title, metadata, interpretation, body); list.append(card);
     }
   }
+  function scheduleRefresh(next) {
+    clearTimeout(timer);
+    if (next?.status === "received") timer = setTimeout(update, 4400);
+    else if (next?.status === "under_review") timer = setTimeout(update, 1800);
+  }
   function setReceipt(next) {
     if (next.mode !== "sandbox" || !names[next.status]) throw new Error("Unexpected partner response.");
+    if (receipt?.id === next.id && receipt?.status === next.status && receipt?.updatedAt === next.updatedAt) { scheduleRefresh(next); return; }
     receipt = next; id = next.id;
+    renderPresenter(next);
     find("partner-prefill-note").hidden = true;
     try { sessionStorage.setItem(storageKey(), id); } catch {}
     for (const k of fieldNames) if (next.submittedFields?.[k]) form.elements[k].value = next.submittedFields[k];
@@ -276,9 +300,8 @@ window.StudentCoverPartner = (() => {
     timeline.hidden = !timeline.children.length;
     renderDocuments();
     previewForm(!form.hidden);
-    clearTimeout(timer);
-    if (next.status === "received") timer = setTimeout(update, 4400);
-    else notifyReply(next);
+    scheduleRefresh(next);
+    if (next.status !== "received") notifyReply(next);
   }
   async function call(url, options) {
     const response = await fetch(url, { cache: "no-store", ...options });
@@ -299,14 +322,15 @@ window.StudentCoverPartner = (() => {
       if (error.status === 404) { eraseReceipt(); timeline.replaceChildren(); timeline.hidden = true; }
       status.textContent = error.status === 404 ? "This demo receipt expired or the server restarted. Preview a new enquiry to try again." : error.status ? error.message : "Could not reach the local demo partner. Try refreshing.";
       renderDocuments();
+      if (error.status !== 404) scheduleRefresh(receipt);
     } finally { if (token === epoch) { pending = false; lock(); } }
   }
   function eraseReceipt() {
-    closeNotification(); renderInbox(null); clearTimeout(timer); id = ""; key = ""; receipt = null; submitted = false; resetSignature();
+    closeNotification(); renderPresenter(null); renderInbox(null); clearTimeout(timer); id = ""; key = ""; receipt = null; submitted = false; resetSignature();
     try { sessionStorage.removeItem(storageKey()); sessionStorage.removeItem(storageKey() + ".draft"); } catch {}
   }
   function clearView() {
-    closeNotification(); renderInbox(null); epoch++; pending = false; prefilled = false; clearTimeout(timer);
+    closeNotification(); renderPresenter(null); renderInbox(null); epoch++; pending = false; prefilled = false; clearTimeout(timer);
     receipt = null; id = ""; key = ""; submitted = false;
     packetDate = new Date(); resetSignature(); form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
     manualResidence = ""; panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();

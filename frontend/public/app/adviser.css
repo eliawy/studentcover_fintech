@@ -243,3 +243,12 @@ body.sc-adviser main.next-stage{display:block;min-width:0}
 #enrolment-attach{background:#2448ad;border-color:#2448ad;color:#fff}
 #enrolment-download{align-self:center;font-size:.78rem;font-weight:720}
 #enrolment-error{color:#96291e}
+
+#partner-handoff .partner-presenter{margin:.8rem 0}
+#partner-handoff .partner-presenter p{font-size:.79rem;margin:.35rem 0}
+#partner-open-reviewer{align-self:center;color:#2448ad;font-weight:750}
+#partner-update[data-status="decision_available"] #partner-status{background:#e9f1ff;color:#203e80}
+body.sc-reviewer .reviewer-main{display:block;max-width:760px}
+.sc-reviewer header span{font-size:.8rem;color:#4c5870}
+#reviewer-release,#reviewer-send{background:#2448ad;color:#fff;border-color:#2448ad}
+#reviewer-confirm{padding:1rem;margin-top:1rem;background:#f3f7ff;border:1px solid #cbd9f4;border-radius:12px}

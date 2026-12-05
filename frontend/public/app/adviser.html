@@ -78,6 +78,12 @@
     <h4 id="partner-update-title" tabindex="-1">Latest update</h4><p id="partner-status" role="status" aria-live="polite"></p>
     <div class="controls"><button type="button" id="partner-proof" hidden>Upload proof of enrolment</button><button type="button" class="line" id="partner-refresh" hidden>Check status</button></div>
     <ol id="partner-timeline" class="partner-timeline" aria-label="Request timeline" hidden></ol>
+    <details class="review-details partner-presenter" id="partner-presenter" hidden>
+      <summary>Presenter tools</summary>
+      <p>Open the reviewer in a second window on this Mac. Keep this student window open; it checks for the decision automatically.</p>
+      <div class="controls"><a id="partner-open-reviewer" target="_blank" rel="noopener noreferrer">Open reviewer window ↗</a><button type="button" class="line" id="partner-copy-reviewer">Copy reviewer link</button></div>
+      <p id="partner-copy-feedback" role="status"></p>
+    </details>
     <button type="button" class="line" id="partner-reset" hidden>Start a new rehearsal</button>
   </div>
 </section></section></main>

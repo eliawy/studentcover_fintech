@@ -66,6 +66,30 @@ test("initial submission accepts only the built-in sample attachment on the exem
   now += 5000;
   const reply = sandbox.read(result.id);
   assert.equal(reply.requestedEvidence, undefined);
-  assert.equal(reply.mail[0].extracted.action, "verify_statutory");
+  assert.equal(reply.status, "under_review");
+  assert.match(reply.reviewerKey, /^[0-9a-f-]{36}$/);
   assert.throws(()=>sandbox.submit({...signed, key:randomUUID(), recipient:"insurer"}), {status:400});
+});
+
+
+test("a case-bound reviewer can release one simulated decision only once an SVA case is under review", () => {
+  let now = 10000;
+  const sandbox = createPartnerSandbox({ now: () => now });
+  const first = sandbox.submit({ ...sample, key: randomUUID(), enrolment:"sample-attached" }).result;
+  const second = sandbox.submit({ ...sample, key: randomUUID(), enrolment:"sample-attached" }).result;
+  assert.equal(first.reviewerKey, undefined);
+  const approved = { approved:true, decision:"sample-exemption-approved" };
+  assert.throws(() => sandbox.decide(randomUUID(), approved), {status:404});
+  now += 5000;
+  const reviewing = sandbox.read(first.id);
+  assert.equal(sandbox.review(reviewing.reviewerKey).reference, first.id.slice(0,8).toUpperCase());
+  assert.throws(() => sandbox.decide(reviewing.reviewerKey, {...approved, approved:false}), {status:400});
+  assert.equal(sandbox.decide(reviewing.reviewerKey, approved).status, "decision_available");
+  assert.equal(sandbox.decide(reviewing.reviewerKey, approved).status, "decision_available");
+  assert.equal(sandbox.read(second.id).status, "under_review");
+  const done = sandbox.read(first.id);
+  assert.equal(done.events.length, 3);
+  assert.equal(done.mail.length, 2);
+  assert.equal(done.confirmsCoverage, false);
+  assert.match(done.mail.at(-1).raw,/no legal effect/);
 });
