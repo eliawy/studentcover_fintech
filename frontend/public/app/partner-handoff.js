@@ -2,16 +2,52 @@ window.StudentCoverPartner = (() => {
   const find = id => document.getElementById(id);
   const form = find("partner-form"), panel = find("partner-handoff");
   if (!form || !panel) return { show() {}, clear() {}, selectCase() {} };
-  const status = find("partner-status"), updateBox = find("partner-update"), consent = form.elements.approved, submit = find("partner-submit");
+  const status = find("partner-status"), updateBox = find("partner-update"), sign = find("partner-sign"), submit = find("partner-submit");
   const refresh = find("partner-refresh"), preview = find("partner-preview"), proof = find("partner-proof");
   const reset = find("partner-reset"), docs = find("partner-documents"), timeline = find("partner-timeline");
   const notification = find("partner-notification");
   const notificationTitle = find("partner-notification-title"), notificationText = find("partner-notification-text");
   const baseKey = "studentcover.partnerSandbox.v1";
   const names = { received: "Received", action_required: "Action required", under_review: "Under review" };
-  const institutions = {
-    canton: { name: "SVA Zürich", role: "Cantonal authority", mark: "SVA", subject: "Health insurance exemption" },
-    insurer: { name: "CSS", role: "Swiss health insurer", mark: "CSS", subject: "Basic health insurance enquiry" }
+  const packets = window.StudentCoverPacket;
+  const institutions = packets.institutions;
+  const pdfDialog = find("partner-pdf-dialog"), pdfFrame = find("partner-pdf-frame");
+  let reviewed = false, signed = false, pdfUrl = "", submitted = false;
+  const readFields = () => Object.fromEntries(fieldNames.map(k => [k, form.elements[k].value]));
+  function pdfLink() {
+    key ||= crypto.randomUUID();
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    const request = packets.packet(readFields(), key, scope === "nicolas", signed);
+    pdfUrl = URL.createObjectURL(new Blob([packets.pdf(request)], { type: "application/pdf" }));
+    find("partner-pdf-download").href = pdfUrl;
+    find("partner-pdf-download").download = signed ? "studentcover-request-signed.pdf" : "studentcover-request-draft.pdf";
+    return request;
+  }
+  function resetSignature() {
+    reviewed = false; signed = false;
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl);
+    pdfUrl = "";
+    find("partner-pdf-download").removeAttribute("href");
+    find("partner-sign-state").textContent = "Preview the request to sign it.";
+  }
+  find("partner-pdf-preview").onclick = () => {
+    const packet = pdfLink();
+    find("partner-pdf-summary").textContent = "To " + packet.institution.name + " · " + packet.signature;
+    pdfFrame.src = pdfUrl;
+    pdfDialog.showModal();
+    reviewed = true;
+    if (!signed) find("partner-sign-state").textContent = "Apply a sample signature to send this request.";
+    lock();
+  };
+  find("partner-pdf-download").onclick = () => { if (!pdfUrl) pdfLink(); };
+  find("partner-pdf-close").onclick = () => pdfDialog.close();
+  pdfDialog.addEventListener("close", () => { pdfFrame.removeAttribute("src"); find("partner-pdf-preview").focus(); });
+  sign.onclick = () => {
+    if (!reviewed || pending || id) return;
+    signed = true;
+    pdfLink();
+    find("partner-sign-state").textContent = "Sample signature added to the PDF.";
+    lock();
   };
   function updateStatus(value, state) {
     status.textContent = value;
@@ -27,7 +63,8 @@ window.StudentCoverPartner = (() => {
   function lock() {
     const frozen = pending || Boolean(id);
     for (const e of form.querySelectorAll("select,input")) e.disabled = frozen;
-    submit.disabled = frozen || !consent.checked;
+    submit.disabled = frozen || !signed;
+    sign.disabled = frozen || !reviewed || signed;
     refresh.hidden = !id; refresh.disabled = pending;
     reset.hidden = !id; reset.disabled = pending;
     proof.hidden = receipt?.requestedEvidence !== "demo-enrolment"; proof.disabled = pending;
@@ -97,6 +134,9 @@ window.StudentCoverPartner = (() => {
     find("partner-prefill-note").hidden = true;
     try { sessionStorage.setItem(storageKey(), id); } catch {}
     for (const k of fieldNames) if (next.submittedFields?.[k]) form.elements[k].value = next.submittedFields[k];
+    signed = true;
+    find("partner-sign-state").textContent = "Signed request sent to the demo inbox.";
+    if (!pdfUrl) pdfLink();
     updateStatus(names[next.status] + " · " + institutions[next.recipient].name + " · Reference " + id.slice(0, 8).toUpperCase() + ". " + next.reply, next.status);
     timeline.replaceChildren();
     for (const event of next.events || []) {
@@ -132,30 +172,34 @@ window.StudentCoverPartner = (() => {
     } finally { if (token === epoch) { pending = false; lock(); } }
   }
   function eraseReceipt() {
-    closeNotification(); clearTimeout(timer); id = ""; key = ""; receipt = null; consent.checked = false;
+    closeNotification(); clearTimeout(timer); id = ""; key = ""; receipt = null; submitted = false; resetSignature();
     try { sessionStorage.removeItem(storageKey()); } catch {}
   }
   function clearView() {
     closeNotification(); epoch++; pending = false; prefilled = false; clearTimeout(timer);
-    receipt = null; id = ""; key = "";
-    form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
+    receipt = null; id = ""; key = ""; submitted = false;
+    resetSignature(); form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
     panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();
   }
   preview.onclick = () => previewForm(form.hidden);
   form.addEventListener("input", event => {
     if (!pending && !id) {
-      if (event.target.tagName === "SELECT") { consent.checked = false; key = ""; }
+      if (event.target.tagName === "SELECT" || event.target.type === "radio") {
+        resetSignature();
+        if (submitted) { key = ""; submitted = false; }
+        pdfLink();
+      }
       renderDocuments(); lock();
     }
   });
   form.addEventListener("submit", async event => {
     event.preventDefault();
-    if (!consent.checked || pending || id) return;
+    if (!signed || pending || id) return;
     const token = epoch;
     key ||= crypto.randomUUID();
     const body = Object.fromEntries(fieldNames.map(k => [k, form.elements[k].value]));
-    pending = true; lock();
-    updateStatus("Simulating submission…");
+    pending = true; submitted = true; lock();
+    updateStatus("Sending your request…");
     try {
       const next = await call("/api/partner-sandbox", post({ ...body, key, approved: true }));
       if (token === epoch) { previewForm(false); setReceipt(next); }
@@ -205,6 +249,7 @@ window.StudentCoverPartner = (() => {
         }
         prefilled = true;
       }
+      if (!id && !pdfUrl) pdfLink();
       renderDocuments(); lock(); if (id) update();
     },
     clear() { eraseReceipt(); clearView(); }

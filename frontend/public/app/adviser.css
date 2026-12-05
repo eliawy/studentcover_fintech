@@ -161,3 +161,22 @@ dl{margin:8px 0 15px}dt{font-size:.73rem;font-weight:720;color:#37568c}dd{margin
 #partner-update-title:focus-visible{outline:2px solid #24469e;outline-offset:4px}
 @keyframes partner-reply-in{from{opacity:0;transform:translateY(.85rem) scale(.98)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.partner-notification{animation:none}}
+
+/* Reviewed application packet */
+#partner-options{display:grid;gap:.45rem;border:0;margin:0;padding:0;min-width:0}
+#partner-options legend{font-weight:760;color:#162846;margin-bottom:.45rem}
+#partner-form .partner-option{display:grid;grid-template-columns:auto 1fr;align-items:start;gap:.6rem;padding:.63rem;border:1px solid #d7e2f4;border-radius:10px;background:#fff;font-size:.83rem}
+#partner-options .partner-option:has(input:checked){background:#eaf1ff;border-color:#6f93df}
+#partner-options input{width:auto;margin:.25rem 0;accent-color:#24469e}
+.partner-option small,.partner-packet small{display:block;margin-top:.14rem;color:#526585;line-height:1.38;font-weight:500}
+#partner-prefilled-fields label{padding-top:.35rem;font-size:.8rem}
+.partner-packet{border:1px solid #d7e2f4;padding:.65rem;border-radius:11px;background:#f4f7ff;font-size:.82rem}
+.partner-packet .controls{align-items:center;gap:.55rem;margin-top:.45rem}
+#partner-pdf-download{font-weight:700;color:#25478d}
+#partner-pdf-dialog{width:min(56rem,calc(100% - 2rem));height:min(54rem,calc(100% - 2rem));padding:0;border:1px solid #a9bcdb;border-radius:18px;color:#162846;background:#fff;overflow:hidden}
+#partner-pdf-dialog[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#partner-pdf-dialog::backdrop{background:#10254d75;backdrop-filter:blur(5px)}
+.partner-pdf-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1rem 1.25rem}
+.partner-pdf-head h2,.partner-pdf-head p{margin:.15rem 0}
+.partner-pdf-head p{font-size:.85rem;color:#526585}
+#partner-pdf-frame{width:100%;height:100%;border:0}

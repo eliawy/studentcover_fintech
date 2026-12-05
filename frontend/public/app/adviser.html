@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="../shared/studentcover-icons.js"></script><script defer src="call-orb.js"></script><script defer src="coverage-review.js"></script><script defer src="partner-handoff.js"></script><script defer src="nicolas-demo.js"></script><script defer src="adviser.js"></script><link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="stylesheet" href="../shared/studentcover-polish.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="../shared/studentcover-icons.js"></script><script defer src="call-orb.js"></script><script defer src="coverage-review.js"></script><script defer src="request-packet.js"></script><script defer src="partner-handoff.js"></script><script defer src="nicolas-demo.js"></script><script defer src="adviser.js"></script><link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="stylesheet" href="../shared/studentcover-polish.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
 <body class="sc-adviser"><header><strong><a id="studentcover-home" class="sc-home-link" href="index.html" target="_top" aria-label="StudentCover home"><span class="sc-mark sc-waypoint" aria-hidden="true"></span>StudentCover</a></strong><button id="back"><span class="sc-icon-slot" data-sc-icon="back" aria-hidden="true"></span> Return to planner</button></header>
 <main><section class="room"><small>SEMESTER CONSULTATION</small><h1>Your adviser room</h1>
 <div class="voice-stage" id="voice-stage" data-state="ready">
@@ -32,22 +32,32 @@
 </section><div id="plan"></div><details id="comparison" class="review-details" hidden><summary>Compare sample liability quotes</summary><p>Fictional six-month totals include the CHF 5 service fee.</p><div id="offers"></div></details>
 <div id="paper" hidden><details class="review-details"><summary>Read or save the enquiry draft</summary><label for="letter">Enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></details></div><section id="partner-handoff" hidden aria-labelledby="partner-title">
 
-  <div class="partner-head"><p class="partner-eyebrow">REQUEST TRACKER</p><span class="partner-badge">Simulation</span></div>
+  <div class="partner-head"><p class="partner-eyebrow">APPLICATION CENTRE</p><span class="partner-badge">Demo case</span></div>
   <div class="partner-hero">
     <span aria-hidden="true" id="partner-monogram" class="partner-monogram">SVA</span>
     <div><h3 id="partner-title">Health insurance exemption</h3><p id="partner-recipient-name">SVA Zürich · Cantonal authority</p></div>
   </div>
-  <p class="partner-simulation-note">StudentCover simulation. Not connected to the named organisations.</p>
+  <p class="partner-simulation-note">Choose a route, review your request and keep replies in one place.</p>
   <div class="partner-section-label">EVIDENCE &amp; DECISION</div><ul id="partner-documents" class="partner-documents" aria-label="Policies and proof"></ul>
   <button type="button" class="line" id="partner-preview" aria-expanded="false" aria-controls="partner-form">Preview what would be sent</button>
   <form id="partner-form" hidden>
     <p class="partner-form-note" id="partner-prefill-note" hidden>Prefilled from the fictional consultation. Check these choices before sending.</p>
-    <label>Recipient<select name="recipient"><option value="canton">SVA Zürich · Exemption enquiry</option><option value="insurer">CSS · Basic health insurance enquiry</option></select></label>
+    <fieldset id="partner-options"><legend>Choose a route</legend>
+      <label class="partner-option"><input type="radio" name="recipient" value="canton" checked><span><strong>SVA Zürich</strong><small>Check whether you can retain existing cover. This is an exemption enquiry, not an insurance offer.</small></span></label>
+      <label class="partner-option"><input type="radio" name="recipient" value="insurer"><span><strong>CSS</strong><small>Ask about Swiss basic insurance. No quote or policy yet.</small></span></label>
+    </fieldset>
+    <details class="review-details" id="partner-prefilled-fields"><summary>Review or edit prefilled details</summary>
     <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
     <label>Reported work location<select name="work"><option value="unknown">Not confirmed</option><option value="no">No paid work reported</option><option value="abroad">Abroad only</option><option value="switzerland">Switzerland</option><option value="mixed">Multiple countries</option></select></label>
     <label>Proof of enrolment<select name="enrolment"><option value="not-ready">Not ready</option><option value="available">Available (not attached)</option></select></label>
-    <label class="partner-consent"><input name="approved" type="checkbox"> I reviewed and approve sharing these sample fields with the local simulator.</label>
-    <p class="partner-form-note">Only these choices are used. Your chat, draft and PDFs stay out of the request. No real submission is made.</p><button type="submit" id="partner-submit" disabled>Approve &amp; simulate sending</button>
+    </details>
+    <div class="partner-packet">
+      <div><strong>Your request PDF</strong><small>Review the exact request before signing it.</small></div>
+      <div class="controls"><button type="button" id="partner-pdf-preview">Preview PDF</button><a id="partner-pdf-download" download="studentcover-request.pdf">Download PDF</a></div>
+    </div>
+    <p class="partner-form-note">Demo only. Your signature and send action stay within StudentCover. Nothing goes to a real organisation.</p>
+    <div class="controls"><button type="button" class="line" id="partner-sign" disabled>Apply sample signature</button><button type="submit" id="partner-submit" disabled>Send request</button></div>
+    <p class="partner-form-note" id="partner-sign-state" role="status">Preview the request to sign it.</p>
   </form>
 
   <div id="partner-update" hidden>
@@ -57,6 +67,10 @@
     <button type="button" class="line" id="partner-reset" hidden>Start a new rehearsal</button>
   </div>
 </section><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main>
+<dialog id="partner-pdf-dialog" aria-labelledby="partner-pdf-title">
+  <div class="partner-pdf-head"><div><h2 id="partner-pdf-title">Review request PDF</h2><p id="partner-pdf-summary"></p></div><button type="button" class="line" id="partner-pdf-close">Done</button></div>
+  <iframe id="partner-pdf-frame" title="StudentCover request PDF"></iframe>
+</dialog>
 <aside id="partner-notification" class="partner-notification" aria-label="Demo partner notifications" hidden>
   <div class="partner-notification-icon" aria-hidden="true">↗</div>
   <div><p class="partner-notification-kicker">SIMULATED PARTNER REPLY</p><h2 id="partner-notification-title"></h2><p id="partner-notification-text"></p>
