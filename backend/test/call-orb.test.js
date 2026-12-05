@@ -33,7 +33,8 @@ test("new playback ignores stale completion and a real interruption can take pri
   orb.playback("stopped", "old"); step(10);
   assert.equal(state(), "speaking");
   orb.speech(true); orb.playback("cleared", "new"); step(20);
-  assert.equal(state(), "hearing");
+  assert.equal(state(), "interrupted");
+  step(920); assert.equal(state(), "hearing");
   orb.speech(false); step(30);
   assert.equal(state(), "thinking");
   orb.end();
@@ -43,4 +44,16 @@ test("practice playback stays distinct from live microphone input", () => {
   const { orb, state } = simulate();
   orb.rehearsal(true); assert.equal(state(), "rehearsal");
   orb.rehearsal(false); assert.equal(state(), "ready");
+});
+
+
+test("muted does not react to input detection during a pause or paint an input state", () => {
+  const { orb, state, step } = simulate();
+  orb.connect(); orb.live(); orb.playback("started", "active");
+  orb.mute(true); orb.speech(true); step(1000);
+  assert.equal(state(), "speaking");
+  orb.playback("stopped", "active"); orb.speech(false); step(1100);
+  assert.equal(state(), "muted");
+  orb.end(); orb.fallback(); assert.equal(state(), "error");
+  orb.fallback("text"); assert.equal(state(), "text");
 });

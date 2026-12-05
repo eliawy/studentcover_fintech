@@ -7,12 +7,13 @@
   <svg class="orb-muted" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 18M9 9v3a3 3 0 0 0 5.1 2.1M9 5a3 3 0 0 1 6 0v5m-9 2a6 6 0 0 0 10.2 4.3M18 12v.5M12 18v3m-3 0h6"/></svg>
   </div>
 </div>
-<div class="orb-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div id="mic-wave" class="mic-wave" aria-hidden="true" hidden></div>
 <div class="voice-state">
   <div class="voice-status" role="status" aria-atomic="true"><span class="voice-cue" aria-hidden="true"></span><strong id="voice-label">Ready to talk</strong></div>
   <p id="voice-hint">Your microphone is off.</p>
 </div>
-<div class="controls call-controls"><button id="call"><span class="sc-icon-slot" data-sc-icon="voice" aria-hidden="true"></span> Start AI call</button><button id="mute" hidden>Mute microphone</button><button id="end" hidden>End call</button><button id="demo" aria-describedby="practice-help">Practice with sample replies</button><button id="sound" hidden>Read replies aloud</button></div><p id="practice-help" class="practice-help">Practice mode uses scripted replies. No API key or microphone needed.</p></div>
+<div id="voice-captions" class="voice-captions" hidden><div class="captions-header"><span>Live captions</span><button type="button" class="line" id="toggle-captions" aria-pressed="true">Hide</button></div><div id="caption-lines"><p id="caption-you" hidden><strong>You</strong> <span></span></p><p id="caption-adviser" hidden><strong>Adviser</strong> <span></span></p><p id="caption-wait">Captions appear as speech is transcribed.</p></div></div>
+<div class="controls call-controls"><button id="call"><span class="sc-icon-slot" data-sc-icon="voice" aria-hidden="true"></span> Start AI call</button><button id="mute" hidden>Mute microphone</button><button id="end" hidden>End call</button><button id="use-text" type="button" hidden>Use chat instead</button><button id="demo" aria-describedby="practice-help">Practice with sample replies</button><button id="sound" hidden>Read replies aloud</button></div><p id="practice-help" class="practice-help">Practice mode uses scripted replies. It never listens to your microphone.</p></div>
 <p id="status" role="status">AI adviser · checking connection</p>
 <div id="planner-handoff" hidden><button id="import-to-planner" type="button">Use adviser notes in the form</button><p>Copies reported details to blank fields for you to review. Nothing is submitted.</p></div><h2 class="log-heading">Conversation</h2><div id="log" role="log" aria-label="Conversation"></div><div id="choices"></div>
 <button type="button" id="finish-review" class="review-finish">Review this discussion</button><div class="adviser-demo-shortcut"><button type="button" id="load-nicolas-demo">Finish with Nicolas’s demo case</button><button type="button" id="leave-nicolas-demo" hidden>Back to my conversation</button><p id="nicolas-demo-note">Skip the interview with fictional answers. Your existing chat is kept separate.</p></div>
