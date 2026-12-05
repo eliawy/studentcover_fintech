@@ -9,6 +9,29 @@
     work: { no: "No paid work reported", abroad: "Abroad only", switzerland: "Switzerland", mixed: "Multiple countries", unknown: "Not confirmed" },
     enrolment: { available: "Available (not attached)", "not-ready": "Not ready" }
   };
+  function validatePlannerFields(values) {
+    return {
+      cover: Object.hasOwn(labels.cover, values?.cover) ? values.cover : "unknown",
+      work: Object.hasOwn(labels.work, values?.work) ? values.work : "unknown",
+      residence: ["zurich", "other"].includes(values?.residence) ? values.residence : "unknown"
+    };
+  }
+  function fromPlanner(profile={}) {
+    const cover = {
+      "EU/EFTA/UK state insurance (EHIC or GHIC)": "foreign-statutory",
+      "Private insurance from an EU or non-EU country": "foreign-private"
+    };
+    const work = {
+      "No paid work": "no",
+      "Working in Switzerland": profile.remoteWork === "Yes" ? "mixed" : profile.remoteWork === "No" ? "switzerland" : "unknown",
+      "Working abroad only": "abroad",
+      "Working in Switzerland and abroad": "mixed"
+    };
+    return validatePlannerFields({
+      cover: cover[profile.policy], work: work[profile.work],
+      residence: profile.home === "Zurich" ? "zurich" : profile.home === "Another canton" ? "other" : "unknown"
+    });
+  }
   function mailbox(key, nicolas = false) {
     return (nicolas ? "nicolas" : "student") + ".case-" + (/^[0-9a-f-]{36}$/i.test(key || "") ? key.split("-")[0] : "draft") + "@studentcover.invalid";
   }
@@ -76,7 +99,7 @@
     offsets.slice(1).forEach(offset => { result += String(offset).padStart(10, "0") + " 00000 n \n"; });
     return result + `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   }
-  const api = { institutions, mailbox, packet, pdf };
+  const api = { institutions, validatePlannerFields, fromPlanner, mailbox, packet, pdf };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.StudentCoverPacket = api;
 })(typeof window === "object" ? window : globalThis);

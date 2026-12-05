@@ -7,7 +7,7 @@
     <link rel="stylesheet" href="style.css" />
     <script defer src="../shared/credential.js"></script>
     <script defer src="../shared/api.js"></script>
-    <script defer src="../shared/studentcover-icons.js"></script><script defer src="intake.js"></script><script defer src="app.js"></script>
+    <script defer src="../shared/studentcover-icons.js"></script><script defer src="intake.js"></script><script defer src="request-packet.js"></script><script defer src="app.js"></script>
     <script defer src="planner-support.js"></script>
   <link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="stylesheet" href="../shared/studentcover-polish.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
   <body class="sc-planner">
@@ -44,10 +44,16 @@
   <dialog id="adviser-room" aria-label="StudentCover adviser room"><iframe title="StudentCover adviser"></iframe></dialog>
     <script>
       const room = document.querySelector("#adviser-room");
-      document.querySelector("#open-adviser").onclick = () => {
-        room.querySelector("iframe").src = "adviser.html";
-        room.showModal();
-      };
+      function openRoom(mode, fields) {
+        const frame = room.querySelector("iframe");
+        if (mode === "request") frame.addEventListener("load", () => {
+          frame.contentWindow.postMessage({type:"studentcover-request-profile", fields}, location.origin);
+        }, {once:true});
+        frame.src = mode === "request" ? "adviser.html?mode=request" : "adviser.html";
+        if (!room.open) room.showModal();
+      }
+      document.querySelector("#open-adviser").onclick = () => openRoom();
+      window.addEventListener("planner-request", event => openRoom("request", event.detail));
       window.addEventListener("message", event => {
         if (event.origin !== location.origin || event.source !== room.querySelector("iframe").contentWindow) return;
         if(event.data?.type==="adviser-home"){

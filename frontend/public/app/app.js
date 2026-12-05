@@ -675,7 +675,7 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
   function compare() {
     if (state.supplement) return `<h1>Compare health cover</h1>${semesterPlan()}${assistantPanel()}<p>Separate follow-up request · Your earlier applications remain in your dashboard. Your existing semester service fee also covers this request.</p><section id="offers">${offers()}</section><button id="return-dashboard" class="line">Return to my requests</button>`;
     const summary = state.example ? `<section class="card semester-plan"><h2>${formatDate(state.arrival)} – ${formatDate(state.departure)}</h2><p>${state.evidenceConfirmed ? tripFeedback() : "Travel terms unconfirmed. Review the policy before relying on it."}</p><p>${state.roomDecision === "defer" ? "Follow up with the flatmate about shared household cover." : "Check whether the flat already covers your belongings before buying."} Health exemption remains a separate decision for SVA Zurich.</p></section>` : semesterPlan();
-    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${intakeSummary()}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${autopilot()}${toolkit()}`;
+    return `<h1>Your semester coverage plan</h1><button class="line" data-back>Review starting assumptions</button>${summary}${intakeSummary()}${!state.example && !state.supplement ? '<section class="card planner-request-entry"><h2>Ready for your next health-insurance step?</h2><p>Prepare an exemption enquiry or ask a basic health insurer how to apply. Your comparison stays here.</p><button type="button" id="open-next-request">Prepare a health-insurance request</button></section>' : ""}${assistantPanel()}<fieldset><legend>Included categories</legend>${choices()}</fieldset><div id="coverage-note">${coverageNote()}</div><section id="offers" aria-live="polite">${offers()}</section>${guidance()}${autopilot()}${toolkit()}`;
   }
   function exampleReview() {
     const demoEmail = "exchange.student@example.org";
@@ -888,6 +888,11 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     }
     if (t.id === "launch") { go(0); return; }
     if(t.id==="show-intake"){ state.showIntake=true; go(0); return; }
+    if(t.id==="open-next-request") {
+      const detail=window.StudentCoverPacket.fromPlanner(state.profile);
+      window.dispatchEvent(new CustomEvent("planner-request", {detail}));
+      return;
+    }
     if(t.id==="intake-adviser"){ document.querySelector("#open-adviser").click();return; }
     if (t.id === "close-photo") {
       clearPhoto();

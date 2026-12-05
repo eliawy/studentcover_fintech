@@ -56,14 +56,14 @@ window.StudentCoverPartner = (() => {
     updateBox.dataset.status = state || "";
   }
   const fieldNames = ["recipient", "cover", "work", "enrolment"];
-  let scope = "default", id = "", key = "", pending = false, epoch = 0, timer = 0, receipt = null, prefilled = false;
+  let scope = "default", manualResidence = "", id = "", key = "", pending = false, epoch = 0, timer = 0, receipt = null, prefilled = false;
   const shownReplies = new Set();
   const storageKey = () => baseKey + (scope === "default" ? "" : "." + scope);
   function restoreId() { try { id = sessionStorage.getItem(storageKey()) || ""; } catch {} }
   restoreId();
   function lock() {
     const frozen = pending || Boolean(id);
-    for (const e of form.querySelectorAll("select,input")) e.disabled = frozen;
+    for (const e of form.querySelectorAll("select,input")) e.disabled = frozen || (e.name === "recipient" && e.value === "canton" && manualResidence === "other");
     submit.disabled = frozen || !signed;
     sign.disabled = frozen || !reviewed || signed;
     refresh.hidden = !id; refresh.disabled = pending;
@@ -73,7 +73,8 @@ window.StudentCoverPartner = (() => {
   function previewForm(open) {
     form.hidden = !open;
     preview.setAttribute("aria-expanded", String(open));
-    preview.textContent = open ? "Hide request preview" : id ? "See fields that were sent" : scope === "nicolas" ? "Review prefilled request" : "Preview what would be sent";
+    preview.hidden = !id;
+    preview.textContent = open ? "Hide sent request" : "View the signed request";
   }
   function addLine(parent, title, detail) {
     const row = document.createElement("li"), name = document.createElement("strong");
@@ -105,7 +106,7 @@ window.StudentCoverPartner = (() => {
     if (notification.hidden) return;
     const focused = notification.contains(document.activeElement);
     notification.hidden = true;
-    if (moveFocus && focused) find("partner-update-title").focus();
+    if (moveFocus && focused) (find("next-step-stage").hidden ? find("finish-review") : find("partner-update-title")).focus();
   }
   function notifyReply(next) {
     if (next.status !== "action_required" && next.status !== "under_review") return;
@@ -127,6 +128,7 @@ window.StudentCoverPartner = (() => {
   find("partner-notification-dismiss").onclick = () => closeNotification(true);
   find("partner-notification-open").onclick = () => {
     closeNotification();
+    if (find("next-step-stage").hidden) find("finish-review").click();
     (receipt?.requestedEvidence === "demo-enrolment" && !proof.hidden && !proof.disabled ? proof : find("partner-update-title")).focus();
   };
   function renderInbox(next) {
@@ -191,13 +193,13 @@ window.StudentCoverPartner = (() => {
   }
   function eraseReceipt() {
     closeNotification(); renderInbox(null); clearTimeout(timer); id = ""; key = ""; receipt = null; submitted = false; resetSignature();
-    try { sessionStorage.removeItem(storageKey()); } catch {}
+    try { sessionStorage.removeItem(storageKey()); sessionStorage.removeItem(storageKey() + ".draft"); } catch {}
   }
   function clearView() {
     closeNotification(); renderInbox(null); epoch++; pending = false; prefilled = false; clearTimeout(timer);
     receipt = null; id = ""; key = ""; submitted = false;
     resetSignature(); form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
-    panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();
+    manualResidence = ""; panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();
   }
   preview.onclick = () => previewForm(form.hidden);
   form.addEventListener("input", event => {
@@ -206,6 +208,7 @@ window.StudentCoverPartner = (() => {
         resetSignature();
         if (submitted) { key = ""; submitted = false; }
         pdfLink();
+        try { sessionStorage.setItem(storageKey() + ".draft", JSON.stringify(readFields())); } catch {}
       }
       renderDocuments(); lock();
     }
@@ -240,23 +243,34 @@ window.StudentCoverPartner = (() => {
     if (pending) return;
     epoch++; eraseReceipt(); timeline.replaceChildren(); timeline.hidden = true;
     updateStatus("");
+    if (manualResidence === "other") form.elements.recipient.value = "insurer";
     renderDocuments(); pdfLink(); previewForm(true); lock();
   };
   lock();
   return {
     selectCase(isNicolas) {
-      const next = isNicolas ? "nicolas" : "default";
+      const next = typeof isNicolas === "string" && isNicolas.startsWith("planner.") ? isNicolas : isNicolas ? "nicolas" : "default";
       if (scope === next) return;
       clearView(); scope = next; restoreId();
     },
-    show(state) {
+    show(state, plannerFields) {
       panel.hidden = false;
+      manualResidence = plannerFields?.residence || "";
+      find("partner-recommendation").hidden = !(scope === "nicolas" || (plannerFields?.residence === "zurich" && plannerFields?.cover === "foreign-statutory" && plannerFields?.work === "no"));
+      find("partner-canton-note").hidden = manualResidence !== "other";
       if (!prefilled && !id) {
+        previewForm(true);
         const sample = scope === "nicolas" ? window.StudentCoverNicolas?.partnerDraft(state) : null;
         if (sample) {
           for (const field of fieldNames) form.elements[field].value = sample[field];
           find("partner-prefill-note").hidden = false;
           previewForm(true);
+        } else if (plannerFields) {
+          form.elements.cover.value = plannerFields.cover;
+          form.elements.work.value = plannerFields.work;
+          form.elements.recipient.value = manualResidence === "other" || plannerFields.cover === "unknown" ? "insurer" : "canton";
+          find("partner-prefill-note").textContent = "Prefilled from your form. Only the fields below are included in the demo request.";
+          find("partner-prefill-note").hidden = false;
         } else {
           const work = String(state?.work || "");
           if (/^No paid work reported$/i.test(work)) form.elements.work.value = "no";
@@ -265,6 +279,14 @@ window.StudentCoverPartner = (() => {
           else form.elements.work.value = "unknown";
           if (/^german statutory health insurance$/i.test(state?.existing || "")) form.elements.cover.value = "foreign-statutory";
         }
+        try {
+          const cached = JSON.parse(sessionStorage.getItem(storageKey() + ".draft"));
+          for (const field of fieldNames) {
+            if (!cached?.[field] || (field === "recipient" && cached[field] === "canton" && manualResidence === "other")) continue;
+            const input = form.elements[field], choices = input.options || input;
+            if (Array.from(choices).some(choice => choice.value === cached[field])) input.value = cached[field];
+          }
+        } catch {}
         prefilled = true;
       }
       if (!id && !pdfUrl) pdfLink();

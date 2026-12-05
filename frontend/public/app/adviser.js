@@ -1,17 +1,23 @@
 const el = id => document.getElementById(id);
 const key = "studentcover.adviser.v1";
+const fromPlanner = new URLSearchParams(location.search).get("mode") === "request" && window.parent !== window;
+let nextStage = false;
+let plannerFields;
+
 const welcome = "What will a normal week look like during your semester?";
 const blank = () => ({ history: [["Adviser", welcome]], work: "", trip: 0, priority: "", draft: "" });
 let state = blank();
-try { const old = JSON.parse(localStorage.getItem(key)); if (Array.isArray(old?.history)) state = { ...state, ...old }; } catch {}
+try { const old = JSON.parse(localStorage.getItem(key)); if (!fromPlanner && Array.isArray(old?.history)) state = { ...state, ...old }; } catch {}
 const demoKey = "studentcover.adviser.nicolas";
 let personalState;
 try {
   const sample = JSON.parse(sessionStorage.getItem(demoKey));
-  if (sample?.nicolasDemo && Array.isArray(sample.history)) { personalState = state; state = sample; }
+  if (!fromPlanner && sample?.nicolasDemo && Array.isArray(sample.history)) { personalState = state; state = sample; }
 } catch {}
 if (state.nicolasDemo) window.StudentCoverPartner?.selectCase(true);
+if (!fromPlanner) nextStage = Boolean(state.nextStage);
 function saveAdviserState() {
+  if (fromPlanner) return;
   try { (state.nicolasDemo ? sessionStorage : localStorage).setItem(state.nicolasDemo ? demoKey : key, JSON.stringify(state)); } catch {}
 }
 let guided = Boolean(state.nicolasDemo), pending = false, chatVersion = 0, deadline;
@@ -139,7 +145,8 @@ function renderReview() {
   el("plan-title").textContent = visible ? "Coverage review" : "Your plan";
   el("coverage-review").hidden = !visible;
   el("plan").hidden = visible;
-  el("finish-review").hidden = visible || state.history.length < 2 || callWasConnected || el("call").disabled;
+  el("finish-review").hidden = state.history.length < 2 && !visible || callWasConnected || el("call").disabled;
+  el("finish-review").textContent = visible ? "Continue to next steps" : "Review and continue";
   if (!visible) { latestReview = undefined; reviewKey = undefined; return; }
   const key = JSON.stringify(window.StudentCoverReview.fields.map(field=>state[field]));
   if (key === reviewKey) return;
@@ -178,11 +185,31 @@ function renderReview() {
   }
 }
 function finishReview() {
-  window.StudentCoverPartner?.show(state);
+  if (peer || callWasConnected || el("call").disabled) return;
   state.reviewAt = Date.now();
+  nextStage = true;
+  state.nextStage = true;
   render();
-  el("coverage-review").querySelector("details").open=false;
-  el("coverage-title").focus();
+  el("next-step-heading").focus();
+  window.scrollTo(0, 0);
+}
+el("next-step-back").onclick = () => {
+  if (fromPlanner) { returnToPlanner(); return; }
+  nextStage = false;
+  state.nextStage = false;
+  render();
+  el("finish-review").focus();
+  window.scrollTo(0, 0);
+};
+if (fromPlanner) {
+  nextStage = true;
+  window.addEventListener("message", event => {
+    if (event.origin !== location.origin || event.source !== parent || event.data?.type !== "studentcover-request-profile" || plannerFields) return;
+    plannerFields = window.StudentCoverPacket.validatePlannerFields(event.data.fields);
+    window.StudentCoverPartner?.selectCase("planner."+Object.values(plannerFields).join("."));
+    render();
+    el("next-step-heading").focus();
+  });
 }
 el("finish-review").onclick=finishReview;
 el("load-nicolas-demo").onclick=()=>{
@@ -200,7 +227,7 @@ function leaveNicolas() {
   if (!state.nicolasDemo) return;
   chatVersion++; pending=false; speaking=false; guided=false;
   window.speechSynthesis?.cancel();
-  state=personalState || blank(); personalState=undefined;
+  state=personalState || blank(); personalState=undefined; nextStage=false;
   try { sessionStorage.removeItem(demoKey); } catch {}
   window.StudentCoverPartner?.selectCase(false);
   stopCall("Back to your conversation");
@@ -215,14 +242,20 @@ el("export-review").onclick=()=>{
 function render() {
   saveAdviserState();
   const sample = Boolean(state.nicolasDemo);
+  el("adviser-main").classList.toggle("next-stage", nextStage);
+  el("adviser-conversation").hidden = nextStage;
+  el("adviser-plan").hidden = nextStage;
+  el("next-step-stage").hidden = !nextStage;
+  el("next-step-origin").textContent = fromPlanner ? "AFTER YOUR COVERAGE COMPARISON" : sample ? "NICOLAS’S DEMO CASE" : "AFTER YOUR CONSULTATION";
+  el("next-step-back").textContent = fromPlanner ? "← Back to comparison" : "← Back to discussion";
+  el("next-step-intro").textContent = fromPlanner ? "Keep your comparison and review the details you want to include in your next request." : "Use the details you just reviewed to prepare a request and track the reply.";
+  if (nextStage && (!fromPlanner || plannerFields) && el("partner-handoff").hidden) window.StudentCoverPartner?.show(state, plannerFields);
+
   el("load-nicolas-demo").hidden = sample;
   el("leave-nicolas-demo").hidden = !sample;
   el("call").hidden = sample;
   el("demo").hidden = sample;
   el("voice-stage").hidden = sample;
-  const tracker = el("partner-handoff");
-  if (sample && el("plan-title").nextElementSibling !== tracker) el("plan-title").after(tracker);
-  if (!sample && el("paper").nextElementSibling !== tracker) el("paper").after(tracker);
   el("planner-handoff").hidden = sample || window.parent === window;
   el("nicolas-demo-note").textContent = sample ? "Fictional case. No live AI, insurer or authority is contacted." : "Skip the interview with fictional answers. Your existing chat is kept separate.";
   const log = el("log"); log.replaceChildren();
@@ -250,7 +283,7 @@ function render() {
   el("call").setAttribute("aria-disabled",String(pending || el("call").disabled));
   el("demo").disabled = pending || el("call").disabled;
   renderReview();
-  if (state.reviewAt && el("partner-handoff").hidden) window.StudentCoverPartner?.show(state);
+
   if (peer || !guided || sample) return;
   let options;
   if (!state.work) options=["I have German statutory health insurance","I study only","I work Saturdays in Milan"];
@@ -271,7 +304,7 @@ function stopCall(message) {
 function finishSession(message) {
   const finished = callWasConnected;
   stopCall(finished ? message : "Call cancelled");
-  if(finished)finishReview();
+  if(finished){ state.reviewAt=Date.now(); render(); el("finish-review").focus(); }
 }
 el("call").onclick=async()=>{
   if(pending || state.nicolasDemo)return;
@@ -332,7 +365,7 @@ el("call").onclick=async()=>{
 el("end").onclick=()=>finishSession("Call ended · review your plan or continue by chat.");
 el("sound").onclick=()=>{speaking=!speaking;el("sound").textContent=speaking?"Mute rehearsal":"Read replies aloud";if(speaking && !peer)readRehearsalReply(state.history.at(-1)[1]);else {window.speechSynthesis?.cancel();window.studentCoverOrb?.rehearsal(false);}};
 document.querySelector("form").onsubmit=e=>{e.preventDefault();const t=el("message").value.trim();if(t && !pending)send(t);el("message").value=""};
-el("clear").onclick=()=>{if(state.nicolasDemo){window.StudentCoverPartner?.clear();leaveNicolas();return;}window.StudentCoverPartner?.clear();chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();window.speechSynthesis?.cancel();render()};
+el("clear").onclick=()=>{if(state.nicolasDemo){window.StudentCoverPartner?.clear();leaveNicolas();return;}window.StudentCoverPartner?.clear();chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();nextStage=false;window.speechSynthesis?.cancel();render()};
 function returnToPlanner(useNotes=false) {
   if(window.parent===window){location.href="index.html";return;}
   const notes=useNotes ? Object.fromEntries(["work","existing","activities","trip","priority"].map(key=>[key,state[key]])) : undefined;

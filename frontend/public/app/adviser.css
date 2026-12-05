@@ -185,3 +185,33 @@ dl{margin:8px 0 15px}dt{font-size:.73rem;font-weight:720;color:#37568c}dd{margin
 #partner-mail-list>details{margin-top:.42rem;padding:.5rem;background:#edf3ff;border-radius:8px}
 #partner-mail-list small,#partner-mail-list pre{display:block;overflow-wrap:anywhere;white-space:pre-wrap}
 #partner-mail-list pre{padding:.35rem;background:#fff;border-radius:6px}
+
+/* The consultation hands over to a primary stage; the chat remains intact. */
+body.sc-adviser main.next-stage{display:block;min-width:0}
+#next-step-stage{width:100%;max-width:1180px;margin:0 auto;padding-block:.65rem 1.4rem}
+.next-step-header{display:flex;align-items:flex-start;justify-content:space-between;gap:1.25rem;margin-bottom:1rem}
+.next-step-header h1{font-size:clamp(1.95rem,4vw,3.15rem);margin:.28rem 0 .5rem}
+.next-step-header p{margin-bottom:0}
+.next-step-header button{flex:none}
+#next-step-stage #partner-handoff{padding:clamp(1rem,2.5vw,2rem);margin:0;box-shadow:0 14px 40px #243c760e}
+#next-step-stage #partner-form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:clamp(.8rem,2.5vw,1.7rem);padding-top:1rem}
+#next-step-stage #partner-prefill-note{grid-column:1/-1}
+#next-step-stage #partner-options{gap:.7rem}
+#next-step-stage #partner-options legend{font-size:1rem;margin-bottom:.65rem}
+#partner-form #partner-options .partner-choice{display:grid;align-content:start;gap:.55rem;margin:0;padding:.95rem;background:#fdfefe;border:1px solid #cddcf2;border-radius:14px;font-size:.93rem}
+#partner-form #partner-options .partner-choice-authority{grid-template-columns:auto minmax(0,1fr);gap:.65rem}
+#partner-form #partner-options .partner-choice:has(input:checked){border-color:#6489db;background:#edf3ff}
+#partner-form #partner-options .partner-choice:has(input:disabled):not(:has(input:checked)){opacity:.68}
+.partner-choice strong{color:#15294e;line-height:1.25}
+#partner-options .partner-choice small{display:block;font-size:.8rem;letter-spacing:normal;color:#465e83;font-weight:530;margin-top:.24rem}
+#partner-options .partner-choice .next-step-recommendation{color:#23498e;font-size:.65rem;letter-spacing:.065em;text-transform:uppercase;font-weight:800;margin:0 0 .25rem}
+.partner-insurers{display:flex;flex-wrap:wrap;gap:.45rem}
+#partner-form #partner-options .partner-insurers label{display:flex;align-items:center;gap:.4rem;border:1px solid #c5d6f1;border-radius:999px;padding:.25rem .6rem;background:#fff;margin:0;cursor:pointer}
+#partner-form #partner-options .partner-insurers label:has(input:checked){border-color:#6489db}
+.partner-package{display:grid;gap:.6rem;min-width:0}
+.partner-package .partner-hero{padding-bottom:.4rem}
+#next-step-stage #partner-preview:not([hidden]){margin:.85rem 0 .3rem}
+#next-step-stage .partner-packet{padding:.8rem}
+#next-step-stage .partner-simulation-note{margin-top:.25rem}
+#next-step-stage #partner-update,#next-step-stage .partner-mailbox{margin-top:.9rem}
+@media(max-width:720px){#next-step-stage #partner-form{grid-template-columns:1fr}.next-step-header{flex-direction:column;gap:.6rem}.next-step-header button{order:-1}}

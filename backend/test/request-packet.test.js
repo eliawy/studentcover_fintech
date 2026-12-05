@@ -12,3 +12,11 @@ test("review packet makes a valid ASCII PDF with a fictional mailbox and signatu
   assert.equal(output.slice(Number(/startxref\n(\d+)/.exec(output)[1]), -1).slice(0, 4), "xref");
   assert.doesNotMatch(packet({ recipient: "insurer" }, key, false, false).distinction, /exemption/);
 });
+
+test("planner handoff shares only the reviewed cover, work and canton categories", () => {
+  const { fromPlanner, validatePlannerFields } = require("../../frontend/public/app/request-packet");
+  const p = { first: "Private", email: "private@example.org", policy: "EU/EFTA/UK state insurance (EHIC or GHIC)", work: "Working in Switzerland", remoteWork: "Yes", home: "Another canton" };
+  assert.deepEqual(fromPlanner(p), { cover: "foreign-statutory", work: "mixed", residence: "other" });
+  assert.deepEqual(validatePlannerFields({cover: "other policy", work: "full transcript", residence: "street address"}), {cover: "unknown", work: "unknown", residence: "unknown"});
+  assert.equal(fromPlanner({work: "Working in Switzerland", remoteWork: "Not sure"}).work, "unknown");
+});

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>StudentCover · Adviser room</title><link rel="stylesheet" href="adviser.css"><script defer src="../shared/studentcover-icons.js"></script><script defer src="call-orb.js"></script><script defer src="coverage-review.js"></script><script defer src="request-packet.js"></script><script defer src="partner-handoff.js"></script><script defer src="nicolas-demo.js"></script><script defer src="adviser.js"></script><link rel="stylesheet" href="../shared/studentcover-tokens.css"><link rel="stylesheet" href="../shared/studentcover-folio.css"><script src="../shared/studentcover-design.js"></script><link rel="stylesheet" href="../shared/studentcover-fieldnotes.css"><link rel="stylesheet" href="../shared/studentcover-waypoint.css"><link rel="stylesheet" href="../shared/studentcover-polish.css"><link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg"></head>
 <body class="sc-adviser"><header><strong><a id="studentcover-home" class="sc-home-link" href="index.html" target="_top" aria-label="StudentCover home"><span class="sc-mark sc-waypoint" aria-hidden="true"></span>StudentCover</a></strong><button id="back"><span class="sc-icon-slot" data-sc-icon="back" aria-hidden="true"></span> Return to planner</button></header>
-<main><section class="room"><small>SEMESTER CONSULTATION</small><h1>Your adviser room</h1>
+<main id="adviser-main"><section class="room" id="adviser-conversation"><small>SEMESTER CONSULTATION</small><h1>Your adviser room</h1>
 <div class="voice-stage" id="voice-stage" data-state="ready">
 <div class="voice-art" id="voice-art" data-mode="ready" aria-hidden="true">
   <div class="voice-orb"><span class="orb-halo"></span><span class="orb-glass"></span><span class="orb-ribbon orb-ribbon-a"></span><span class="orb-ribbon orb-ribbon-b"></span><span class="orb-light"></span><span class="orb-core"></span>
@@ -17,7 +17,7 @@
 <div id="planner-handoff" hidden><button id="import-to-planner" type="button">Use adviser notes in the form</button><p>Copies reported details to blank fields for you to review. Nothing is submitted.</p></div><h2 class="log-heading">Conversation</h2><div id="log" role="log" aria-label="Conversation"></div><div id="choices"></div>
 <button type="button" id="finish-review" class="review-finish">Review this discussion</button><div class="adviser-demo-shortcut"><button type="button" id="load-nicolas-demo">Finish with Nicolas’s demo case</button><button type="button" id="leave-nicolas-demo" hidden>Back to my conversation</button><p id="nicolas-demo-note">Skip the interview with fictional answers. Your existing chat is kept separate.</p></div>
 <form><label for="message">Follow-up chat</label><div class="controls"><input id="message" placeholder="Ask about travel, work or your plan" required maxlength="500"><button>Send</button></div></form></section>
-<aside><small>SEMESTER COVERAGE</small><h2 id="plan-title">Your plan</h2><section id="coverage-review" class="coverage-review" hidden aria-labelledby="coverage-title">
+<aside id="adviser-plan"><small>SEMESTER COVERAGE</small><h2 id="plan-title">Your plan</h2><section id="coverage-review" class="coverage-review" hidden aria-labelledby="coverage-title">
 <div class="review-next">
   <p class="review-kicker"><span class="sc-icon-slot" data-sc-icon="flag" aria-hidden="true"></span> NEXT STEP</p><h3 id="coverage-title" tabindex="-1"></h3>
   <p id="review-next-note"></p><button type="button" id="review-next-action"></button>
@@ -30,23 +30,30 @@
   <button type="button" id="export-review">Download summary</button>
 </details>
 </section><div id="plan"></div><details id="comparison" class="review-details" hidden><summary>Compare sample liability quotes</summary><p>Fictional six-month totals include the CHF 5 service fee.</p><div id="offers"></div></details>
-<div id="paper" hidden><details class="review-details"><summary>Read or save the enquiry draft</summary><label for="letter">Enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></details></div><section id="partner-handoff" hidden aria-labelledby="partner-title">
+<div id="paper" hidden><details class="review-details"><summary>Read or save the enquiry draft</summary><label for="letter">Enquiry draft</label><textarea rows="5" id="letter"></textarea><button id="download">Save my reviewed draft</button></details></div><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details>
+</aside>
+<section id="next-step-stage" aria-labelledby="next-step-heading" hidden>
+  <div class="next-step-header"><div><small id="next-step-origin">CONSULTATION COMPLETE</small><h1 id="next-step-heading" tabindex="-1">What would you like to do next?</h1><p id="next-step-intro">Use the details you just reviewed to prepare a request and track the reply.</p></div><button class="line" type="button" id="next-step-back">← Back to discussion</button></div>
+  <section id="partner-handoff" hidden aria-labelledby="partner-title">
 
-  <div class="partner-head"><p class="partner-eyebrow">APPLICATION CENTRE</p><span class="partner-badge">Demo case</span></div>
-  <div class="partner-hero">
-    <span aria-hidden="true" id="partner-monogram" class="partner-monogram">SVA</span>
-    <div><h3 id="partner-title">Health insurance exemption</h3><p id="partner-recipient-name">SVA Zürich · Cantonal authority</p></div>
-  </div>
-  <p class="partner-simulation-note">Choose a route, review your request and keep replies in one place.</p>
-  <div class="partner-section-label">EVIDENCE &amp; DECISION</div><ul id="partner-documents" class="partner-documents" aria-label="Policies and proof"></ul>
-  <button type="button" class="line" id="partner-preview" aria-expanded="false" aria-controls="partner-form">Preview what would be sent</button>
+  <div class="partner-head"><p class="partner-eyebrow">PREPARE A REQUEST</p><span class="partner-badge">Demo workflow</span></div>
+
+  <p class="partner-simulation-note">This demo creates a request and a case inbox. It does not contact an authority or insurer.</p>
+
   <form id="partner-form" hidden>
     <p class="partner-form-note" id="partner-prefill-note" hidden>Prefilled from the fictional consultation. Check these choices before sending.</p>
-    <fieldset id="partner-options"><legend>Choose a route</legend>
-      <label class="partner-option"><input type="radio" name="recipient" value="canton" checked><span><strong>SVA Zürich</strong><small>Check whether you can retain existing cover. This is an exemption enquiry, not an insurance offer.</small></span></label>
-      <label class="partner-option"><input type="radio" name="recipient" value="insurer"><span><strong>CSS</strong><small>Ask about Swiss basic insurance. No quote or policy yet.</small></span></label>
-      <label class="partner-option"><input type="radio" name="recipient" value="helsana"><span><strong>Helsana</strong><small>Ask a second insurer about basic insurance. No prices or policy are promised.</small></span></label>
+    <fieldset id="partner-options"><legend>Which question do you want to answer?</legend>
+      <label class="partner-choice partner-choice-authority"><input type="radio" name="recipient" value="canton" checked><span><small class="next-step-recommendation" id="partner-recommendation" hidden>Recommended for this demo case</small><strong>Check whether you can keep your current cover</strong><small>Ask SVA Zürich what proof it needs to assess an exemption. SVA is the Zurich cantonal authority, not an insurer or a quote.</small><small id="partner-canton-note" hidden>Your profile is outside Zurich. Ask your own canton about an exemption.</small></span></label>
+      <div class="partner-choice partner-choice-insurer"><div><strong id="partner-insurer-label">Ask about Swiss basic insurance</strong><small>Choose an example insurer to ask how to apply. Sending an enquiry does not buy or activate a policy.</small></div>
+        <div class="partner-insurers" role="group" aria-labelledby="partner-insurer-label">
+          <label><input type="radio" name="recipient" value="insurer"><span>CSS</span></label>
+          <label><input type="radio" name="recipient" value="helsana"><span>Helsana</span></label>
+        </div>
+      </div>
     </fieldset>
+    <div class="partner-package">
+      <div class="partner-hero"><span aria-hidden="true" id="partner-monogram" class="partner-monogram">SVA</span><div><h3 id="partner-title">Health insurance exemption</h3><p id="partner-recipient-name">SVA Zürich · Cantonal authority</p></div></div>
+      <div class="partner-section-label">EVIDENCE &amp; DECISION</div><ul id="partner-documents" class="partner-documents" aria-label="Policies and proof"></ul>
     <details class="review-details" id="partner-prefilled-fields"><summary>Review or edit prefilled details</summary>
     <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
     <label>Reported work location<select name="work"><option value="unknown">Not confirmed</option><option value="no">No paid work reported</option><option value="abroad">Abroad only</option><option value="switzerland">Switzerland</option><option value="mixed">Multiple countries</option></select></label>
@@ -59,7 +66,9 @@
     <p class="partner-form-note">Demo only. Your signature and send action stay within StudentCover. Nothing goes to a real organisation.</p>
     <div class="controls"><button type="button" class="line" id="partner-sign" disabled>Apply sample signature</button><button type="submit" id="partner-submit" disabled>Send request</button></div>
     <p class="partner-form-note" id="partner-sign-state" role="status">Preview the request to sign it.</p>
+    </div>
   </form>
+  <button type="button" class="line" id="partner-preview" aria-expanded="false" aria-controls="partner-form">View your reviewed request</button>
 
   <details class="review-details partner-mailbox" id="partner-mailbox">
     <summary>Case inbox</summary>
@@ -73,7 +82,7 @@
     <ol id="partner-timeline" class="partner-timeline" aria-label="Request timeline" hidden></ol>
     <button type="button" class="line" id="partner-reset" hidden>Start a new rehearsal</button>
   </div>
-</section><details class="review-details demo-tools"><summary>Demo tools &amp; privacy</summary><a href="Maria-Rossi-sample-travel-policy.pdf" target="_blank" rel="noopener">Open sample travel policy ↗</a><p>Use fictional details. This browser saves the conversation. AI mode sends your questions, recent conversation and case details to OpenAI. Calls also send microphone audio. Guided rehearsal runs locally.</p><button id="clear">Clear saved case</button></details></aside></main>
+</section></section></main>
 <dialog id="partner-pdf-dialog" aria-labelledby="partner-pdf-title">
   <div class="partner-pdf-head"><div><h2 id="partner-pdf-title">Review request PDF</h2><p id="partner-pdf-summary"></p></div><button type="button" class="line" id="partner-pdf-close">Done</button></div>
   <iframe id="partner-pdf-frame" title="StudentCover request PDF"></iframe>
