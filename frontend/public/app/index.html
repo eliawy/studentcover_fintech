@@ -87,7 +87,10 @@
         pause(activeFrame);
         if (room.open) room.close();
         activeFrame = undefined; requestSettings = undefined;
-        for (const frame of [conversationFrame,requestFrame]) { frame.removeAttribute("src"); frame.hidden = true; }
+        for (const frame of [conversationFrame,requestFrame]) {
+          try { frame.contentWindow.studentCoverPauseAdviser?.(true); } catch {}
+          frame.removeAttribute("src"); frame.hidden = true;
+        }
       });
     </script>
   </body>
