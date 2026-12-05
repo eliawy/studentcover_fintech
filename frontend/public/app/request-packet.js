@@ -7,7 +7,7 @@
   const labels = {
     cover: { "foreign-statutory": "Foreign statutory cover", "foreign-private": "Foreign private cover", swiss: "Swiss health cover", unknown: "Not confirmed" },
     work: { no: "No paid work reported", abroad: "Abroad only", switzerland: "Switzerland", mixed: "Multiple countries", unknown: "Not confirmed" },
-    enrolment: { available: "Available (not attached)", "not-ready": "Not ready" }
+    enrolment: { available: "Available (not attached)", "not-ready": "Not ready", "sample-attached": "Fictional certificate attached" }
   };
   function validatePlannerFields(values) {
     return {
@@ -41,7 +41,7 @@
     const replyAddress = caseMailbox || mailbox(key, nicolas);
     const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Zurich" }).format(date);
     const evidence = canton ? [
-      ["Enrolment certificate", fields.enrolment === "available" ? "Available, not attached" : "Missing, not attached"],
+      ["Enrolment certificate", fields.enrolment === "sample-attached" ? "Sample certificate attached; not verified" : fields.enrolment === "available" ? "Available, not attached" : "Missing, not attached"],
       ...(fields.cover === "foreign-statutory"
         ? [["EHIC front and back", "Not attached; dates unverified"]]
         : fields.cover === "foreign-private"
@@ -115,6 +115,31 @@
     rule(177);
     line("Classroom demonstration only. No message leaves StudentCover.", 50, 157, 9, "F2", blue);
     line("Not an official form or a legally binding signature, policy or authority decision.", 50, 140, 9);
+    return assemble(content);
+  }
+  const enrolmentSample = Object.freeze({
+    id: "demo-enrolment",
+    name: "Example University enrolment letter.pdf",
+    description: "Built-in fictional certificate for the sample Zurich exchange. It cannot be used as real enrolment proof."
+  });
+  function enrolmentPdf(nicolas = false) {
+    const facts = [
+      [50,785,12,"F2","STUDENTCOVER | SAMPLE DOCUMENT"],
+      [50,739,23,"F2","Proof of enrolment"],
+      [50,710,13,"F2","Example University (fictional issuer)"],
+      [50,655,11,"F1","Student: " + (nicolas ? "Nicolas (fictional demo profile)" : "Sample exchange student")],
+      [50,628,11,"F1","Programme: Zurich semester exchange"],
+      [50,601,11,"F1","Sample period: September 2028 - February 2029"],
+      [50,548,11,"F1","This sample illustrates a typical evidence document in a demo."],
+      [50,527,11,"F1","It was not issued by a university and does not verify enrolment."],
+      [50,461,11,"F2","NOT VALID FOR SUBMISSION OUTSIDE STUDENTCOVER"]
+    ];
+    const esc = s => s.replace(/[\\()]/g, "\\$&");
+    const content = "0.13 0.29 0.63 rg 0 826 595 16 re f\n" + facts.map(([x,y,size,font,value]) =>
+      `BT /${font} ${size} Tf 0.08 0.16 0.30 rg ${x} ${y} Td (${esc(value)}) Tj ET\n`).join("");
+    return assemble(content);
+  }
+  function assemble(content) {
     const objects = [
       "<< /Type /Catalog /Pages 2 0 R >>",
       "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
@@ -132,7 +157,7 @@
     offsets.slice(1).forEach(offset => { result += String(offset).padStart(10, "0") + " 00000 n \n"; });
     return result + `trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
   }
-  const api = { institutions, validatePlannerFields, fromPlanner, mailbox, packet, pdf };
+  const api = { institutions, validatePlannerFields, fromPlanner, mailbox, packet, pdf, enrolmentSample, enrolmentPdf };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.StudentCoverPacket = api;
 })(typeof window === "object" ? window : globalThis);

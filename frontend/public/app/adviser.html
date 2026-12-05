@@ -57,7 +57,7 @@
     <details class="review-details" id="partner-prefilled-fields"><summary>Review or edit prefilled details</summary>
     <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
     <label>Reported work location<select name="work"><option value="unknown">Not confirmed</option><option value="no">No paid work reported</option><option value="abroad">Abroad only</option><option value="switzerland">Switzerland</option><option value="mixed">Multiple countries</option></select></label>
-    <label>Proof of enrolment<select name="enrolment"><option value="not-ready">Not ready</option><option value="available">Available (not attached)</option></select></label>
+    <label>Proof of enrolment<select name="enrolment"><option value="not-ready">Not ready</option><option value="available">Available (not attached)</option><option value="sample-attached" hidden>Sample attached</option></select></label>
     </details>
     <div class="partner-packet">
       <div><strong>Your request PDF</strong><small>Review the exact request before signing it.</small></div>
@@ -76,11 +76,17 @@
   </details>
   <div id="partner-update" hidden>
     <h4 id="partner-update-title" tabindex="-1">Latest update</h4><p id="partner-status" role="status" aria-live="polite"></p>
-    <div class="controls"><button type="button" id="partner-proof" hidden>Add sample enrolment proof</button><button type="button" class="line" id="partner-refresh" hidden>Check status</button></div>
+    <div class="controls"><button type="button" id="partner-proof" hidden>Upload proof of enrolment</button><button type="button" class="line" id="partner-refresh" hidden>Check status</button></div>
     <ol id="partner-timeline" class="partner-timeline" aria-label="Request timeline" hidden></ol>
     <button type="button" class="line" id="partner-reset" hidden>Start a new rehearsal</button>
   </div>
 </section></section></main>
+<dialog id="enrolment-dialog" aria-labelledby="enrolment-heading">
+  <div class="partner-pdf-head"><div><h2 id="enrolment-heading">Upload proof of enrolment</h2><p>Choose a built-in sample. Real documents are not accepted here.</p></div><button type="button" class="line" id="enrolment-cancel">Cancel</button></div>
+  <fieldset class="enrolment-picker"><legend>Sample documents</legend><label><input type="radio" name="enrolment-sample" value="demo-enrolment" id="enrolment-choice"><span><strong id="enrolment-file-name">Example University enrolment letter.pdf</strong><small>Fictional sample PDF</small></span></label></fieldset>
+  <div class="enrolment-preview"><p id="enrolment-preview-placeholder">Choose the sample to preview it.</p><iframe id="enrolment-frame" title="Fictional enrolment certificate PDF" hidden></iframe></div>
+  <div class="partner-pdf-action"><p id="enrolment-context"></p><p id="enrolment-error" role="alert" hidden></p><div class="controls"><a id="enrolment-download" download hidden>Download sample PDF</a><button type="button" id="enrolment-attach" disabled>Attach sample</button></div></div>
+</dialog>
 <dialog id="partner-pdf-dialog" aria-labelledby="partner-pdf-title">
   <div class="partner-pdf-head"><div><h2 id="partner-pdf-title">Review request PDF</h2><p id="partner-pdf-summary"></p></div><button type="button" class="line" id="partner-pdf-close">Done</button></div>
   <iframe id="partner-pdf-frame" title="StudentCover request PDF"></iframe>

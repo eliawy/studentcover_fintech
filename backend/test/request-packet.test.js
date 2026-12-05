@@ -34,3 +34,15 @@ test("recipient packets distinguish missing evidence and enquiries from official
   assert.match(pdf(unsigned), /Signature pending/);
   assert.doesNotMatch(pdf(unsigned), /EHIC front and back/);
 });
+
+test("built-in enrolment attachment is a readable fictional PDF and is labelled in the cover letter", () => {
+  const { enrolmentSample, enrolmentPdf } = require("../../frontend/public/app/request-packet");
+  assert.equal(enrolmentSample.id, "demo-enrolment");
+  const attachment = enrolmentPdf(true);
+  assert.match(attachment, /^%PDF-1\.4/);
+  assert.match(attachment, /Example University/);
+  assert.match(attachment, /does not verify enrolment/);
+  assert.doesNotMatch(enrolmentPdf(false), /Nicolas/);
+  const cover = pdf(packet({recipient:"canton", cover:"foreign-statutory", enrolment:"sample-attached"}, null, true, false));
+  assert.match(cover, /Sample certificate attached; not verified/);
+});

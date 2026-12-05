@@ -6,7 +6,7 @@ const fields = {
   recipient: new Set(["canton", "insurer", "helsana"]),
   cover: new Set(["foreign-statutory", "foreign-private", "swiss", "unknown"]),
   work: new Set(["no", "switzerland", "abroad", "mixed", "unknown"]),
-  enrolment: new Set(["available", "not-ready"])
+  enrolment: new Set(["available", "not-ready", "sample-attached"])
 };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const labels = { canton: "SVA Zürich", insurer: "CSS", helsana: "Helsana" };
@@ -25,6 +25,7 @@ function createPartnerSandbox({ now = Date.now, delay = 4000 } = {}) {
     const { id, recipient, cover, work, enrolment, created } = entry;
     const receipt = new Date(created).toISOString();
     const base = { id, recipient, recipientName: labels[recipient], receipt, mode: "sandbox", confirmsCoverage: false, mailbox: mailbox(entry.key, entry.profile === "nicolas") };
+    if (enrolment === "sample-attached") base.attachments = [{ id: "demo-enrolment", verified: false }];
     const submittedFields = { recipient, cover, work, enrolment };
     const events = [{ status: "received", at: receipt }];
     const updateAt = new Date(created + delay).toISOString();
@@ -60,6 +61,7 @@ function createPartnerSandbox({ now = Date.now, delay = 4000 } = {}) {
       if (!body || Array.isArray(body) || typeof body !== "object" ||
           Object.keys(body).length !== allowed.length + 4 ||
           !["student", "nicolas"].includes(body.profile) || body.signature !== "sample" ||
+          (body.enrolment === "sample-attached" && body.recipient !== "canton") ||
           body.approved !== true || typeof body.key !== "string" || !uuid.test(body.key) ||
           allowed.some(k => !fields[k].has(body[k]))) {
         fail(400, "Only reviewed sample fields and a sample signature can be sent.");

@@ -20,7 +20,67 @@ window.StudentCoverPartner = (() => {
     sendError.hidden = true;
     if (show) find("partner-send-heading").focus();
   }
-  const readFields = () => Object.fromEntries(fieldNames.map(k => [k, form.elements[k].value]));
+  const readFields = () => {
+    const fields = Object.fromEntries(fieldNames.map(k => [k, form.elements[k].value]));
+    if (fields.recipient !== "canton") fields.enrolment = "not-ready";
+    return fields;
+  };
+  const enrolmentDialog = find("enrolment-dialog"), enrolmentFrame = find("enrolment-frame");
+  const enrolmentChoice = find("enrolment-choice"), enrolmentAttach = find("enrolment-attach");
+  const enrolmentDownload = find("enrolment-download"), enrolmentError = find("enrolment-error");
+  let enrolmentUrl = "", enrolmentIntent = "draft", enrolmentReturn;
+  function openEnrolment(mode, trigger) {
+    if (pending) return;
+    enrolmentIntent = mode; enrolmentReturn = trigger;
+    enrolmentChoice.checked = mode === "view";
+    enrolmentError.hidden = true;
+    enrolmentAttach.hidden = mode === "view";
+    enrolmentAttach.disabled = true;
+    enrolmentAttach.textContent = mode === "reply" ? "Upload sample" : "Attach sample";
+    find("enrolment-context").textContent = mode === "reply"
+      ? "This adds the sample to the demo case reply. Nothing is sent externally."
+      : mode === "view" ? "This fictional PDF does not verify enrolment."
+      : "This adds the sample to your draft. Review the updated request PDF before sending.";
+    enrolmentDialog.showModal();
+    if (mode === "view") previewEnrolment();
+    enrolmentChoice.focus();
+  }
+  function previewEnrolment() {
+    if (enrolmentUrl) URL.revokeObjectURL(enrolmentUrl);
+    enrolmentUrl = URL.createObjectURL(new Blob([packets.enrolmentPdf(scope === "nicolas")], {type:"application/pdf"}));
+    enrolmentFrame.src = enrolmentUrl;
+    enrolmentDownload.href = enrolmentUrl;
+    enrolmentDownload.download = packets.enrolmentSample.name;
+    enrolmentFrame.hidden = enrolmentDownload.hidden = false;
+    find("enrolment-preview-placeholder").hidden = true;
+    enrolmentAttach.disabled = false;
+  }
+  enrolmentChoice.onchange = () => { if (enrolmentChoice.checked) previewEnrolment(); };
+  find("enrolment-cancel").onclick = () => enrolmentDialog.close();
+  enrolmentDialog.addEventListener("cancel", event => { if (pending) event.preventDefault(); });
+  enrolmentDialog.addEventListener("close", () => {
+    enrolmentFrame.hidden = enrolmentDownload.hidden = true;
+    enrolmentFrame.removeAttribute("src");
+    enrolmentDownload.removeAttribute("href");
+    find("enrolment-preview-placeholder").hidden = false;
+    if (enrolmentUrl) URL.revokeObjectURL(enrolmentUrl);
+    enrolmentUrl = "";
+    if (enrolmentReturn?.isConnected && !enrolmentReturn.hidden && !enrolmentReturn.disabled) enrolmentReturn.focus();
+    else (find("partner-enrolment-row-action") || find("partner-update-title")).focus();
+  });
+  function cacheDraft() {
+    try { sessionStorage.setItem(storageKey() + ".draft", JSON.stringify(readFields())); } catch {}
+  }
+  enrolmentAttach.onclick = async () => {
+    if (!enrolmentDialog.open || !enrolmentChoice.checked || !enrolmentUrl || pending || enrolmentIntent === "view") return;
+    if (enrolmentIntent === "reply") { await submitProof(); return; }
+    if (id || form.elements.recipient.value !== "canton") return;
+    form.elements.enrolment.value = "sample-attached";
+    resetSignature();
+    if (submitted) { key = ""; submitted = false; }
+    pdfLink(); cacheDraft(); renderDocuments(); lock();
+    enrolmentDialog.close();
+  };
   function pdfLink() {
     key ||= crypto.randomUUID();
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
@@ -89,6 +149,10 @@ window.StudentCoverPartner = (() => {
     confirmSend.disabled = frozen || !signed;
     find("partner-back-to-pdf").disabled = pending;
     find("partner-pdf-close").disabled = pending;
+    find("enrolment-cancel").disabled = pending;
+    enrolmentAttach.disabled = pending || !enrolmentChoice.checked;
+    const rowUpload = find("partner-enrolment-row-action");
+    if (rowUpload) rowUpload.disabled = pending;
     sign.disabled = frozen || !reviewed || signed;
     refresh.hidden = !id; refresh.disabled = pending;
     reset.hidden = !id; reset.disabled = pending;
@@ -107,7 +171,7 @@ window.StudentCoverPartner = (() => {
   function evidence(title, state, detail) {
     const row = document.createElement("li"), label = document.createElement("strong"), statusTag = document.createElement("span"), sub = document.createElement("small");
     label.textContent = title; statusTag.textContent = state; statusTag.className = "partner-evidence-tag"; statusTag.dataset.evidence = state;
-    sub.textContent = detail; row.append(label, statusTag, sub); docs.append(row);
+    sub.textContent = detail; row.append(label, statusTag, sub); docs.append(row); return row;
   }
   function renderDocuments() {
     docs.replaceChildren();
@@ -121,9 +185,31 @@ window.StudentCoverPartner = (() => {
     const isTkExample = scope === "nicolas" && cover === "foreign-statutory";
     const existing = { "foreign-statutory": isTkExample ? "Techniker Krankenkasse (TK)" : "Foreign statutory health cover", "foreign-private": "Foreign private health cover", swiss: "Swiss health cover", unknown: "Current health cover" };
     const proofAdded = receipt?.evidence === "demo-enrolment";
+    const draftAttachment = form.elements.enrolment.value === "sample-attached";
     const proofAvailable = form.elements.enrolment.value === "available";
     evidence(existing[cover], cover === "unknown" ? "Not confirmed" : "Reported", isTkExample ? "Example German insurer for this fictional case. Swiss coverage isn’t verified." : cover === "unknown" ? "Check the policy before relying on it." : "Dates and coverage in Switzerland still need verification.");
-    evidence("Proof of enrolment", proofAdded ? "Sample added" : !isCantonal ? "Not requested" : proofAvailable ? "Available" : "Missing", proofAdded ? "Recorded in the simulation. No PDF uploaded." : !isCantonal ? "No proof is shared for a first insurer enquiry." : proofAvailable ? "Not attached to this request." : "Needed in the sample exemption case.");
+    const enrolmentRow = evidence("Proof of enrolment", !isCantonal ? "Not requested" : proofAdded || draftAttachment ? "Sample attached" : proofAvailable ? "Available" : "Missing",
+      !isCantonal ? "No proof is shared for a first insurer enquiry." : proofAdded || draftAttachment ? "Example University enrolment letter.pdf · fictional, not verified." : proofAvailable ? "Not attached to this request." : "Needed in the sample exemption case.");
+    if (isCantonal && (!id || draftAttachment || proofAdded)) {
+      const controls = document.createElement("div"), upload = document.createElement("button");
+      controls.className = "partner-evidence-actions";
+      upload.type = "button"; upload.className = "line"; upload.id = "partner-enrolment-row-action";
+      upload.textContent = draftAttachment || proofAdded ? "View sample" : "Upload";
+      upload.setAttribute("aria-label", draftAttachment || proofAdded ? "View sample proof of enrolment" : "Upload proof of enrolment");
+      upload.onclick = () => openEnrolment(draftAttachment || proofAdded ? "view" : "draft", upload);
+      controls.append(upload);
+      if (draftAttachment && !id) {
+        const remove = document.createElement("button"); remove.type = "button"; remove.className = "line";
+        remove.textContent = "Remove"; remove.setAttribute("aria-label", "Remove sample proof of enrolment");
+        remove.onclick = () => {
+          form.elements.enrolment.value = "not-ready"; resetSignature();
+          if (submitted) { key = ""; submitted = false; }
+          pdfLink(); cacheDraft(); renderDocuments(); lock(); find("partner-enrolment-row-action").focus();
+        };
+        controls.append(remove);
+      }
+      enrolmentRow.append(controls);
+    }
     evidence(isCantonal ? "Exemption decision" : "New policy", "No decision", isCantonal ? "A receipt is not an exemption." : "No policy issued and no cover activated.");
   }
   function closeNotification(moveFocus = false) {
@@ -232,7 +318,7 @@ window.StudentCoverPartner = (() => {
         resetSignature();
         if (submitted) { key = ""; submitted = false; }
         pdfLink();
-        try { sessionStorage.setItem(storageKey() + ".draft", JSON.stringify(readFields())); } catch {}
+        cacheDraft();
       }
       renderDocuments(); lock();
     }
@@ -242,7 +328,7 @@ window.StudentCoverPartner = (() => {
     if (!pdfDialog.open || confirmBox.hidden || !signed || pending || id) return;
     const token = epoch;
     key ||= crypto.randomUUID();
-    const body = Object.fromEntries(fieldNames.map(k => [k, form.elements[k].value]));
+    const body = readFields();
     pending = true; submitted = true; lock();
     updateStatus("Sending your request…");
     try {
@@ -256,16 +342,20 @@ window.StudentCoverPartner = (() => {
       }
     } finally { if (token === epoch) { pending = false; lock(); } }
   };
-  proof.onclick = async () => {
+  proof.onclick = () => openEnrolment("reply", proof);
+  async function submitProof() {
     if (!id || pending || receipt?.requestedEvidence !== "demo-enrolment") return;
     const token = epoch; pending = true; lock();
     try {
       const next = await call("/api/partner-sandbox/" + encodeURIComponent(id) + "/evidence", post({ approved: true, evidence: "demo-enrolment" }));
-      if (token === epoch) setReceipt(next);
+      if (token === epoch) { setReceipt(next); enrolmentDialog.close(); }
     } catch (error) {
-      if (token === epoch) status.textContent = error.status ? error.message : "Could not send the sample marker. Try again.";
+      if (token === epoch) {
+        status.textContent = error.status ? error.message : "Could not send the sample marker. Try again.";
+        enrolmentError.textContent = status.textContent; enrolmentError.hidden = false;
+      }
     } finally { if (token === epoch) { pending = false; lock(); } }
-  };
+  }
   refresh.onclick = update;
   reset.onclick = () => {
     if (pending) return;

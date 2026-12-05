@@ -56,3 +56,16 @@ test("reply extraction fails closed for missing, invented or incompatible status
   assert.equal(extractReply("Status: coverage_granted\nNext action: none\n\nWelcome"), null);
   assert.equal(extractReply("Status: under_review\nNext action: add_enrolment\n\nSend proof"), null);
 });
+
+test("initial submission accepts only the built-in sample attachment on the exemption route", () => {
+  let now = 5000;
+  const sandbox = createPartnerSandbox({ now: () => now });
+  const signed = { ...sample, key: randomUUID(), enrolment:"sample-attached" };
+  const {result} = sandbox.submit(signed);
+  assert.deepEqual(result.attachments, [{id:"demo-enrolment", verified:false}]);
+  now += 5000;
+  const reply = sandbox.read(result.id);
+  assert.equal(reply.requestedEvidence, undefined);
+  assert.equal(reply.mail[0].extracted.action, "verify_statutory");
+  assert.throws(()=>sandbox.submit({...signed, key:randomUUID(), recipient:"insurer"}), {status:400});
+});

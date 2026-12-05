@@ -225,3 +225,21 @@ body.sc-adviser main.next-stage{display:block;min-width:0}
 #partner-send-error{color:#96291e}
 
 #partner-options input[type="radio"]{width:1rem;height:1rem;min-height:0;flex:none;margin:.16rem 0 0}
+
+#partner-handoff .partner-evidence-actions{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.18rem}
+#partner-handoff .partner-evidence-actions button{min-height:32px;padding:.2rem .72rem;font-size:.76rem}
+.partner-evidence-tag[data-evidence="Sample attached"]{background:#e3f4ec;color:#19563e}
+#enrolment-dialog{width:min(48rem,calc(100% - 1.5rem));height:min(50rem,calc(100% - 1.5rem));border:1px solid #b1c3e3;border-radius:18px;padding:0;color:#162846;background:#fff;overflow:auto}
+#enrolment-dialog[open]{display:grid;grid-template-rows:auto auto minmax(7rem,1fr) auto}
+#enrolment-dialog::backdrop{background:#10254d75;backdrop-filter:blur(5px)}
+.enrolment-picker{min-width:0;padding:.25rem 1rem .52rem;margin:0;border:0}
+.enrolment-picker legend{font-weight:720;padding:0}
+.enrolment-picker label{display:flex;align-items:center;gap:.55rem;padding:.62rem;border:1px solid #c5d6f1;border-radius:10px;font-size:.88rem;background:#f4f7ff;cursor:pointer}
+.enrolment-picker input{width:1rem;height:1rem;min-height:0;flex:none;accent-color:#24469e}
+.enrolment-picker small{display:block;font-size:.73rem;letter-spacing:normal}
+.enrolment-preview{display:grid;place-items:center;min-height:0;background:#f4f6fa}
+.enrolment-preview p{margin:0;padding:.5rem}
+#enrolment-frame{height:100%;width:100%;border:0}
+#enrolment-attach{background:#2448ad;border-color:#2448ad;color:#fff}
+#enrolment-download{align-self:center;font-size:.78rem;font-weight:720}
+#enrolment-error{color:#96291e}
