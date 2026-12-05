@@ -71,6 +71,7 @@ window.StudentCoverPartner = (() => {
   find("enrolment-cancel").onclick = () => enrolmentDialog.close();
   enrolmentDialog.addEventListener("cancel", event => { if (pending) event.preventDefault(); });
   enrolmentDialog.addEventListener("close", () => {
+    if (enrolmentDialog.open) return;
     enrolmentFrame.hidden = enrolmentDownload.hidden = true;
     enrolmentFrame.removeAttribute("src");
     enrolmentDownload.removeAttribute("href");
@@ -126,6 +127,7 @@ window.StudentCoverPartner = (() => {
   find("partner-pdf-close").onclick = () => pdfDialog.close();
   pdfDialog.addEventListener("cancel", event => { if (pending) event.preventDefault(); });
   pdfDialog.addEventListener("close", () => {
+    if (pdfDialog.open) return;
     confirmStep(false);
     pdfFrame.removeAttribute("src");
     (form.hidden ? preview : find("partner-pdf-preview")).focus();
