@@ -41,31 +41,54 @@
       <button type="button" id="support-adviser" class="line">Talk to your adviser</button>
     </section>
     <div id="planner-update" hidden><span class="sc-icon-slot" data-sc-icon="bell" aria-hidden="true"></span><p id="planner-update-text" role="status"></p><button class="line" type="button" id="planner-update-close" aria-label="Dismiss update">×</button></div>
-  <dialog id="adviser-room" aria-label="StudentCover adviser room"><iframe title="StudentCover adviser"></iframe></dialog>
+  <dialog id="adviser-room" aria-label="StudentCover adviser room"><iframe id="adviser-room-frame" title="StudentCover adviser" hidden></iframe><iframe id="request-room-frame" title="StudentCover request workspace" hidden></iframe></dialog>
     <script>
       const room = document.querySelector("#adviser-room");
+      const conversationFrame = document.querySelector("#adviser-room-frame");
+      const requestFrame = document.querySelector("#request-room-frame");
+      let activeFrame, requestSettings;
+      function pause(frame) {
+        if (frame?.getAttribute("src")) frame.contentWindow.postMessage({type:"studentcover-pause-adviser"}, location.origin);
+      }
       function openRoom(mode, fields) {
-        const frame = room.querySelector("iframe");
-        if (mode === "request") frame.addEventListener("load", () => {
-          frame.contentWindow.postMessage({type:"studentcover-request-profile", fields}, location.origin);
-        }, {once:true});
-        frame.src = mode === "request" ? "adviser.html?mode=request" : "adviser.html";
+        const frame = mode === "request" ? requestFrame : conversationFrame;
+        if (activeFrame !== frame) pause(activeFrame);
+        activeFrame = frame;
+        conversationFrame.hidden = frame !== conversationFrame;
+        requestFrame.hidden = frame !== requestFrame;
+        if (mode === "request" && JSON.stringify(fields) !== requestSettings) {
+          requestSettings = JSON.stringify(fields);
+          frame.addEventListener("load", () => {
+            if (requestSettings === JSON.stringify(fields)) {
+              frame.contentWindow.postMessage({type:"studentcover-request-profile", fields}, location.origin);
+            }
+          }, {once:true});
+          frame.src = "adviser.html?mode=request";
+        } else if (mode !== "request" && !frame.getAttribute("src")) frame.src = "adviser.html";
         if (!room.open) room.showModal();
+        window.dispatchEvent(new CustomEvent("planner-room-open", {detail:mode === "request" ? "request" : "adviser"}));
       }
       document.querySelector("#open-adviser").onclick = () => openRoom();
       window.addEventListener("planner-request", event => openRoom("request", event.detail));
       window.addEventListener("message", event => {
-        if (event.origin !== location.origin || event.source !== room.querySelector("iframe").contentWindow) return;
+        if (!room.open || event.origin !== location.origin || event.source !== activeFrame?.contentWindow) return;
+        const isRequest = activeFrame === requestFrame;
         if(event.data?.type==="adviser-home"){
           room.close();
-          window.dispatchEvent(new Event("planner-home"));
+          window.dispatchEvent(new CustomEvent("planner-home", {detail:isRequest ? "request" : "adviser"}));
           return;
         }
         if(event.data?.type!=="adviser-close") return;
-        if (event.data.notes && typeof event.data.notes==="object") window.dispatchEvent(new CustomEvent("adviser-import", {detail:event.data.notes}));
+        if (!isRequest && event.data.notes && typeof event.data.notes==="object") window.dispatchEvent(new CustomEvent("adviser-import", {detail:event.data.notes}));
         room.close();
       });
-      room.onclose = () => { if (!room.open) room.querySelector("iframe").removeAttribute("src"); };
+      room.addEventListener("close", () => { if (!room.open) pause(activeFrame); });
+      window.addEventListener("planner-reset-room", () => {
+        pause(activeFrame);
+        if (room.open) room.close();
+        activeFrame = undefined; requestSettings = undefined;
+        for (const frame of [conversationFrame,requestFrame]) { frame.removeAttribute("src"); frame.hidden = true; }
+      });
     </script>
   </body>
 </html>

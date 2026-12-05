@@ -57,3 +57,6 @@ body.sc-adviser{--ink:var(--sc-ink);--secondary:var(--sc-muted);--blue:var(--sc-
 .sc-adviser #log p:nth-child(even){background:#f1f2f5}
 @media(max-width:480px){.sc-portal header div span{display:none}.sc-planner header span{max-width:105px}.sc-adviser header button{max-width:130px}}
 @media(prefers-reduced-motion:reduce){.sc-planner *,.sc-portal *{scroll-behavior:auto!important;animation:none!important;transition:none!important}}
+
+.sc-planner #adviser-room iframe[hidden]{display:none!important}
+.home-resume-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:.65rem}

@@ -366,9 +366,16 @@ el("end").onclick=()=>finishSession("Call ended · review your plan or continue 
 el("sound").onclick=()=>{speaking=!speaking;el("sound").textContent=speaking?"Mute rehearsal":"Read replies aloud";if(speaking && !peer)readRehearsalReply(state.history.at(-1)[1]);else {window.speechSynthesis?.cancel();window.studentCoverOrb?.rehearsal(false);}};
 document.querySelector("form").onsubmit=e=>{e.preventDefault();const t=el("message").value.trim();if(t && !pending)send(t);el("message").value=""};
 el("clear").onclick=()=>{if(state.nicolasDemo){window.StudentCoverPartner?.clear();leaveNicolas();return;}window.StudentCoverPartner?.clear();chatVersion++;pending=false;stopCall(guided ? "Guided rehearsal" : "AI adviser · ready");state=blank();nextStage=false;window.speechSynthesis?.cancel();render()};
+window.addEventListener("message", event => {
+  if (window.parent === window || event.source !== parent || event.origin !== location.origin || event.data?.type !== "studentcover-pause-adviser") return;
+  if (peer || stream || el("call").disabled) stopCall("Call ended. Your discussion was kept.");
+  speaking=false;
+  window.speechSynthesis?.cancel();
+  window.studentCoverOrb?.rehearsal(false);
+});
 function returnToPlanner(useNotes=false) {
   if(window.parent===window){location.href="index.html";return;}
-  const notes=useNotes ? Object.fromEntries(["work","existing","activities","trip","priority"].map(key=>[key,state[key]])) : undefined;
+  const notes=useNotes && !state.nicolasDemo && !fromPlanner ? Object.fromEntries(["work","existing","activities","trip","priority"].map(key=>[key,state[key]])) : undefined;
   parent.postMessage({type:"adviser-close",notes},location.origin==="null"?"*":location.origin);
 }
 el("back").onclick=()=>returnToPlanner();

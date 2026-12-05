@@ -66,7 +66,16 @@ function studentCover() {
     wallet: null,
     share: {recipient:"sva", optional:{}, result:null, tamper:null, token:""},
   });
-  let state = fresh();
+  let state = fresh(), resumeStep = -1, resumeRoom = "", adviserOpened = false, generation = 0;
+  history.replaceState({studentCoverStep:-1, studentCoverGeneration:generation}, "");
+  function openHealthRequest() {
+    const detail=window.StudentCoverPacket.fromPlanner(state.profile);
+    window.dispatchEvent(new CustomEvent("planner-request", {detail}));
+  }
+  window.addEventListener("planner-room-open", event => {
+    if (event.detail === "adviser") adviserOpened = true;
+    if (state.step === -1) resumeRoom = event.detail;
+  });
   window.addEventListener("adviser-import", ({detail})=>{
     if(state.example)return;
     const result=intake.merge(state.profile,detail);
@@ -207,11 +216,12 @@ function studentCover() {
     return `<p class="context">${campus || "Zurich"} · Pre-arrival planning</p>
       <p class="sc-welcome-tag"><span aria-hidden="true">👋</span> Welcome to StudentCover</p><h1>Plan your insurance for Switzerland</h1>
       <p class="lead">Start with your stay and the insurance you already have. See what you still need to check before comparing cover.</p>
-      <button id="launch">Start your plan →</button>
-      <details class="card example-start"><summary>Try a sample exchange case</summary>
-        <p>Explore a fictional six-month stay with an existing travel policy and a room in a shared flat.</p>
-        <button class="line" id="example">Open sample case →</button>
-      </details>`;
+      <div class="home-resume-actions">
+        ${resumeRoom ? '<button id="resume-workspace">Continue where you left off →</button>' : ""}
+        ${resumeStep >= 0 ? '<button ' + (resumeRoom ? 'class="line" ' : '') + 'id="resume-planner">Resume ' + (state.example ? 'sample plan' : 'your plan') + ' →</button>' : '<button ' + (resumeRoom ? 'class="line" ' : '') + 'id="launch">Start your plan →</button>'}
+        ${adviserOpened && resumeRoom !== "adviser" ? '<button class="line" id="resume-adviser">Resume adviser →</button>' : ""}
+      </div>
+      ${resumeStep < 0 ? '<details class="card example-start"><summary>Try a sample exchange case</summary><p>Explore a fictional six-month stay with an existing travel policy and a room in a shared flat.</p><button class="line" id="example">Open sample case →</button></details>' : '<p class="muted">Your plan stays in this browser tab. Restart demo clears it.</p>'}`;
   }
   function semesterEvidence() {
     return `<p class="context">Zurich exchange · Classroom case</p><h1>What follows you to Zurich?</h1>
@@ -748,13 +758,25 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     if (state.example && state.step === 0) updateEvidenceFeedback();
     syncIntake();
   }
-  window.addEventListener("planner-home",()=>go(-1));
+  window.addEventListener("planner-home", event => {
+    resumeRoom = event.detail || "";
+    go(-1);
+  });
+  window.addEventListener("popstate", event => {
+    const match = event.state?.studentCoverGeneration === generation;
+    const step = event.state?.studentCoverStep;
+    if (document.getElementById("adviser-room")?.open) document.getElementById("adviser-room").close();
+    go(match && Number.isInteger(step) && step >= -1 && step < views.length ? step : -1, true);
+  });
   document.querySelector("#studentcover-home").addEventListener("click",e=>{
     if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
-    e.preventDefault();go(-1);
+    e.preventDefault();resumeRoom="";go(-1);
   });
-  function go(step) {
+  function go(step, revisit=false) {
+    if (step === -1 && state.step >= 0) resumeStep = state.step;
+    if (!revisit && state.step !== step) history.pushState({studentCoverStep:step, studentCoverGeneration:generation}, "");
     state.step = step;
+    if (step >= 0) resumeStep = step;
     render();
     window.scrollTo(0, 0);
     const h = app.querySelector("h1");
@@ -886,13 +908,16 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
       go(0);
       return;
     }
-    if (t.id === "launch") { go(0); return; }
-    if(t.id==="show-intake"){ state.showIntake=true; go(0); return; }
-    if(t.id==="open-next-request") {
-      const detail=window.StudentCoverPacket.fromPlanner(state.profile);
-      window.dispatchEvent(new CustomEvent("planner-request", {detail}));
+    if (t.id === "resume-planner") { go(Math.max(0,resumeStep)); return; }
+    if (t.id === "resume-adviser") { document.querySelector("#open-adviser").click(); return; }
+    if (t.id === "resume-workspace") {
+      if (resumeRoom === "request") openHealthRequest();
+      else document.querySelector("#open-adviser").click();
       return;
     }
+    if (t.id === "launch") { go(0); return; }
+    if(t.id==="show-intake"){ state.showIntake=true; go(0); return; }
+    if(t.id==="open-next-request") { openHealthRequest(); return; }
     if(t.id==="intake-adviser"){ document.querySelector("#open-adviser").click();return; }
     if (t.id === "close-photo") {
       clearPhoto();
@@ -993,9 +1018,17 @@ ${campus ? `<section class="card note"><h2>${state.imported ? "Enrolment details
     if (t.id === "pack-sheet") download("studentcover-application-cover-sheet.html", "text/html", sheetHtml());
   });
   document.querySelector("#reset").onclick = () => {
-    try { sessionStorage.removeItem("sc.wallet"); } catch (err) { /* storage may be blocked */ }
+    window.dispatchEvent(new Event("planner-reset-room"));
+    try {
+      for (const key of Object.keys(sessionStorage)) {
+        if (key === "sc.wallet" || key === "studentcover.adviser.nicolas" || key.startsWith("studentcover.partnerSandbox.v1")) sessionStorage.removeItem(key);
+      }
+      localStorage.removeItem("studentcover.adviser.v1");
+    } catch {}
     clearPhoto();
-    location.replace("../portal/index.html");
+    state = fresh(); resumeStep = -1; resumeRoom = ""; adviserOpened = false; generation++;
+    history.replaceState({studentCoverStep:-1, studentCoverGeneration:generation}, "");
+    go(-1,true);
   };
   render();
   loadWallet().then(() => { if (state.wallet) render(); });
