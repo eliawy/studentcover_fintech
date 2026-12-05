@@ -24,3 +24,18 @@ test("the fictional partner draft contains only allowlisted sample fields", () =
   first.work = "switzerland";
   assert.equal(partnerDraft(demo).work, "no");
 });
+
+test("scripted internship revises the reported plan without carrying old no-work status into the request", () => {
+  const {start,advance,nextChoice,partnerDraft}=require("../../frontend/public/app/nicolas-demo");
+  const state=start();
+  for(let step=0;step<4;step++){
+    const next=advance(state,nextChoice(state));
+    state[next.update[0]]=next.update[1];state.rehearsalStep=next.step;
+    if(step===1)assert.equal(partnerDraft(state).work,"no");
+    if(step>=2)assert.equal(partnerDraft(state).work,"unknown");
+    if(step===2)assert.match(next.reply,/physically work.*start/);
+  }
+  assert.match(state.existing,/EHIC reported/);
+  assert.match(state.work,/not confirmed/);
+  assert.equal(advance(state,"personal information"),null);
+});

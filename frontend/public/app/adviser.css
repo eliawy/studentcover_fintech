@@ -264,3 +264,11 @@ body.sc-reviewer .reviewer-main{display:block;max-width:760px}
 #caption-lines p strong{display:inline-block;min-width:3.8em;margin-right:.16rem;color:#173756}
 #caption-wait{color:#60738d}
 @media(prefers-reduced-motion:reduce){.mic-wave::before{transition:none}.mic-wave i{display:none}.voice-status *{animation:none!important}}
+
+.case-plan-row{padding:.45rem .5rem;margin-inline:-.5rem;border-radius:8px}
+.case-plan-row[data-updated=true]{animation:case-answer-update .85s ease-out both}
+.case-plan-row.case-needed{background:#f0f4fb;color:#31486a;margin-block:.45rem;padding-inline:.6rem}
+.case-plan-foot{font-size:.78rem;color:#536889;margin:.65rem 0 0}
+.adviser-demo-shortcut button+button{margin-inline-start:.35rem}
+@keyframes case-answer-update{from{background:#dce9ff}to{}}
+@media(prefers-reduced-motion:reduce){.case-plan-row[data-updated=true]{animation:none;outline:1px solid #c4d9fa;outline-offset:-1px}}

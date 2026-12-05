@@ -14,7 +14,7 @@ try {
   const sample = JSON.parse(sessionStorage.getItem(demoKey));
   if (!fromPlanner && sample?.nicolasDemo && Array.isArray(sample.history)) { personalState = state; state = sample; }
 } catch {}
-if (state.nicolasDemo) window.StudentCoverPartner?.selectCase(true);
+if (state.nicolasDemo) window.StudentCoverPartner?.selectCase(state.rehearsal ? "nicolas.rehearsal" : true);
 if (!fromPlanner) nextStage = Boolean(state.nextStage);
 function saveAdviserState() {
   if (fromPlanner || discardAdviserState) return;
@@ -22,6 +22,27 @@ function saveAdviserState() {
 }
 let guided = Boolean(state.nicolasDemo), pending = false, chatVersion = 0, deadline;
 let peer, stream, channel, speaking = false, attempt = 0, callWasConnected = false;
+const captionValues = { you:"", adviser:"" };
+let captionsShown = true;
+function caption(role, text, append = false) {
+  if (typeof text !== "string") return;
+  const next = (append ? captionValues[role] + text : text).slice(-520);
+  captionValues[role] = next;
+  const row = el("caption-" + role);
+  row.querySelector("span").textContent = next;
+  row.hidden = !next;
+  el("caption-wait").hidden = Boolean(captionValues.you || captionValues.adviser);
+}
+function setCaptions(active) {
+  el("voice-captions").hidden = !active;
+  if (!active) { caption("you",""); caption("adviser",""); }
+}
+el("toggle-captions").onclick = () => {
+  captionsShown = !captionsShown;
+  el("caption-lines").hidden = !captionsShown;
+  el("toggle-captions").setAttribute("aria-pressed", String(captionsShown));
+  el("toggle-captions").textContent = captionsShown ? "Hide" : "Show";
+};
 function say(role, message) {
   state.history.push([role, message]);
   state.history = state.history.slice(-80);
@@ -112,6 +133,15 @@ function applyUpdate({field, value}) {
 }
 async function send(t) {
   if (pending) return;
+  if (state.rehearsal) {
+    const beat = window.StudentCoverNicolas.advance(state,t);
+    if (!beat) return;
+    say("You",t);
+    applyUpdate({field:beat.update[0], value:beat.update[1]});
+    state.rehearsalStep = beat.step;
+    say("Adviser",beat.reply);
+    return;
+  }
   if (channel?.readyState === "open") {
     channel.send(JSON.stringify({type:"conversation.item.create",item:{type:"message",role:"user",content:[{type:"input_text",text:t}]}}));
     channel.send(JSON.stringify({type:"response.create"})); say("You",t);
@@ -145,8 +175,8 @@ function renderReview() {
   el("plan-title").textContent = visible ? "Coverage review" : "Your plan";
   el("coverage-review").hidden = !visible;
   el("plan").hidden = visible;
-  el("finish-review").hidden = state.history.length < 2 && !visible || callWasConnected || el("call").disabled;
-  el("finish-review").textContent = visible ? "Continue to next steps" : "Review and continue";
+  el("finish-review").hidden = pending || callWasConnected || el("call").disabled || (state.rehearsal ? state.rehearsalStep < 3 : state.history.length < 2 && !visible);
+  el("finish-review").textContent = visible ? "Continue to next steps" : "Review my answers";
   if (!visible) { latestReview = undefined; reviewKey = undefined; return; }
   const key = JSON.stringify(window.StudentCoverReview.fields.map(field=>state[field]));
   if (key === reviewKey) return;
@@ -185,7 +215,7 @@ function renderReview() {
   }
 }
 function finishReview() {
-  if (peer || callWasConnected || el("call").disabled) return;
+  if (peer || pending || callWasConnected || el("call").disabled) return;
   state.reviewAt = Date.now();
   nextStage = true;
   state.nextStage = true;
@@ -212,17 +242,21 @@ if (fromPlanner) {
   });
 }
 el("finish-review").onclick=finishReview;
-el("load-nicolas-demo").onclick=()=>{
-  if (state.nicolasDemo) return;
+function switchToNicolas(rehearse) {
+  if (state.nicolasDemo || peer || el("call").disabled) return;
   chatVersion++; pending=false; speaking=false;
   window.speechSynthesis?.cancel();
-  stopCall("Nicolas’s demo · completed consultation");
+  stopCall("Nicolas’s demo · fictional case");
   personalState=state;
-  state=window.StudentCoverNicolas.build();
-  guided=true; el("sound").hidden=true;
-  window.StudentCoverPartner?.selectCase(true);
-  finishReview();
-};
+  state=rehearse ? window.StudentCoverNicolas.start() : window.StudentCoverNicolas.build();
+  guided=true; el("sound").hidden=!rehearse;
+  if (rehearse) el("sound").textContent="Read replies aloud";
+  window.StudentCoverPartner?.selectCase(rehearse ? "nicolas.rehearsal" : true);
+  if (rehearse) { el("status").textContent = "Scripted Nicolas rehearsal · microphone off"; window.studentCoverOrb?.fallback("text"); render(); }
+  else finishReview();
+}
+el("load-nicolas-demo").onclick=()=>switchToNicolas(false);
+el("rehearse-nicolas").onclick=()=>switchToNicolas(true);
 function leaveNicolas() {
   if (!state.nicolasDemo) return;
   chatVersion++; pending=false; speaking=false; guided=false;
@@ -239,6 +273,33 @@ el("export-review").onclick=()=>{
   const a=document.createElement("a");a.href=url;a.download="studentcover-coverage-review.txt";a.click();
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 };
+let previousCaseValues;
+function renderCasePlan() {
+  const needed = [];
+  if (!state.existing) needed.push("Existing cover");
+  else if (/EHIC|German statutory/i.test(state.existing)) needed.push("EHIC and coverage dates");
+  if (!state.work) needed.push("Work plans");
+  else if (/possible|confirm|internship|Swiss employment/i.test(state.work)) needed.unshift("Where and when you would work, and whether any work continues abroad");
+  const rows = [
+    ["Existing cover",state.existing || "Not discussed"],
+    ["Paid work",state.work || "Not discussed"],
+    ["Still to check",needed.join(" · ") || "Policy terms and any changes to your plans"],
+    ...(state.trip ? [["Travel",travel()]] : []),
+    ...(state.priority ? [["Preference",state.priority]] : [])
+  ];
+  if (previousCaseValues && JSON.stringify(previousCaseValues) === JSON.stringify(rows)) return;
+  const prior = Object.fromEntries(previousCaseValues || []);
+  const plan=el("plan"); plan.replaceChildren();
+  const dl=document.createElement("dl"); plan.append(dl);
+  for (const [label,value] of rows) {
+    const group=document.createElement("div"), dt=document.createElement("dt"), dd=document.createElement("dd");
+    group.className="case-plan-row";
+    if (label === "Still to check") group.classList.add("case-needed");
+    if (Object.hasOwn(prior,label) && prior[label] !== value) group.dataset.updated = "true";
+    dt.textContent=label; dd.textContent=value; group.append(dt,dd); dl.append(group);
+  }
+  previousCaseValues = rows;
+}
 function render() {
   saveAdviserState();
   const sample = Boolean(state.nicolasDemo);
@@ -252,24 +313,22 @@ function render() {
   if (nextStage && (!fromPlanner || plannerFields) && el("partner-handoff").hidden) window.StudentCoverPartner?.show(state, plannerFields);
 
   el("load-nicolas-demo").hidden = sample;
+  el("rehearse-nicolas").hidden = sample;
   el("leave-nicolas-demo").hidden = !sample;
   el("call").hidden = sample;
   el("demo").hidden = sample;
-  el("voice-stage").hidden = sample;
+  el("voice-stage").hidden = sample && !state.rehearsal;
+  el("use-text").hidden = Boolean(state.rehearsal) || !(callWasConnected || el("voice-stage").dataset.state === "error");
   el("planner-handoff").hidden = sample || window.parent === window;
-  el("nicolas-demo-note").textContent = sample ? "Fictional case. No live AI, insurer or authority is contacted." : "Skip the interview with fictional answers. Your existing chat is kept separate.";
+  el("nicolas-demo-note").textContent = sample ? "Fictional case. No live AI, insurer or authority is contacted." : "Rehearse a scripted call, or go straight to sample answers. Your conversation stays separate.";
   const log = el("log"); log.replaceChildren();
   for (const [role,line] of state.history) {
     const p=document.createElement("p"), b=document.createElement("b");
     b.textContent=role==="Maria" ? "You" : role; p.append(b,document.createTextNode(line)); log.append(p);
   }
   log.scrollTop=log.scrollHeight;
-  const plan=el("plan"); plan.replaceChildren();
-  const dl=document.createElement("dl"); plan.append(dl);
-  for (const [label,value] of [["Employment",state.work || "To discuss"],["Travel",state.trip ? travel() : "Trip length to check"],["Preference",state.priority || "To discuss"],["Activities",state.activities],["Existing cover",state.existing]]) {
-    if (!value) continue;
-    const dt=document.createElement("dt"), dd=document.createElement("dd"); dt.textContent=label; dd.textContent=value; dl.append(dt,dd);
-  }
+  renderCasePlan();
+  el("case-plan-foot").hidden = !el("coverage-review").hidden;
   const choices=el("choices"); choices.replaceChildren();
   el("paper").hidden = !state.draft;
   if (document.activeElement !== el("letter")) el("letter").value = state.draft || "";
@@ -279,11 +338,18 @@ function render() {
   el("offers").replaceChildren(...offers.map(([name,cost,deductible]) => {
     const p=document.createElement("p"); p.textContent=name+" · CHF "+cost+" for the stay · CHF "+deductible+" deductible"; return p;
   }));
+  el("follow-up-form").hidden = Boolean(state.rehearsal);
   document.querySelector(".room form button").disabled = pending || (el("call").disabled && channel?.readyState !== "open");
   el("call").setAttribute("aria-disabled",String(pending || el("call").disabled));
   el("demo").disabled = pending || el("call").disabled;
   renderReview();
 
+  el("case-plan-foot").hidden = !el("coverage-review").hidden;
+  if (state.rehearsal) {
+    const line=window.StudentCoverNicolas.nextChoice(state);
+    if (line) { const b=document.createElement("button"); b.type="button"; b.textContent=line; b.onclick=()=>send(line); choices.append(b); }
+    return;
+  }
   if (peer || !guided || sample) return;
   let options;
   if (!state.work) options=["I have German statutory health insurance","I study only","I work Saturdays in Milan"];
@@ -294,16 +360,18 @@ function render() {
   else options=["Explain my plan","I started an internship in Zurich","Draft my enquiry"];
   for(const label of options){const b=document.createElement("button");b.textContent=label;b.onclick=()=>send(label);choices.append(b);}
 }
-function stopCall(message) {
+function stopCall(message, failed=false) {
   callWasConnected = false;
   window.studentCoverOrb?.end();
+  if (failed) window.studentCoverOrb?.fallback();
+  setCaptions(false);
   clearTimeout(deadline); el("mute").hidden=true; attempt++; if(peer){peer.onconnectionstatechange=null;peer.close()} peer=null;channel=null;
   stream?.getTracks().forEach(track=>track.stop());stream=null;
   document.querySelector("audio").srcObject=null;el("call").disabled=false;el("end").hidden=true;el("status").textContent=message;render();
 }
 function finishSession(message) {
   const finished = callWasConnected;
-  stopCall(finished ? message : "Call cancelled");
+  stopCall(finished ? message : "Call cancelled", /disconnect/i.test(message));
   if(finished){ state.reviewAt=Date.now(); render(); el("finish-review").focus(); }
 }
 el("call").onclick=async()=>{
@@ -311,7 +379,7 @@ el("call").onclick=async()=>{
   guided=false;speaking=false;el("sound").hidden=true;el("demo").textContent="Practice with sample replies";
   const current=++attempt;
   window.studentCoverOrb?.connect();
-  deadline=setTimeout(()=>{if(current===attempt)stopCall("Connection timed out. You can retry the call.");},35000);
+  deadline=setTimeout(()=>{if(current===attempt)stopCall("Connection timed out. Try again or use chat.",true);},35000);
   el("call").disabled=true;el("end").hidden=false;el("status").textContent="Connecting…";
   render();
   try {
@@ -324,18 +392,19 @@ el("call").onclick=async()=>{
     stream=mic; window.studentCoverOrb?.input(mic); const pc=peer=new RTCPeerConnection();render();window.speechSynthesis?.cancel();
     pc.ontrack=e=>{if(current!==attempt)return;const remote=e.streams[0] || new MediaStream([e.track]);
       document.querySelector("audio").srcObject=remote; window.studentCoverOrb?.output(remote);};
-    pc.onconnectionstatechange=()=>{if(["disconnected","failed"].includes(pc.connectionState))callWasConnected ? finishSession("Call disconnected · review what was captured or continue by chat.") : stopCall("Could not connect. You can retry the call.")};
+    pc.onconnectionstatechange=()=>{if(["disconnected","failed"].includes(pc.connectionState))callWasConnected ? finishSession("Call disconnected · review what was captured or continue by chat.") : stopCall("Could not connect. Try again or use chat.",true)};
     mic.getTracks().forEach(t=>pc.addTrack(t,mic));
     const dc=channel=pc.createDataChannel("adviser");
     let awaitingToolResponse = false;
     dc.onclose=()=>{if(current===attempt)finishSession("Call ended · review what was captured or continue by chat.");};
-    dc.onopen=()=>{if(current!==attempt)return;clearTimeout(deadline);callWasConnected=true;window.studentCoverOrb?.live();el("mute").hidden=false;el("mute").textContent="Mute microphone";render();el("status").textContent="AI call connected · microphone on";dc.send(JSON.stringify({type:"response.create"}))};
+    dc.onopen=()=>{if(current!==attempt)return;clearTimeout(deadline);callWasConnected=true;window.studentCoverOrb?.live();setCaptions(true);el("mute").hidden=false;el("mute").textContent="Mute microphone";render();el("status").textContent="AI call connected · microphone on";dc.send(JSON.stringify({type:"response.create"}))};
     dc.onmessage=e=>{
       if(current!==attempt)return;
-      const m=JSON.parse(e.data);
-      if(m.type==="input_audio_buffer.speech_started") window.studentCoverOrb?.speech(true);
+      let m;
+      try { m=JSON.parse(e.data); } catch { return; }
+      if(m.type==="input_audio_buffer.speech_started") { caption("you",""); window.studentCoverOrb?.speech(true); }
       if(m.type==="input_audio_buffer.speech_stopped") window.studentCoverOrb?.speech(false);
-      if(m.type==="response.created") window.studentCoverOrb?.think(true);
+      if(m.type==="response.created") { caption("adviser",""); window.studentCoverOrb?.think(true); }
       if (["output_audio_buffer.started","output_audio_buffer.stopped","output_audio_buffer.cleared"].includes(m.type)) {
         window.studentCoverOrb?.playback(m.type.split(".")[1],m.response_id);
       }
@@ -345,8 +414,10 @@ el("call").onclick=async()=>{
         else window.studentCoverOrb?.think(false);
       }
       if(m.type==="error") el("status").textContent=m.error?.message || "Call event failed.";
-      if(m.type==="conversation.item.input_audio_transcription.completed" && m.transcript) say("You",m.transcript);
-      if(m.type==="response.output_audio_transcript.done" && m.transcript) say("Adviser",m.transcript);
+      if(m.type==="conversation.item.input_audio_transcription.delta") caption("you",m.delta,true);
+      if(m.type==="response.output_audio_transcript.delta") caption("adviser",m.delta,true);
+      if(m.type==="conversation.item.input_audio_transcription.completed" && m.transcript) { caption("you",m.transcript); say("You",m.transcript); }
+      if(m.type==="response.output_audio_transcript.done" && m.transcript) { caption("adviser",m.transcript); say("Adviser",m.transcript); }
       if(m.type==="response.function_call_arguments.done" && m.name==="update_plan"){
         let note;
         try{const {field,value}=JSON.parse(m.arguments);
@@ -360,7 +431,14 @@ el("call").onclick=async()=>{
     const r=await fetch("/api/adviser",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({sdp:pc.localDescription.sdp,context:context()})});
     if(!r.ok)throw Error((await r.json()).error || "Voice service unavailable.");
     if(current===attempt)await pc.setRemoteDescription({type:"answer",sdp:await r.text()});
-  }catch(e){if(current===attempt)stopCall(e.message)}
+  }catch(e){if(current===attempt)stopCall(e.name === "NotAllowedError" ? "Microphone access wasn’t granted. Use chat or try the scripted rehearsal." : e.message,true)}
+
+};
+el("use-text").onclick=()=>{
+  if (peer || el("call").disabled) stopCall("Call ended. Your answers are kept.");
+  window.studentCoverOrb?.fallback("text");
+  el("status").textContent="Text mode · microphone off";
+  el("message").focus();
 };
 el("end").onclick=()=>finishSession("Call ended · review your plan or continue by chat.");
 el("sound").onclick=()=>{speaking=!speaking;el("sound").textContent=speaking?"Mute rehearsal":"Read replies aloud";if(speaking && !peer)readRehearsalReply(state.history.at(-1)[1]);else {window.speechSynthesis?.cancel();window.studentCoverOrb?.rehearsal(false);}};
@@ -411,7 +489,7 @@ async function showAvailability() {
   const version=attempt;
   let enabled=false;
   try { if(location.protocol!=="file:")enabled=(await fetch("/api/adviser").then(r=>r.json())).enabled; } catch {}
-  if (state.nicolasDemo) el("status").textContent = "Nicolas’s demo · completed consultation";
-  if(version===attempt && !guided && !pending)el("status").textContent=enabled?"AI voice and follow-up chat ready":"Live AI requires the local server and its API key. Guided rehearsal is available.";
+  if (state.nicolasDemo) el("status").textContent = state.rehearsal ? "Scripted Nicolas rehearsal · microphone off" : "Nicolas’s demo · completed consultation";
+  if(version===attempt && !guided && !pending)el("status").textContent=enabled?"AI voice and follow-up chat ready":"Live voice isn’t configured. You can still try a scripted rehearsal.";
 }
 showAvailability();

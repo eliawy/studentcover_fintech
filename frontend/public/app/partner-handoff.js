@@ -59,7 +59,7 @@ window.StudentCoverPartner = (() => {
   }
   function previewEnrolment() {
     if (enrolmentUrl) URL.revokeObjectURL(enrolmentUrl);
-    enrolmentUrl = URL.createObjectURL(new Blob([packets.enrolmentPdf(scope === "nicolas")], {type:"application/pdf"}));
+    enrolmentUrl = URL.createObjectURL(new Blob([packets.enrolmentPdf(isNicolasScope())], {type:"application/pdf"}));
     enrolmentFrame.src = enrolmentUrl;
     enrolmentDownload.href = enrolmentUrl;
     enrolmentDownload.download = packets.enrolmentSample.name;
@@ -97,7 +97,7 @@ window.StudentCoverPartner = (() => {
   function pdfLink() {
     key ||= crypto.randomUUID();
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    const request = packets.packet(readFields(), key, scope === "nicolas", signed, receipt?.mailbox, receipt?.receipt ? new Date(receipt.receipt) : packetDate);
+    const request = packets.packet(readFields(), key, isNicolasScope(), signed, receipt?.mailbox, receipt?.receipt ? new Date(receipt.receipt) : packetDate);
     pdfUrl = URL.createObjectURL(new Blob([packets.pdf(request)], { type: "application/pdf" }));
     find("partner-mailbox-address").textContent = request.mailbox;
     find("partner-pdf-download").href = pdfUrl;
@@ -153,6 +153,7 @@ window.StudentCoverPartner = (() => {
   const fieldNames = ["recipient", "cover", "work", "enrolment"];
   let scope = "default", manualResidence = "", id = "", key = "", pending = false, epoch = 0, timer = 0, receipt = null, prefilled = false;
   const shownReplies = new Set();
+  const isNicolasScope = () => scope === "nicolas" || scope === "nicolas.rehearsal";
   const storageKey = () => baseKey + (scope === "default" ? "" : "." + scope);
   function restoreId() { try { id = sessionStorage.getItem(storageKey()) || ""; } catch {} }
   restoreId();
@@ -196,7 +197,7 @@ window.StudentCoverPartner = (() => {
     find("partner-title").textContent = institution.subject;
     find("partner-recipient-name").textContent = institution.name + " · " + institution.role;
     find("partner-monogram").textContent = institution.mark;
-    const isTkExample = scope === "nicolas" && cover === "foreign-statutory";
+    const isTkExample = isNicolasScope() && cover === "foreign-statutory";
     const existing = { "foreign-statutory": isTkExample ? "Techniker Krankenkasse (TK)" : "Foreign statutory health cover", "foreign-private": "Foreign private health cover", swiss: "Swiss health cover", unknown: "Current health cover" };
     const proofAdded = receipt?.evidence === "demo-enrolment";
     const draftAttachment = form.elements.enrolment.value === "sample-attached";
@@ -358,7 +359,7 @@ window.StudentCoverPartner = (() => {
     pending = true; submitted = true; lock();
     updateStatus("Sending your request…");
     try {
-      const next = await call("/api/partner-sandbox", post({ ...body, key, approved: true, signature: "sample", profile: scope === "nicolas" ? "nicolas" : "student" }));
+      const next = await call("/api/partner-sandbox", post({ ...body, key, approved: true, signature: "sample", profile: isNicolasScope() ? "nicolas" : "student" }));
       if (token === epoch) { previewForm(false); setReceipt(next); pdfDialog.close(); find("partner-update-title").focus(); }
     } catch (error) {
       if (token === epoch) {
@@ -394,7 +395,7 @@ window.StudentCoverPartner = (() => {
   lock();
   return {
     selectCase(isNicolas) {
-      const next = typeof isNicolas === "string" && isNicolas.startsWith("planner.") ? isNicolas : isNicolas ? "nicolas" : "default";
+      const next = typeof isNicolas === "string" && (isNicolas.startsWith("planner.") || isNicolas === "nicolas.rehearsal") ? isNicolas : isNicolas ? "nicolas" : "default";
       if (scope === next) return;
       clearView(); scope = next; restoreId();
     },
@@ -405,7 +406,7 @@ window.StudentCoverPartner = (() => {
       find("partner-canton-note").hidden = manualResidence !== "other";
       if (!prefilled && !id) {
         previewForm(true);
-        const sample = scope === "nicolas" ? window.StudentCoverNicolas?.partnerDraft(state) : null;
+        const sample = isNicolasScope() ? window.StudentCoverNicolas?.partnerDraft(state) : null;
         if (sample) {
           for (const field of fieldNames) form.elements[field].value = sample[field];
           find("partner-prefill-note").hidden = false;
