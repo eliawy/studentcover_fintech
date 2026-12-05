@@ -385,6 +385,7 @@ window.StudentCoverPartner = (() => {
     if (pending) return;
     epoch++; eraseReceipt(); packetDate = new Date(); timeline.replaceChildren(); timeline.hidden = true;
     updateStatus("");
+    form.elements.enrolment.value = "not-ready";
     if (manualResidence === "other") form.elements.recipient.value = "insurer";
     renderDocuments(); pdfLink(); previewForm(true); lock();
   };
