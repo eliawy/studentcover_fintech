@@ -12,12 +12,12 @@
   function mailbox(key, nicolas = false) {
     return (nicolas ? "nicolas" : "student") + ".case-" + (/^[0-9a-f-]{36}$/i.test(key || "") ? key.split("-")[0] : "draft") + "@studentcover.invalid";
   }
-  function packet(fields, key, nicolas, signed) {
+  function packet(fields, key, nicolas, signed, caseMailbox) {
     const institution = institutions[fields.recipient] || institutions.canton;
     const canton = fields.recipient === "canton";
     return {
       institution,
-      mailbox: mailbox(key, nicolas),
+      mailbox: caseMailbox || mailbox(key, nicolas),
       subject: institution.subject,
       person: nicolas ? "Nicolas (fictional demo profile)" : "Student (fictional demo profile)",
       signature: signed ? nicolas ? "Nicolas (demo signature)" : "Student (demo signature)" : "Signature pending",

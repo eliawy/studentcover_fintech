@@ -66,7 +66,7 @@ test("bad input and unknown routes", async () => {
 
 test("partner demo HTTP handoff is local-only and exposes receipt status", async () => {
   const key = require("node:crypto").randomUUID();
-  const body = { recipient: "canton", cover: "foreign-statutory", work: "no", enrolment: "not-ready", approved: true, key };
+  const body = { recipient: "canton", cover: "foreign-statutory", work: "no", enrolment: "not-ready", approved: true, signature: "sample", profile: "nicolas", key };
   const send = (b, origin) => fetch(base + "/api/partner-sandbox", { method: "POST", headers: { "Content-Type": "application/json", Origin: origin }, body: JSON.stringify(b) });
   assert.equal((await send(body, "https://example.test")).status, 403);
   assert.equal((await send({ ...body, transcript: "private" }, base)).status, 400);

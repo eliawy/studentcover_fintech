@@ -2,8 +2,9 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
 const { createPartnerSandbox } = require("../src/partner-sandbox");
+const { extractReply } = require("../src/partner-inbox");
 
-const sample = { recipient: "canton", cover: "foreign-statutory", work: "no", enrolment: "not-ready", approved: true };
+const sample = { recipient: "canton", cover: "foreign-statutory", work: "no", enrolment: "not-ready", approved: true, signature: "sample", profile: "nicolas" };
 test("sandbox issues a receipt, not coverage, then adds a recipient-specific reply", () => {
   let now = 10000;
   const sandbox = createPartnerSandbox({ now: () => now });
@@ -20,6 +21,10 @@ test("sandbox issues a receipt, not coverage, then adds a recipient-specific rep
   const update = sandbox.read(result.id);
   assert.equal(update.status, "action_required");
   assert.match(update.reply, /enrolment/);
+  assert.match(update.mailbox, /^nicolas\.case-[0-9a-f]{8}@studentcover\.invalid$/);
+  assert.equal(update.mail[0].to, update.mailbox);
+  assert.deepEqual(extractReply(update.mail[0].raw), update.mail[0].extracted);
+  assert.equal(update.mail[0].extracted.action, "add_enrolment");
   assert.equal(update.confirmsCoverage, false);
   assert.equal("cover" in update, false);
   assert.deepEqual(update.events.map(x => x.status), ["received", "action_required"]);
@@ -29,6 +34,7 @@ test("sandbox issues a receipt, not coverage, then adds a recipient-specific rep
   const review = sandbox.addEvidence(result.id, proof);
   assert.deepEqual(review.events.map(x => x.status), ["received", "action_required", "under_review"]);
   assert.equal(review.status, "under_review");
+  assert.equal(review.mail.length, 2);
   assert.equal(review.confirmsCoverage, false);
   assert.equal(sandbox.addEvidence(result.id, proof).events.length, 3);
   const insurer = sandbox.submit({ ...body, key: randomUUID(), recipient: "insurer" }).result;
@@ -40,7 +46,13 @@ test("sandbox issues a receipt, not coverage, then adds a recipient-specific rep
 test("sandbox rejects unknown fields, unapproved requests and free text", () => {
   const sandbox = createPartnerSandbox();
   const body = { ...sample, key: randomUUID() };
-  for (const invalid of [null, [], { ...body, approved: false }, { ...body, transcript: "private" }, { ...body, cover: "real policy name" }]) {
+  for (const invalid of [null, [], { ...body, approved: false }, { ...body, signature: "real full name" }, { ...body, signature: undefined }, { ...body, transcript: "private" }, { ...body, cover: "real policy name" }]) {
     assert.throws(() => sandbox.submit(invalid), { status: 400 });
   }
+});
+
+test("reply extraction fails closed for missing, invented or incompatible statuses", () => {
+  assert.equal(extractReply("Please confirm insurance"), null);
+  assert.equal(extractReply("Status: coverage_granted\nNext action: none\n\nWelcome"), null);
+  assert.equal(extractReply("Status: under_review\nNext action: add_enrolment\n\nSend proof"), null);
 });

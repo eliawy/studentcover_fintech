@@ -45,6 +45,7 @@
     <fieldset id="partner-options"><legend>Choose a route</legend>
       <label class="partner-option"><input type="radio" name="recipient" value="canton" checked><span><strong>SVA Zürich</strong><small>Check whether you can retain existing cover. This is an exemption enquiry, not an insurance offer.</small></span></label>
       <label class="partner-option"><input type="radio" name="recipient" value="insurer"><span><strong>CSS</strong><small>Ask about Swiss basic insurance. No quote or policy yet.</small></span></label>
+      <label class="partner-option"><input type="radio" name="recipient" value="helsana"><span><strong>Helsana</strong><small>Ask a second insurer about basic insurance. No prices or policy are promised.</small></span></label>
     </fieldset>
     <details class="review-details" id="partner-prefilled-fields"><summary>Review or edit prefilled details</summary>
     <label>Existing health cover<select name="cover"><option value="unknown">Not confirmed</option><option value="foreign-statutory">Foreign statutory cover</option><option value="foreign-private">Foreign private cover</option><option value="swiss">Swiss cover</option></select></label>
@@ -60,6 +61,12 @@
     <p class="partner-form-note" id="partner-sign-state" role="status">Preview the request to sign it.</p>
   </form>
 
+  <details class="review-details partner-mailbox" id="partner-mailbox">
+    <summary>Case inbox</summary>
+    <p>Reply address: <code id="partner-mailbox-address"></code></p>
+    <p class="partner-form-note">Local demo address. Sample replies are read as plain text; no external mail or OCR.</p>
+    <p id="partner-mail-empty">No replies yet.</p><div id="partner-mail-list"></div>
+  </details>
   <div id="partner-update" hidden>
     <h4 id="partner-update-title" tabindex="-1">Latest update</h4><p id="partner-status" role="status" aria-live="polite"></p>
     <div class="controls"><button type="button" id="partner-proof" hidden>Add sample enrolment proof</button><button type="button" class="line" id="partner-refresh" hidden>Check status</button></div>
@@ -73,7 +80,7 @@
 </dialog>
 <aside id="partner-notification" class="partner-notification" aria-label="Demo partner notifications" hidden>
   <div class="partner-notification-icon" aria-hidden="true">↗</div>
-  <div><p class="partner-notification-kicker">SIMULATED PARTNER REPLY</p><h2 id="partner-notification-title"></h2><p id="partner-notification-text"></p>
+  <div><p class="partner-notification-kicker">NEW IN YOUR CASE INBOX</p><h2 id="partner-notification-title"></h2><p id="partner-notification-text"></p>
   <button type="button" id="partner-notification-open">Open request</button></div>
   <button type="button" class="line partner-notification-dismiss" id="partner-notification-dismiss" aria-label="Dismiss demo notification">×</button>
 </aside><audio autoplay></audio></body></html>

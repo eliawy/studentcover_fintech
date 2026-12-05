@@ -17,8 +17,9 @@ window.StudentCoverPartner = (() => {
   function pdfLink() {
     key ||= crypto.randomUUID();
     if (pdfUrl) URL.revokeObjectURL(pdfUrl);
-    const request = packets.packet(readFields(), key, scope === "nicolas", signed);
+    const request = packets.packet(readFields(), key, scope === "nicolas", signed, receipt?.mailbox);
     pdfUrl = URL.createObjectURL(new Blob([packets.pdf(request)], { type: "application/pdf" }));
+    find("partner-mailbox-address").textContent = request.mailbox;
     find("partner-pdf-download").href = pdfUrl;
     find("partner-pdf-download").download = signed ? "studentcover-request-signed.pdf" : "studentcover-request-draft.pdf";
     return request;
@@ -128,6 +129,22 @@ window.StudentCoverPartner = (() => {
     closeNotification();
     (receipt?.requestedEvidence === "demo-enrolment" && !proof.hidden && !proof.disabled ? proof : find("partner-update-title")).focus();
   };
+  function renderInbox(next) {
+    const list = find("partner-mail-list");
+    list.replaceChildren();
+    find("partner-mailbox-address").textContent = next?.mailbox || "";
+    const messages = next?.mail || [];
+    find("partner-mail-empty").hidden = messages.length > 0;
+    for (const { subject, from, to, raw, extracted } of [...messages].reverse()) {
+      const card = document.createElement("details"), title = document.createElement("summary");
+      const metadata = document.createElement("small"), interpretation = document.createElement("p"), body = document.createElement("pre");
+      title.textContent = subject;
+      metadata.textContent = "From: " + from + " · To: " + to;
+      interpretation.textContent = "Extracted status: " + (names[extracted?.status] || "Needs manual review");
+      body.textContent = raw;
+      card.append(title, metadata, interpretation, body); list.append(card);
+    }
+  }
   function setReceipt(next) {
     if (next.mode !== "sandbox" || !names[next.status]) throw new Error("Unexpected partner response.");
     receipt = next; id = next.id;
@@ -135,8 +152,9 @@ window.StudentCoverPartner = (() => {
     try { sessionStorage.setItem(storageKey(), id); } catch {}
     for (const k of fieldNames) if (next.submittedFields?.[k]) form.elements[k].value = next.submittedFields[k];
     signed = true;
-    find("partner-sign-state").textContent = "Signed request sent to the demo inbox.";
+    find("partner-sign-state").textContent = "Your signed request is on file.";
     if (!pdfUrl) pdfLink();
+    renderInbox(next);
     updateStatus(names[next.status] + " · " + institutions[next.recipient].name + " · Reference " + id.slice(0, 8).toUpperCase() + ". " + next.reply, next.status);
     timeline.replaceChildren();
     for (const event of next.events || []) {
@@ -172,11 +190,11 @@ window.StudentCoverPartner = (() => {
     } finally { if (token === epoch) { pending = false; lock(); } }
   }
   function eraseReceipt() {
-    closeNotification(); clearTimeout(timer); id = ""; key = ""; receipt = null; submitted = false; resetSignature();
+    closeNotification(); renderInbox(null); clearTimeout(timer); id = ""; key = ""; receipt = null; submitted = false; resetSignature();
     try { sessionStorage.removeItem(storageKey()); } catch {}
   }
   function clearView() {
-    closeNotification(); epoch++; pending = false; prefilled = false; clearTimeout(timer);
+    closeNotification(); renderInbox(null); epoch++; pending = false; prefilled = false; clearTimeout(timer);
     receipt = null; id = ""; key = ""; submitted = false;
     resetSignature(); form.reset(); timeline.replaceChildren(); timeline.hidden = true; updateStatus("");
     panel.hidden = true; find("partner-prefill-note").hidden = true; previewForm(false); lock();
@@ -201,7 +219,7 @@ window.StudentCoverPartner = (() => {
     pending = true; submitted = true; lock();
     updateStatus("Sending your request…");
     try {
-      const next = await call("/api/partner-sandbox", post({ ...body, key, approved: true }));
+      const next = await call("/api/partner-sandbox", post({ ...body, key, approved: true, signature: "sample", profile: scope === "nicolas" ? "nicolas" : "student" }));
       if (token === epoch) { previewForm(false); setReceipt(next); }
     } catch (error) {
       if (token === epoch) status.textContent = error.status === 404 ? "The local server is running an older version. Restart npm start, then retry." : error.status ? error.message : "Could not reach the local demo partner. Retry without creating a duplicate request.";
@@ -222,7 +240,7 @@ window.StudentCoverPartner = (() => {
     if (pending) return;
     epoch++; eraseReceipt(); timeline.replaceChildren(); timeline.hidden = true;
     updateStatus("");
-    renderDocuments(); previewForm(true); lock();
+    renderDocuments(); pdfLink(); previewForm(true); lock();
   };
   lock();
   return {
