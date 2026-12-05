@@ -272,3 +272,5 @@ body.sc-reviewer .reviewer-main{display:block;max-width:760px}
 .adviser-demo-shortcut button+button{margin-inline-start:.35rem}
 @keyframes case-answer-update{from{background:#dce9ff}to{}}
 @media(prefers-reduced-motion:reduce){.case-plan-row[data-updated=true]{animation:none;outline:1px solid #c4d9fa;outline-offset:-1px}}
+
+[data-state=practice] .voice-status{color:#385384;background:#edf3ff;border-color:#c4d5fa}

@@ -53,7 +53,7 @@ function readRehearsalReply(message) {
   if (!window.speechSynthesis) return;
   const utterance = new SpeechSynthesisUtterance(message);
   utterance.onstart = () => { if (guided && speaking && !peer) window.studentCoverOrb?.rehearsal(true); };
-  utterance.onend = utterance.onerror = () => { if (!peer) window.studentCoverOrb?.rehearsal(false); };
+  utterance.onend = utterance.onerror = () => { if (!peer) { window.studentCoverOrb?.rehearsal(false); if(state.rehearsal) window.studentCoverOrb?.fallback("practice"); } };
   speechSynthesis.speak(utterance);
 }
 function rehearsal(input) {
@@ -252,7 +252,7 @@ function switchToNicolas(rehearse) {
   guided=true; el("sound").hidden=!rehearse;
   if (rehearse) el("sound").textContent="Read replies aloud";
   window.StudentCoverPartner?.selectCase(rehearse ? "nicolas.rehearsal" : true);
-  if (rehearse) { el("status").textContent = "Scripted Nicolas rehearsal · microphone off"; window.studentCoverOrb?.fallback("text"); render(); }
+  if (rehearse) { el("status").textContent = "Scripted Nicolas rehearsal · microphone off"; window.studentCoverOrb?.fallback("practice"); render(); }
   else finishReview();
 }
 el("load-nicolas-demo").onclick=()=>switchToNicolas(false);
@@ -316,7 +316,8 @@ function render() {
   el("rehearse-nicolas").hidden = sample;
   el("leave-nicolas-demo").hidden = !sample;
   el("call").hidden = sample;
-  el("demo").hidden = sample;
+  el("demo").hidden = sample || callWasConnected;
+  el("practice-help").hidden = sample || el("call").disabled;
   el("voice-stage").hidden = sample && !state.rehearsal;
   el("use-text").hidden = Boolean(state.rehearsal) || !(callWasConnected || el("voice-stage").dataset.state === "error");
   el("planner-handoff").hidden = sample || window.parent === window;
@@ -328,7 +329,6 @@ function render() {
   }
   log.scrollTop=log.scrollHeight;
   renderCasePlan();
-  el("case-plan-foot").hidden = !el("coverage-review").hidden;
   const choices=el("choices"); choices.replaceChildren();
   el("paper").hidden = !state.draft;
   if (document.activeElement !== el("letter")) el("letter").value = state.draft || "";
@@ -492,4 +492,5 @@ async function showAvailability() {
   if (state.nicolasDemo) el("status").textContent = state.rehearsal ? "Scripted Nicolas rehearsal · microphone off" : "Nicolas’s demo · completed consultation";
   if(version===attempt && !guided && !pending)el("status").textContent=enabled?"AI voice and follow-up chat ready":"Live voice isn’t configured. You can still try a scripted rehearsal.";
 }
+if(state.rehearsal) window.studentCoverOrb?.fallback("practice");
 showAvailability();

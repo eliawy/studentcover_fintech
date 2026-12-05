@@ -15,6 +15,7 @@
     muted:["Microphone muted","The adviser can’t hear you."],
     rehearsal:["Rehearsal playback","Your browser is reading a scripted reply. Your mic is off."],
     text:["Text mode","Type below. Your microphone is off."],
+    practice:["Scripted rehearsal","Choose a sample answer below. Your microphone is off."],
     error:["Voice unavailable","Use chat or try the scripted rehearsal. Your microphone is off."]
   };
   let mode = "ready", live = false, muted = false, thinking = false, hearing = false, audio, frame = 0, local, remote, lastSpeech = -Infinity, intensity = 0;
@@ -131,7 +132,7 @@
       if (!live && mode !== "connecting" && mode !== "rehearsal") paint(thinking ? "thinking" : "ready");
     },
     rehearsal(active) { if (!live && mode !== "connecting") paint(active ? "rehearsal" : "ready"); },
-    fallback(state = "error") { if (!live) paint(state === "text" ? "text" : "error"); },
+    fallback(state = "error") { if (!live) paint(["text","practice"].includes(state) ? state : "error"); },
     end
   };
 })();
