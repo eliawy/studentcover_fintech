@@ -35,23 +35,40 @@
   function mailbox(key, nicolas = false) {
     return (nicolas ? "nicolas" : "student") + ".case-" + (/^[0-9a-f-]{36}$/i.test(key || "") ? key.split("-")[0] : "draft") + "@studentcover.invalid";
   }
-  function packet(fields, key, nicolas, signed, caseMailbox) {
+  function packet(fields, key, nicolas, signed, caseMailbox, date = new Date()) {
     const institution = institutions[fields.recipient] || institutions.canton;
     const canton = fields.recipient === "canton";
+    const replyAddress = caseMailbox || mailbox(key, nicolas);
+    const dateLabel = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "Europe/Zurich" }).format(date);
+    const evidence = canton ? [
+      ["Enrolment certificate", fields.enrolment === "available" ? "Available, not attached" : "Missing, not attached"],
+      ...(fields.cover === "foreign-statutory"
+        ? [["EHIC front and back", "Not attached; dates unverified"]]
+        : fields.cover === "foreign-private"
+          ? [["Policy and equivalence evidence", "Not attached; equivalence unverified"]]
+          : [["Existing insurance evidence", "Not confirmed, not attached"]]),
+      ["Other documents", "Confirm with the canton before filing"]
+    ] : [
+      ["Requested start date", "To confirm before an application"],
+      ["Insurance model and deductible", "Not chosen; request available options"],
+      ["Existing policy documents", "Not shared for an initial enquiry"]
+    ];
     return {
-      institution,
-      mailbox: caseMailbox || mailbox(key, nicolas),
-      subject: institution.subject,
+      institution, mailbox: replyAddress, subject: institution.subject, canton, date: dateLabel,
+      caseReference: /^([a-z]+)\.case-([a-f0-9]{8})@studentcover\.invalid$/.exec(replyAddress)?.[2]?.toUpperCase() || "DRAFT",
       person: nicolas ? "Nicolas (fictional demo profile)" : "Student (fictional demo profile)",
       signature: signed ? nicolas ? "Nicolas (demo signature)" : "Student (demo signature)" : "Signature pending",
-      rows: [
-        ["Existing cover", labels.cover[fields.cover] || labels.cover.unknown],
-        ["Reported work", labels.work[fields.work] || labels.work.unknown],
-        ["Proof of enrolment", labels.enrolment[fields.enrolment] || labels.enrolment["not-ready"]]
+      signatureDate: signed ? dateLabel : "Not signed",
+      facts: [
+        ["Semester", nicolas ? "Sep 2028 - Feb 2029 (sample)" : "Not shared in this demo"],
+        ["Place of residence", nicolas ? "Zurich (sample)" : "Not shared in this demo"],
+        ["Existing cover", (labels.cover[fields.cover] || labels.cover.unknown) + (fields.cover && fields.cover !== "unknown" ? " (declared)" : "")],
+        ["Paid work", (labels.work[fields.work] || labels.work.unknown) + (fields.work && fields.work !== "unknown" ? " (declared)" : "")]
       ],
+      evidence,
       request: canton
-        ? ["Please advise which documents are needed to assess whether", "the student may keep their existing health cover."]
-        : ["Please confirm what details are needed to request a quote", "for Swiss basic health insurance."],
+        ? ["Please confirm what proof you need to assess an exemption for this stay.", "Existing cover and any applicable dates still require verification."]
+        : ["Please tell the student how to apply for Swiss basic health insurance.", "Provide the next steps and available options. This is an initial enquiry."],
       distinction: canton ? "This enquiry does not grant an exemption." : "This enquiry does not request or activate a policy."
     };
   }
@@ -63,25 +80,41 @@
       content += `BT /${font} ${size} Tf ${color} rg ${x} ${y} Td (${esc(str)}) Tj ET\n`;
     }
     function rule(y) { content += `0.82 0.87 0.94 RG 50 ${y} m 545 ${y} l S\n`; }
-    line("STUDENTCOVER", 50, 786, 12, "F2", blue);
-    line("FICTIONAL DEMO REQUEST", 50, 755, 9, "F2", blue);
-    line(data.subject, 50, 719, 23, "F2");
-    line("To: " + data.institution.name + " | " + data.institution.role, 50, 686, 11);
-    line("From: " + data.person, 50, 667);
-    line("Reply mailbox: " + data.mailbox, 50, 648);
-    rule(628);
-    data.request.forEach((p, i) => line(p, 50, 603 - 18 * i));
-    data.rows.forEach(([label,value],i) => {
-      const y = 533 - 38 * i;
-      line(label, 50, y, 11, "F2");
-      line(value, 201, y);
-      rule(y - 10);
-    });
-    line("Signature", 50, 365, 10, "F2", blue);
-    line(data.signature, 50, 341, 17, "F3");
-    rule(328);
-    line(data.distinction, 50, 285, 11, "F2");
-    line("Demonstration only. No external email or application is sent.", 50, 267);
+    function box(x,y,w,h,fill) { content += `${fill} rg ${x} ${y} ${w} ${h} re f\n`; }
+    function section(str,y) { line(str, 50, y, 9, "F2", blue); }
+    function rows(items,y) {
+      items.forEach(([label,value],i) => {
+        const row = y - 20 * i;
+        line(label, 51, row, 10, "F2");
+        line(value, 228, row, 10);
+        rule(row - 6);
+      });
+    }
+    box(0,826,595,16, blue);
+    line("STUDENTCOVER", 50, 792, 12, "F2", blue);
+    line("DEMO REQUEST PACK", 395, 792, 10, "F2", blue);
+    line(data.subject, 50, 752, 22, "F2");
+    line("Case " + data.caseReference + "   |   " + data.date, 50, 728, 10);
+    rule(709);
+    section("PREPARED FOR", 688);
+    line(data.institution.name + " | " + data.institution.role, 50, 670, 10);
+    line("Prepared by: " + data.person, 50, 653, 10);
+    line("Reply to: " + data.mailbox, 50, 636, 10);
+    box(43,566,509,52,"0.94 0.96 1");
+    data.request.forEach((p, i) => line(p, 51, 598 - 17 * i, 11));
+    section("REPORTED CASE INFORMATION", 543);
+    rows(data.facts,522);
+    section(data.canton ? "EVIDENCE CHECKLIST" : "DETAILS TO REVIEW BEFORE APPLYING", 431);
+    rows(data.evidence,410);
+    line(data.distinction, 50, 339, 10, "F2");
+    line("Reply with any missing information and the case reference above.", 50, 322, 10);
+    box(43,206,509,85, "0.94 0.96 1");
+    section("STUDENT SIGNATURE", 272);
+    line(data.signature, 50, 246, 18, "F3");
+    line(data.signatureDate, 50, 225, 10);
+    rule(177);
+    line("Classroom demonstration only. No message leaves StudentCover.", 50, 157, 9, "F2", blue);
+    line("Not an official form or a legally binding signature, policy or authority decision.", 50, 140, 9);
     const objects = [
       "<< /Type /Catalog /Pages 2 0 R >>",
       "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",

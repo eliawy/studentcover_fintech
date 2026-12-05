@@ -63,9 +63,7 @@
       <div><strong>Your request PDF</strong><small>Review the exact request before signing it.</small></div>
       <div class="controls"><button type="button" id="partner-pdf-preview">Preview PDF</button><a id="partner-pdf-download" download="studentcover-request.pdf">Download PDF</a></div>
     </div>
-    <p class="partner-form-note">Demo only. Your signature and send action stay within StudentCover. Nothing goes to a real organisation.</p>
-    <div class="controls"><button type="button" class="line" id="partner-sign" disabled>Apply sample signature</button><button type="submit" id="partner-submit" disabled>Send request</button></div>
-    <p class="partner-form-note" id="partner-sign-state" role="status">Preview the request to sign it.</p>
+    <p class="partner-form-note">Review and sign inside the preview. Demo only: nothing goes to a real organisation.</p>
     </div>
   </form>
   <button type="button" class="line" id="partner-preview" aria-expanded="false" aria-controls="partner-form">View your reviewed request</button>
@@ -86,6 +84,16 @@
 <dialog id="partner-pdf-dialog" aria-labelledby="partner-pdf-title">
   <div class="partner-pdf-head"><div><h2 id="partner-pdf-title">Review request PDF</h2><p id="partner-pdf-summary"></p></div><button type="button" class="line" id="partner-pdf-close">Done</button></div>
   <iframe id="partner-pdf-frame" title="StudentCover request PDF"></iframe>
+  <div class="partner-pdf-action">
+    <p class="partner-form-note" id="partner-sign-state" role="status">Apply the fictional signature, then review the signed PDF.</p>
+    <div id="partner-pdf-buttons" class="controls"><button type="button" class="line" id="partner-sign" disabled>Apply signature</button><button type="button" id="partner-submit" disabled>Send request</button></div>
+    <div id="partner-send-confirm" role="group" aria-labelledby="partner-send-heading" hidden>
+      <h3 id="partner-send-heading" tabindex="-1">Please check your request once again</h3>
+      <p id="partner-send-disclosure">Confirm only after you’ve checked the signed PDF. This sends a demo request to the local case inbox, not to a real recipient.</p>
+      <p id="partner-send-error" role="alert" hidden></p>
+      <div class="controls"><button type="button" class="line" id="partner-back-to-pdf">Back to PDF</button><button type="button" id="partner-confirm-send" aria-describedby="partner-send-disclosure">Confirm send</button></div>
+    </div>
+  </div>
 </dialog>
 <aside id="partner-notification" class="partner-notification" aria-label="Demo partner notifications" hidden>
   <div class="partner-notification-icon" aria-hidden="true">↗</div>

@@ -215,3 +215,11 @@ body.sc-adviser main.next-stage{display:block;min-width:0}
 #next-step-stage .partner-simulation-note{margin-top:.25rem}
 #next-step-stage #partner-update,#next-step-stage .partner-mailbox{margin-top:.9rem}
 @media(max-width:720px){#next-step-stage #partner-form{grid-template-columns:1fr}.next-step-header{flex-direction:column;gap:.6rem}.next-step-header button{order:-1}}
+#partner-pdf-dialog[open]{grid-template-rows:auto minmax(0,1fr) auto}
+.partner-pdf-action{padding:.8rem 1.15rem;border-top:1px solid #d7e2f4;background:#f5f8ff}
+.partner-pdf-action p{margin:0 0 .5rem;font-size:.82rem}
+.partner-pdf-action .controls{justify-content:flex-end}
+#partner-submit,#partner-confirm-send{background:#2448ad;border-color:#2448ad;color:#fff}
+#partner-send-confirm{padding:.6rem .8rem;border:1px solid #cddcf2;border-radius:11px;background:#fff}
+#partner-send-confirm h3{margin:0 0 .25rem}
+#partner-send-error{color:#96291e}

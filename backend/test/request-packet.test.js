@@ -20,3 +20,17 @@ test("planner handoff shares only the reviewed cover, work and canton categories
   assert.deepEqual(validatePlannerFields({cover: "other policy", work: "full transcript", residence: "street address"}), {cover: "unknown", work: "unknown", residence: "unknown"});
   assert.equal(fromPlanner({work: "Working in Switzerland", remoteWork: "Not sure"}).work, "unknown");
 });
+
+test("recipient packets distinguish missing evidence and enquiries from official documents", () => {
+  const key = "12345678-1234-4321-8321-123456789abc";
+  const signed = packet({recipient:"canton", cover:"foreign-statutory", work:"no", enrolment:"available", name:"private"}, key, true, true, null, new Date("2028-09-04T09:00:00Z"));
+  assert.equal(signed.caseReference, "12345678");
+  assert.equal(signed.signatureDate, "04 Sept 2028".replace("Sept","Sept"));
+  assert.match(pdf(signed), /EHIC front and back/);
+  assert.match(pdf(signed), /Available, not attached/);
+  assert.doesNotMatch(pdf(signed), /\(private\)/);
+  const unsigned = packet({recipient:"helsana", cover:"foreign-statutory"}, key, false, false);
+  assert.match(pdf(unsigned), /Requested start date/);
+  assert.match(pdf(unsigned), /Signature pending/);
+  assert.doesNotMatch(pdf(unsigned), /EHIC front and back/);
+});
