@@ -274,3 +274,5 @@ body.sc-reviewer .reviewer-main{display:block;max-width:760px}
 @media(prefers-reduced-motion:reduce){.case-plan-row[data-updated=true]{animation:none;outline:1px solid #c4d9fa;outline-offset:-1px}}
 
 [data-state=practice] .voice-status{color:#385384;background:#edf3ff;border-color:#c4d5fa}
+
+#finish-review:not([hidden]){background:var(--blue);border-color:transparent;color:#fff}#finish-review:hover{background:#173ea9}

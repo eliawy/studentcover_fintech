@@ -315,12 +315,13 @@ function render() {
   el("load-nicolas-demo").hidden = sample;
   el("rehearse-nicolas").hidden = sample;
   el("leave-nicolas-demo").hidden = !sample;
-  el("call").hidden = sample;
+  el("call").hidden = sample || el("call").disabled;
+  document.querySelector(".adviser-demo-shortcut").hidden = el("call").disabled;
   el("demo").hidden = sample || callWasConnected;
   el("practice-help").hidden = sample || el("call").disabled;
   el("voice-stage").hidden = sample && !state.rehearsal;
   el("use-text").hidden = Boolean(state.rehearsal) || !(callWasConnected || el("voice-stage").dataset.state === "error");
-  el("planner-handoff").hidden = sample || window.parent === window;
+  el("planner-handoff").hidden = sample || el("call").disabled || window.parent === window;
   el("nicolas-demo-note").textContent = sample ? "Fictional case. No live AI, insurer or authority is contacted." : "Rehearse a scripted call, or go straight to sample answers. Your conversation stays separate.";
   const log = el("log"); log.replaceChildren();
   for (const [role,line] of state.history) {
