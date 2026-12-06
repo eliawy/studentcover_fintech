@@ -19,7 +19,7 @@ async function readJson(req) {
   catch (err) { throw Object.assign(new Error("invalid JSON"), { status: 400 }); }
 }
 
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".pdf": "application/pdf", ".svg": "image/svg+xml" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".png": "image/png", ".pdf": "application/pdf", ".svg": "image/svg+xml", ".mp3": "audio/mpeg" };
 function serveStatic(req, res) {
   const root = path.resolve(config.staticDir);
   let rel = decodeURIComponent(new URL(req.url, "http://x").pathname);
@@ -28,8 +28,8 @@ function serveStatic(req, res) {
   if (file !== root && !file.startsWith(root + path.sep)) return json(res, 403, { error: "forbidden" });
   fs.readFile(file, (err, data) => {
     if (err) return json(res, 404, { error: "not found" });
-    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
-    res.end(data);
+    res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Content-Length": data.length });
+    res.end(req.method === "HEAD" ? undefined : data);
   });
 }
 
@@ -40,7 +40,7 @@ async function createServer() {
     const url = new URL(req.url, "http://x");
     const handle = async () => {
       if (!url.pathname.startsWith("/api/")) {
-        if (config.staticDir && req.method === "GET") return serveStatic(req, res);
+        if (config.staticDir && (req.method === "GET" || req.method === "HEAD")) return serveStatic(req, res);
         return json(res, 404, { error: "not found" });
       }
       if (url.pathname === "/api/partner-sandbox" || url.pathname.startsWith("/api/partner-sandbox/")) {

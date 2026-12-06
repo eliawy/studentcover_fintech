@@ -19,7 +19,7 @@ studentcover_fintech/
 │   └── public/
 │       ├── index.html        redirects to portal/
 │       ├── portal/           the fictional university portal (issues the certificate)
-│       ├── app/              the StudentCover app (wallet, sharing, application pack, health-insurance guidance)
+│       ├── app/              the StudentCover app (case.html: presentation flow) (wallet, sharing, application pack, health-insurance guidance)
 │       └── shared/
 │           ├── api.js        uses the backend if it is running, otherwise the in-browser demo
 │           └── credential.js in-browser demo issuer/verifier (fallback only, published demo keys)
@@ -70,6 +70,18 @@ Open **http://localhost:8000**. (Opening `frontend/public/index.html` directly f
 The app detects that there is no server and falls back to the in-browser demo, so the whole flow still works.
 The wallet card shows the issuer name, which tells you which mode you are in:
 *"Fictional demo university"* = the backend signed it, *"Fictional demo issuer"* = the in-browser fallback.
+
+## Presentation flow: Nicolas’s case (about 4 minutes)
+
+Start the server (`npm start`) and open **http://127.0.0.1:8088/app/case.html** in Chrome. Allow the microphone once.
+
+1. **Adviser:** click *Start consultation*. Nicolas answers the first questions out loud; Chrome transcribes them. Press <kbd>Space</kbd> to insert his prepared answer if speech recognition misses it. Click *Complete with my profile answers* (or press <kbd>S</kbd>) to finish the rest.
+2. **My plan:** five prepared items from one conversation (SVA application, liability and household, ski weekend, deadline with calendar file, student-job reminder).
+3. **Requests:** check the prefilled application, upload the missing enrolment confirmation, sign with the mouse, preview the PDF and send.
+4. **Inbox:** SVA confirms receipt after a few seconds. Press <kbd>T</kbd> to jump three weeks ahead: the decision letter arrives in German with a plain-English explanation.
+5. **Ask about your case:** “Until when is my exemption valid?”, then “I’m starting a student job”. The adviser asks two questions and prepares an update for SVA with only the changed fields and the employment contract.
+
+Other shortcuts: <kbd>1</kbd>–<kbd>5</kbd> switch views, <kbd>?</kbd> shows the shortcuts, <kbd>Shift</kbd>+<kbd>R</kbd> resets the case. Everything runs in the browser; sending, replies and decisions are scripted for the presentation and reach no real authority or insurer.
 
 ## Demo walkthrough (about 2 minutes)
 

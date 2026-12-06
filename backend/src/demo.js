@@ -9,7 +9,9 @@ createServer().then(server => {
     process.exitCode = 1;
   });
   server.listen(config.port, "127.0.0.1", () => {
-    console.log("Open the AI adviser at http://127.0.0.1:" + config.port + "/app/adviser.html");
-    if (!process.env.OPENAI_API_KEY) console.log("Set OPENAI_API_KEY in .env and restart to enable live voice and AI chat.");
+    console.log("StudentCover is running.");
+    console.log("  Presentation flow (no API key needed): http://127.0.0.1:" + config.port + "/app/case.html");
+    console.log("  Planner and AI adviser:                http://127.0.0.1:" + config.port + "/app/adviser.html");
+    if (!process.env.OPENAI_API_KEY) console.log("  Optional: set OPENAI_API_KEY in .env for live OpenAI voice in the adviser room. case.html does not use it.");
   });
 }).catch(error => { console.error(error.message); process.exitCode = 1; });
