@@ -8,10 +8,12 @@
  "cover": "How are you health-insured at home right now? It usually says on your insurance card.",
  "work": "Will you do any paid work in Switzerland, even a small student job or an internship?",
  "hours": "How many hours a week, and for which employer?",
+ "workwhere": "Do you work only in Switzerland, for one employer?",
  "housing": "Where will you live?",
  "place": "In the city of Zurich, elsewhere in the canton, or in another canton?",
  "permit": "Do you have your Swiss residence permit yet?",
  "travel": "Any trips planned during the semester, for example skiing or travel abroad?",
  "liability": "Last one: do you have personal liability insurance, for example if you damage something in your flat?",
- "done": "Thank you, that is everything I need. Your plan is ready: your health insurance route, your deadline, and everything else that matters for your semester."
+ "done": "Thank you, that is everything I need. Your plan is ready: your health insurance route, your deadline, and everything else that matters for your semester.",
+ "retryname": "Sorry, that doesn't look like a name. What's your first and last name? A made-up name is fine."
 }

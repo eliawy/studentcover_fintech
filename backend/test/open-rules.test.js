@@ -118,3 +118,21 @@ test("the AI prompt states the full student-route rules", () => {
   const t = R.instructions({}, "2026-12-08");
   for (const w of ["doctorate", "3 + 3", "30 November", "option right", "co-insured", "purpose=other"]) assert.ok(t.includes(w), w);
 });
+
+test("routes the report names: GHIC, Swiss student package, referred work, flatmate policy", () => {
+  assert.strictEqual(R.route(with_({ country: "uk", cover: "statutory" })).id, "ehic");
+  const pkg = with_({ country: "united states", cover: "package" });
+  assert.strictEqual(R.route(pkg).id, "package");
+  assert.ok(R.docsNeeded(pkg).some(d => d.id === "pkgpolicy"));
+  assert.strictEqual(R.route(with_({ country: "germany", cover: "statutory", work: "yes", workWhere: "complex" })).kind, "check");
+  const de = R.plan(with_({ country: "germany", cover: "statutory", work: "yes", workWhere: "ch", hours: 8 }), "2026-12-08").items;
+  assert.match(de.find(i => i.id === "homeins").body, /EUR 565/);
+  assert.match(R.plan(with_({ country: "italy", cover: "statutory", liability: "flatmate" }), "2026-12-08").items.find(i => i.id === "liability").title, /named/);
+});
+
+test("the guided name question rejects greetings and keeps real names", () => {
+  const q = R.questions.find(x => x.id === "name");
+  assert.ok(q.validate("hello")); assert.ok(q.validate("test"));
+  assert.strictEqual(q.validate("Hi, I'm Lena Vogt"), "");
+  const f = {}; q.apply(f, "Hi, I'm Lena Vogt"); assert.strictEqual(f.name, "Lena Vogt");
+});
