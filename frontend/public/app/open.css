@@ -108,3 +108,38 @@ body.gated{overflow:hidden}
 .gate-actions{display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
 .gate-actions .primary{min-width:260px;justify-content:center}
 @media (max-width:640px){.gate-compare{grid-template-columns:1fr}.gate-card{padding:24px 18px}}
+
+/* ---------- Phone: native app layout (hosted app only; the desktop demo is untouched) ---------- */
+@media (max-width:760px){
+  html{-webkit-text-size-adjust:100%}
+  body{-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}
+  /* compact top bar */
+  /* no backdrop-filter here: it would trap the fixed tab bar inside the top bar */
+  .side{padding:calc(8px + env(safe-area-inset-top)) 16px 8px;background:#f5f6fa;backdrop-filter:none;-webkit-backdrop-filter:none}
+  /* bottom tab bar */
+  .side nav{position:fixed;left:0;right:0;bottom:0;z-index:60;display:grid;grid-template-columns:repeat(5,1fr);gap:0;overflow:visible;
+    padding:6px 4px calc(6px + env(safe-area-inset-bottom));background:#ffffffeb;backdrop-filter:saturate(1.8) blur(20px);-webkit-backdrop-filter:saturate(1.8) blur(20px);border-top:1px solid var(--line)}
+  .side .nav{position:relative;flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;min-height:50px;font-size:10.5px;font-weight:700;letter-spacing:.01em;border-radius:12px;background:none!important;color:#8a93a6}
+  .side .nav svg{width:24px;height:24px}
+  .side .nav[aria-current=page]{color:var(--blue)}
+  .side .nav[aria-current=page] svg{stroke-width:2.4}
+  .side .nav .nav-dot{position:absolute;top:6px;left:calc(50% + 9px);margin:0}
+  .side .nav .nav-badge{position:absolute;top:2px;left:calc(50% + 6px);margin:0;min-width:18px;height:18px;font-size:10.5px}
+  main{padding:14px 16px calc(92px + env(safe-area-inset-bottom))}
+  .top{margin-bottom:12px}.top h1{font-size:24px;letter-spacing:-.03em}
+  .top-actions .ghost.sm{min-height:40px}
+  /* bigger tap targets, no iOS zoom on focus */
+  input,select,textarea{font-size:16px!important}
+  .chip{min-height:42px;padding:9px 14px}
+  button.primary,button.secondary,.call-foot button{min-height:46px}
+  .type-form input{min-height:46px}
+  /* dialogs become full-screen sheets */
+  .dlg,.dlg.wide{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);animation:sheet-up .32s cubic-bezier(.2,.8,.2,1)}
+  .dlg>header{position:sticky;top:0;z-index:2;background:#fff}
+  .dlg[open]{display:flex;flex-direction:column}
+  .dlg>:not(header){overflow:auto}
+  .nokey-gate{padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))!important}
+}
+@keyframes sheet-up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@media (max-width:760px) and (prefers-reduced-motion:reduce){.dlg{animation:none}}

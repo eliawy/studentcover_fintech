@@ -1,0 +1,15 @@
+{
+  "name": "StudentCover",
+  "short_name": "StudentCover",
+  "description": "Insurance for your semester in Switzerland, sorted in one conversation. Classroom prototype.",
+  "start_url": "../app/open.html",
+  "scope": "../",
+  "display": "standalone",
+  "background_color": "#f5f6fa",
+  "theme_color": "#f5f6fa",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
