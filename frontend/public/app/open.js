@@ -79,6 +79,7 @@
     const on = SCKey.has();
     $("ai-status").dataset.on = on ? "1" : "";
     $("ai-status-text").textContent = on ? "AI on · your key" : "No AI key · guided mode";
+    $("nokey-banner").hidden = on;
     document.querySelectorAll("[data-needs-key]").forEach(b => b.dataset.locked = on ? "" : "1");
     $("mode-note").hidden = on && st.consultDone;
     $("howto").hidden = st.consultDone;
@@ -101,18 +102,19 @@
   // Edit a fact directly: the plan and forms follow.
   const OPTS = {
     purpose: [["exchange", "Exchange semester"], ["degree", "Full degree"], ["phd", "Doctorate (PhD)"], ["other", "Not here to study"]],
-    cover: [["statutory", "Statutory (public) with EHIC"], ["family", "Co-insured through parents' public insurance"], ["private", "Private, student or travel insurance"], ["none", "No insurance"], ["unsure", "Not sure"]],
+    cover: [["statutory", "Statutory (public) with EHIC"], ["family", "Co-insured through parents' public insurance"], ["package", "Swiss student package"], ["private", "Private, student or travel insurance"], ["none", "No insurance"], ["unsure", "Not sure"]],
     work: [["none", "No paid work"], ["planned", "Possibly later"], ["yes", "Yes, paid work in Switzerland"]],
     housing: [["shared", "Shared flat"], ["alone", "Own flat"], ["residence", "Student residence"], ["family", "With family or friends"]],
     place: [["city", "City of Zurich"], ["canton", "Elsewhere in the canton of Zurich"], ["other", "Another canton"]],
     permit: [["have", "Issued"], ["applied", "Applied, not issued yet"], ["none", "Not applied yet"]],
-    liability: [["own", "Own Swiss policy"], ["parents", "Through parents abroad"], ["none", "None"], ["unsure", "Not sure"]]
+    workWhere: [["ch", "Only in Switzerland, one employer"], ["complex", "Partly abroad, remote or several employers"]],
+    liability: [["own", "Own Swiss policy"], ["flatmate", "Named in a flatmate's household policy"], ["parents", "Through parents abroad"], ["none", "None"], ["unsure", "Not sure"]]
   };
   const FACT_FIELDS = {
     you: [["name", "Name"], ["country", "Main home country"]],
     stay: [["purpose", "Why you are here", "select"], ["uni", "University"], ["arrival", "Arrival", "date"], ["end", "End of stay", "date"]],
     cover: [["cover", "Type", "select"], ["insurer", "Insurer"]],
-    work: [["work", "Paid work in Switzerland", "select"], ["hours", "Hours per week", "number"], ["employer", "Employer"]],
+    work: [["work", "Paid work in Switzerland", "select"], ["hours", "Hours per week", "number"], ["employer", "Employer"], ["workWhere", "Where you work", "select"]],
     housing: [["housing", "Housing", "select"], ["flatmates", "Flatmates", "number"], ["place", "Where", "select"], ["town", "Town or district"]],
     permit: [["permit", "Residence permit", "select"]],
     travel: [["travel", "Trips planned"]],
@@ -192,11 +194,31 @@
   // never with the browser's robotic speech. Lines without a clip are shown, not spoken.
   let clip = null;
   function stopVoice() { if (clip) { clip.pause(); clip = null; } }
+  // The orb follows the adviser's voice: a level meter on the recorded clip or the AI's audio, else a gentle pulse.
+  let actx = null, meter = null, meterBuf = null, pulse = 0;
+  function meterOn(connect) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const an = actx.createAnalyser(); an.fftSize = 512; connect(an);
+      meter = an; meterBuf = new Uint8Array(an.fftSize);
+    } catch { meter = null; }
+  }
+  (function orbLoop() {
+    let lvl = 0;
+    if (stage.dataset.mode === "speaking") {
+      if (meter) { meter.getByteTimeDomainData(meterBuf); let sum = 0; for (const v of meterBuf) sum += ((v - 128) / 128) ** 2; lvl = Math.min(1, Math.sqrt(sum / meterBuf.length) * 7); }
+      if (!meter || (!clip && !call)) { pulse += .16; lvl = Math.max(lvl, .3 + .3 * Math.abs(Math.sin(pulse)) * Math.abs(Math.sin(pulse * .37))); }
+    }
+    stage.style.setProperty("--lvl", lvl.toFixed(3));
+    requestAnimationFrame(orbLoop);
+  })();
   function speak(text, id) {
     return new Promise(resolve => {
       stopVoice();
       if (!voiceOn || !id) return setTimeout(resolve, 300);
       const a = new Audio("voice/open/" + id + ".mp3"); clip = a;
+      meterOn(an => { const src = actx.createMediaElementSource(a); src.connect(an); an.connect(actx.destination); });
       const done = () => { clearTimeout(guard); if (clip === a) clip = null; resolve(); };
       const guard = setTimeout(done, 15000);
       a.onended = a.onerror = done;
@@ -248,6 +270,8 @@
     if (!waiting) return;
     waiting = false; stopVoice();
     const q = R.questions[qi]; say("me", text);
+    const problem = q.validate && q.validate(raw || text);
+    if (problem) { setMode("thinking", "Adviser is thinking…"); setTimeout(() => { say("adv", problem); waiting = true; setMode("speaking", "Adviser speaking"); speak(problem, q.id === "name" ? "retryname" : "").then(() => { if (waiting) setMode("listening", "Your turn"); }); $("type-input").focus({ preventScroll: true }); }, 400); return; }
     const before = JSON.stringify(R.summaries(st.f));
     q.apply(st.f, raw || text);
     const now = R.summaries(st.f), flash = Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(JSON.parse(before)[k]));
@@ -326,7 +350,7 @@
       call = await SCAI.voice({
         instructions: R.instructions(st.f, today()) + "\nThis is a voice call: keep each turn short. Greet the student and ask the first question.",
         tools: [R.recordTool, R.finishTool], mic,
-        onTrack: s => { const a = $("remote-audio"); a.srcObject = s; a.muted = !voiceOn; },
+        onTrack: s => { const a = $("remote-audio"); a.srcObject = s; a.muted = !voiceOn; meterOn(an => actx.createMediaStreamSource(s).connect(an)); },
         onEvent: voiceEvent,
         onOpen: () => { setMode("speaking", "Connected"); $("mute").hidden = false; opened = true; call?.send({ type: "response.create" }); },
         onClose: () => { if (call) endVoice("Call ended"); }
@@ -792,6 +816,7 @@
     SCKey.setModels({ realtime: $("m-realtime").value, chat: $("m-chat").value, voice: $("m-voice").value });
   }
   $("ai-status").onclick = () => openSettings();
+  $("nokey-add").onclick = () => openSettings();
   $("open-settings").onclick = () => openSettings();
   $("key-form").onsubmit = e => {
     e.preventDefault();
