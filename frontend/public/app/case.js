@@ -469,7 +469,9 @@
 
   /* ---------- liability comparison ---------- */
   const chf = n => "CHF " + n.toFixed(2);
-  function openCompare() { renderCompare("list"); $("dlg-compare").showModal(); }
+  function openCompare() { renderCompare(st.liab ? "done" : "list", st.liab?.id); $("dlg-compare").showModal(); }
+  const steps = n => `<ol class="cmp-steps">${["Compare", "Share and agree", "Sent"].map((t, i) => `<li class="${i < n ? "done" : i === n ? "now" : ""}"><i>${i < n ? "✓" : i + 1}</i>${t}</li>`).join("")}</ol>`;
+  const logo = (x, cls = "cmp-logo") => `<span class="${cls}" data-brand="${x.short}">${x.short}</span>`;
   function renderCompare(stage, id) {
     const L = S.liability, o = L.offers.find(x => x.id === id);
     const body = $("cmp-body");
@@ -477,40 +479,51 @@
       $("cmp-title").textContent = "Liability and household for your flat";
       $("cmp-sub").textContent = "Four partner insurers · compared for what you told your adviser";
       const order = [...L.offers].sort((a, b) => (b.fits - a.fits) || a.monthly - b.monthly);
-      body.innerHTML = `<div class="cmp-needs">${L.needs.map(n => `<span>${icon("check")}${esc(n)}</span>`).join("")}</div>
-        <div class="cmp-list">${order.map(x => `<div class="cmp-row ${x.fits ? "" : "nofit"}">
-          <span class="cmp-logo">${x.short}</span>
+      const best = order.find(x => x.fits)?.id;
+      body.innerHTML = `${steps(0)}<div class="cmp-needs">${L.needs.map(n => `<span>${icon("check")}${esc(n)}</span>`).join("")}</div>
+        <div class="cmp-list">${order.map((x, i) => `<div class="cmp-row ${x.fits ? "" : "nofit"} ${x.id === best ? "best" : ""}" style="animation-delay:${i * 70}ms">
+          ${x.id === best ? '<span class="ribbon">Best match for you</span>' : ""}${logo(x)}
           <div class="cmp-name"><b>${esc(x.insurer)}</b><small>${esc(x.product)}</small>${x.tag ? `<em class="${x.fits ? "" : "bad"}">${esc(x.tag)}</em>` : ""}</div>
           <ul class="cmp-cover">${x.cover.map(([t, v]) => `<li class="${v === false ? "no" : ""}"><i>${v === false ? "✕" : v ? "✓" : "·"}</i>${esc(t)}</li>`).join("")}</ul>
-          <div class="cmp-price"><b>${chf(x.monthly)}</b><small>per month</small></div>
+          <div class="cmp-price"><b>${chf(x.monthly)}</b><small>per month · CHF ${Math.round(x.monthly * 12)} a year</small></div>
           <button class="${x.fits ? "primary" : "ghost"} sm" data-pick="${x.id}">Choose</button></div>`).join("")}</div>
         <p class="cmp-fine">Ordered by fit, then price. StudentCover earns a commission from partner insurers; it never changes the order. Insurers and the partner channel are simulated in this prototype.</p>`;
       body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => renderCompare("consent", b.dataset.pick));
     } else if (stage === "consent") {
       $("cmp-title").textContent = "Apply with " + o.insurer;
       $("cmp-sub").textContent = `${o.product} · ${chf(o.monthly)} per month · sent through StudentCover’s partner channel (simulated)`;
-      body.innerHTML = `${o.fits ? "" : `<p class="cmp-warn">${icon("alert")}This offer doesn’t cover damage to your rented flat.</p>`}
+      body.innerHTML = `${steps(1)}${o.fits ? "" : `<p class="cmp-warn">${icon("alert")}This offer doesn’t cover damage to your rented flat.</p>`}
         <div class="share">${shareView(L.sent.map(([k, v]) => `${k}: <b>${esc(v)}</b>`), L.kept, o.insurer)}</div>
         <label class="consent"><input type="checkbox" id="cmp-consent"><span>I agree that StudentCover sends these details to ${esc(o.insurer)} to apply for this policy.</span></label>
-        <footer><button class="ghost" id="cmp-back">Back to offers</button><button class="primary" id="cmp-send" disabled>Send application</button></footer>`;
+        <footer id="cmp-foot"><button class="ghost" id="cmp-back">Back to offers</button><button class="primary" id="cmp-send" disabled>Send application</button></footer>`;
       $("cmp-consent").onchange = e => { $("cmp-send").disabled = !e.target.checked; };
       $("cmp-back").onclick = () => renderCompare("list");
       $("cmp-send").onclick = () => {
-        $("cmp-send").disabled = true; $("cmp-send").textContent = "Sending…";
+        $("cmp-consent").disabled = true;
+        const prog = ["Checking your answers", "Sending only the " + L.sent.length + " fields you agreed to", o.insurer + " confirms receipt"];
+        $("cmp-foot").outerHTML = `<div class="cmp-progress">${prog.map(t => `<div><i></i>${esc(t)}</div>`).join("")}</div>`;
+        const rows = body.querySelectorAll(".cmp-progress div");
+        rows.forEach((r, i) => { setTimeout(() => r.classList.add("run"), i * 520); setTimeout(() => r.classList.add("ok"), i * 520 + 460); });
         setTimeout(() => {
           st.liab = { id: o.id, insurer: o.insurer, product: o.product, monthly: o.monthly, ref: o.short + "-2026-30417" }; save();
           renderCompare("done", o.id); renderPlan();
-          toast("SC", "Application received by " + o.insurer, "Reference " + st.liab.ref + ". Your policy follows by email.", null);
-        }, 1100);
+          toast(o.short, "Application received by " + o.insurer, "Reference " + st.liab.ref + ". Your policy follows by email.", null);
+        }, prog.length * 520 + 350);
       };
     } else {
       $("cmp-title").textContent = "Application sent";
       $("cmp-sub").textContent = o.insurer + " · " + o.product;
-      body.innerHTML = `<div class="cmp-done"><span class="ok-ic">${icon("check")}</span><h3>${esc(o.insurer)} received your application</h3>
-        <p>Reference ${st.liab.ref}. Your policy documents follow by email, usually within two working days.</p>
-        <p class="muted">You are covered once ${esc(o.insurer)} confirms your policy, not before.</p>
-        <button class="primary" data-close-cmp>Back to your plan</button></div>`;
+      const start = (L.sent.find(([k]) => /start/i.test(k)) || [])[1] || "";
+      body.innerHTML = `${steps(3)}<div class="cmp-done"><span class="ok-ic">${icon("check")}</span><h3>${esc(o.insurer)} received your application</h3>
+        <p class="muted">You are covered once ${esc(o.insurer)} confirms your policy, not before.</p></div>
+        <div class="receipt">
+          <div class="rc-head">${logo(o)}<div><b>${esc(o.insurer)} · ${esc(o.product)}</b><small>via StudentCover’s partner channel (simulated)</small></div><span class="pill ok">Received</span></div>
+          <dl><div><dt>Reference</dt><dd>${st.liab.ref}</dd></div><div><dt>Premium</dt><dd>${chf(o.monthly)} / month</dd></div><div><dt>Requested start</dt><dd>${esc(start)}</dd></div><div><dt>Shared</dt><dd>${L.sent.length} fields, with your consent</dd></div></dl>
+          <ol class="rc-next"><li class="done"><i>✓</i><b>Application received</b><small>Today</small></li><li><i>2</i><b>Policy documents by email</b><small>Usually within two working days</small></li><li><i>3</i><b>You are covered</b><small>From the start date on your policy</small></li></ol>
+        </div>
+        <footer class="cmp-done-foot"><button class="ghost" data-inbox>Open inbox</button><button class="primary" data-close-cmp>Back to your plan</button></footer>`;
       body.querySelector("[data-close-cmp]").onclick = () => $("dlg-compare").close();
+      body.querySelector("[data-inbox]").onclick = () => { $("dlg-compare").close(); go("case"); };
     }
   }
 
@@ -536,7 +549,7 @@
     if (st.decision) mails.push(["decision", S.decision.subject, "Exemption approved · valid until 13 Feb 2027", st.decisionRead ? "" : "New"]);
     if (st.received) mails.push(["receipt", S.receipt.subject, "SVA confirmed your application · forwarded from your email", ""]);
     if (st.liab) mails.push(["liab", "Application received · " + st.liab.product, st.liab.insurer + " · via the partner channel · reference " + st.liab.ref, "", st.liab.ref.split("-")[0]]);
-    $("messages").innerHTML = mails.length ? mails.map(([id, sub, sm, tag, from]) => `<button class="mail ${tag ? "unread" : ""}" data-mail="${id}"><span class="from ${from ? "ins" : ""}">${from || "SVA"}</span><div><b>${sub}</b><small>${sm}</small></div><span class="tag">${tag}</span></button>`).join("") : '<p class="empty">Replies from SVA appear here, explained in plain English.</p>';
+    $("messages").innerHTML = mails.length ? mails.map(([id, sub, sm, tag, from]) => `<button class="mail ${tag ? "unread" : ""}" data-mail="${id}"><span class="from ${from ? "ins" : ""}" data-brand="${from || ""}">${from || "SVA"}</span><div><b>${sub}</b><small>${sm}</small></div><span class="tag">${tag}</span></button>`).join("") : '<p class="empty">Replies from SVA appear here, explained in plain English.</p>';
     $("messages").querySelectorAll("[data-mail]").forEach(b => b.onclick = () => openLetter(b.dataset.mail));
   }
   function openLetter(id) {
