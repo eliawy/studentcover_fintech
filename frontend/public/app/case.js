@@ -90,18 +90,32 @@
     d.innerHTML = `<small>${who}</small>${esc(text)}${extra}`;
     tr.append(d); tr.scrollTop = tr.scrollHeight; return d;
   }
+  // Keep the newest message in view when the area above or below the transcript changes size.
+  if (window.ResizeObserver) new ResizeObserver(() => { tr.scrollTop = tr.scrollHeight; }).observe(tr);
   function renderTranscript() {
     tr.innerHTML = "";
     for (const [k, w, t] of st.transcript) bubble(k, w, t);
     if (st.consultDone) planButton();
   }
   function planButton() {
-    if (tr.querySelector(".next-cta")) return;
+    if (document.querySelector(".next-cta")) return;
     const d = document.createElement("div"); d.className = "next-cta";
     d.innerHTML = `<button class="primary lg" id="to-plan">See your plan ${'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>'}</button>`;
-    tr.append(d); tr.scrollTop = tr.scrollHeight;
+    // In the call footer, so it stays on screen however long the transcript gets.
+    const foot = $("call-foot"); foot.hidden = false; $("type-form").hidden = true; $("skip").hidden = true; foot.classList.add("done"); foot.append(d); tr.scrollTop = tr.scrollHeight;
     $("to-plan").onclick = () => go("plan");
   }
+  // During the call the card fills the window below the header: the transcript scrolls inside it,
+  // so the latest message and the footer buttons stay visible on a projector or laptop.
+  const callCard = document.querySelector(".call");
+  function fitCall() {
+    if (!callCard.classList.contains("live")) return;
+    if (matchMedia("(max-width:760px)").matches) { callCard.style.height = ""; return; }
+    const top = callCard.getBoundingClientRect().top + scrollY;
+    callCard.style.height = Math.max(460, innerHeight - top - 18) + "px";
+    tr.scrollTop = tr.scrollHeight;
+  }
+  addEventListener("resize", fitCall);
 
   const stage = $("stage"), label = $("stage-label"), caption = $("live-caption");
   const wave = $("wave"); const bars = Array.from({ length: 32 }, () => { const i = document.createElement("i"); wave.append(i); return i; });
@@ -266,8 +280,10 @@
   async function startCall() {
     // Create and resume audio inside the click, so Chrome lets it run.
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
+    callCard.classList.add("live"); scrollTo({ top: 0 });
     $("start-call").hidden = true; $("rec").hidden = false; $("call-foot").hidden = false; $("skip").hidden = true; $("pause").hidden = false;
     $("call-sub").textContent = "Voice consultation · English";
+    fitCall();
     timerStart = Date.now(); tick(); timerId = setInterval(tick, 1000);
     setMode("thinking", "Connecting…");
     const voices = loadVoices();
@@ -315,6 +331,7 @@
     st.transcript.push(["me", "Nicolas", text]); bubble("me", "Nicolas", text);
     caption.textContent = "";
     apply(t); answered = turn + 1; save();
+    if (t.last) return endLive();
     if (t.ack) acknowledge(t.ack); else nextTurn();
   }
   async function acknowledge(ack) {
@@ -349,18 +366,39 @@
     skipping = false; finish();
   }
   $("skip").onclick = skip;
+
+  // After the arrival answer the live part is over: microphone off, no further adviser voice.
+  // The remaining facts come from the profile in one quiet step, then the plan button.
+  async function endLive() {
+    if (skipping || st.consultDone) return;
+    skipping = true; stopListening(); recog = null;
+    mic?.getTracks().forEach(t => t.stop()); mic = null; analyser = null;
+    if (window.speechSynthesis) speechSynthesis.cancel(); playFile.current?.pause(); avatar.dataset.talking = "";
+    $("skip").hidden = true; $("type-form").hidden = true; $("pause").hidden = true;
+    stage.dataset.ended = "1";
+    setMode("thinking", "Thanks Nicolas, that’s all I need. Completing the rest from your profile…"); caption.textContent = "";
+    await sleep(500);
+    for (let i = answered; i < S.turns.length; i++) {
+      const t = S.turns[i];
+      st.transcript.push(["profile", "From your profile", t.a]); bubble("profile", "From your profile", t.a);
+      apply(t); await sleep(380);
+    }
+    turn = S.turns.length; answered = S.turns.length;
+    skipping = false; finish(true);
+  }
   $("pause").onclick = () => setPaused(!paused);
 
-  async function finish() {
+  async function finish(quiet) {
     stopListening();
-    setMode("thinking", "Preparing your plan…"); await sleep(900);
-    setMode("speaking", "Adviser speaking");
+    setMode("thinking", "Preparing your plan…"); await sleep(quiet ? 500 : 900);
+    if (!quiet) setMode("speaking", "Adviser speaking");
     st.transcript.push(["adv sum", "Your adviser", S.summary]); bubble("adv sum", "Your adviser", S.summary);
     st.consultDone = true; save(); renderChrome();
     $("skip").hidden = true; $("type-form").hidden = true; $("pause").hidden = true;
     planButton();
-    await speak(S.summary, "summary");
+    if (!quiet) await speak(S.summary, "summary");
     setMode("idle", "Consultation complete"); clearInterval(timerId);
+    $("rec").classList.add("ended");
     mic?.getTracks().forEach(t => t.stop());
   }
 

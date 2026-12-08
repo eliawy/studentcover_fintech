@@ -13,6 +13,7 @@ window.SCStory = (() => {
 
   // live: Nicolas answers himself. The rest of a real consultation is completed from his profile.
   // flag "" removes an earlier flag; ack is spoken after the answer.
+  // last: the live call ends after this answer. Mic off, no more voice; the rest comes from the profile.
   const turns = [
     { id: "q1", q: "Hi Nicolas, I’m your StudentCover adviser. Let’s get your insurance sorted for Zurich. Where is your main home, and how long are you staying?",
       a: "I’m from Freiburg. I’m at UZH until February.",
@@ -29,7 +30,7 @@ window.SCStory = (() => {
       ack: { id: "q3ack", text: "Good to know. Tell me before you start, because a paid job here can mean you need Swiss insurance instead." } },
     { id: "q4", q: "When exactly did you arrive in Zurich?",
       a: "On the 14th of September.",
-      set: { stay: "UZH exchange · 14 Sep 2026 to 13 Feb 2027" }, flag: { stay: "" } },
+      set: { stay: "UZH exchange · 14 Sep 2026 to 13 Feb 2027" }, flag: { stay: "" }, last: true },
     { id: "q5", q: "Have you received your residence permit yet?",
       a: "Not yet, my appointment is next week.",
       set: { permit: "L permit · applied, not issued yet" }, flag: { permit: "Follow up" } },

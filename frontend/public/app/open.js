@@ -56,6 +56,7 @@
     if (view === "case") { st.unread = 0; renderCase(); openChat(); }
     if (view === "docs") renderDocs();
     renderChrome(); save(); window.scrollTo(0, 0);
+    if (view === "consult") requestAnimationFrame(fitCall);
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); go(b.dataset.go); } });
   // The browser's back and forward buttons move between the app's views.
@@ -171,6 +172,8 @@
     const d = document.createElement("div"); d.className = "msg " + kind; d.innerHTML = `<small>${esc(who)}</small>${html}`;
     tr.append(d); tr.scrollTop = tr.scrollHeight; return d;
   }
+  // Keep the newest message in view when the area above or below the transcript changes size.
+  if (window.ResizeObserver) new ResizeObserver(() => { tr.scrollTop = tr.scrollHeight; }).observe(tr);
   const meName = () => (st.f.name || "You").split(" ")[0];
   function say(kind, text) {
     const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "profile" ? "Example answer" : meName();
@@ -187,6 +190,19 @@
     d.innerHTML = `<button class="primary lg" data-go="plan">See your plan ${icon("arrow")}</button>`;
     tr.append(d); tr.scrollTop = tr.scrollHeight;
   }
+  // During a call the card fills the window: only the transcript scrolls, so the newest message and the buttons stay visible.
+  const callCard = document.querySelector("#view-consult .call") || document.querySelector(".call");
+  function fitCall() {
+    if (!callCard || !callCard.classList.contains("live") || callCard.offsetParent === null) return;
+    if (matchMedia("(max-width:760px)").matches) { callCard.style.height = ""; return; }
+    const top = callCard.getBoundingClientRect().top + scrollY;
+    const below = innerHeight - top - 18;
+    // Short windows (banner + title above): give the call the whole window and scroll it to the top.
+    if (below < 580) { callCard.style.height = Math.max(460, innerHeight - 24) + "px"; scrollTo({ top: top - 12 }); }
+    else callCard.style.height = below + "px";
+    tr.scrollTop = tr.scrollHeight;
+  }
+  addEventListener("resize", fitCall);
   function setMode(m, text) { stage.dataset.mode = m; if (text !== undefined) label.textContent = text; }
   let voiceOn = true;
   $("voice-toggle").onclick = () => { voiceOn = !voiceOn; $("voice-toggle").textContent = voiceOn ? "Voice on" : "Voice off"; $("voice-toggle").setAttribute("aria-pressed", voiceOn); if (!voiceOn) stopVoice(); if (call) { const a = $("remote-audio"); a.muted = !voiceOn; } };
@@ -204,8 +220,30 @@
       meter = an; meterBuf = new Uint8Array(an.fftSize);
     } catch { meter = null; }
   }
+  // Listening: the same sound bars and green "hearing you" state as the demo. In the AI call they follow
+  // the microphone; in guided mode (typing, no mic) they breathe gently.
+  const bars = Array.from({ length: 32 }, () => { const i = document.createElement("i"); $("wave").append(i); return i; });
+  let micMeter = null, micBuf = null, lastHeard = 0;
+  function micMeterOn(stream) {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      micMeter = actx.createAnalyser(); micMeter.fftSize = 1024; micBuf = new Uint8Array(micMeter.fftSize);
+      actx.createMediaStreamSource(stream).connect(micMeter);
+    } catch { micMeter = null; }
+  }
   (function orbLoop() {
     let lvl = 0;
+    const now = performance.now();
+    if (stage.dataset.mode === "listening") {
+      if (micMeter) {
+        micMeter.getByteTimeDomainData(micBuf); let sum = 0; for (const v of micBuf) sum += ((v - 128) / 128) ** 2;
+        const rms = Math.sqrt(sum / micBuf.length); lvl = Math.min(1, rms * 10);
+        bars.forEach((b, i) => { const v = micBuf[Math.floor(i * micBuf.length / bars.length)]; b.style.setProperty("--h", Math.max(.07, Math.min(1, Math.abs(v - 128) / 26 + rms * 2.5)).toFixed(2)); });
+        if (rms > .022) lastHeard = now;
+      } else { const t = now / 180; bars.forEach((b, i) => b.style.setProperty("--h", (.08 + .1 * Math.abs(Math.sin(t + i))).toFixed(2))); }
+      stage.dataset.hearing = micMeter && now - lastHeard < 700 ? "1" : "";
+    } else stage.dataset.hearing = "";
     if (stage.dataset.mode === "speaking") {
       if (meter) { meter.getByteTimeDomainData(meterBuf); let sum = 0; for (const v of meterBuf) sum += ((v - 128) / 128) ** 2; lvl = Math.min(1, Math.sqrt(sum / meterBuf.length) * 7); }
       if (!meter || (!clip && !call)) { pulse += .16; lvl = Math.max(lvl, .3 + .3 * Math.abs(Math.sin(pulse)) * Math.abs(Math.sin(pulse * .37))); }
@@ -230,6 +268,7 @@
   function begin(mode, sub) {
     st.mode = mode; save();
     stage.dataset.started = "1"; $("call-foot").hidden = false; $("call-sub").textContent = sub;
+    callCard.classList.add("live"); fitCall();
     timerStart = Date.now(); clearInterval(timerId); tick(); timerId = setInterval(tick, 1000); $("rec").hidden = false;
   }
   function needKey(then) {
@@ -292,7 +331,7 @@
     waiting = false; stopVoice(); renderQuick(null);
     if (call) { try { call.stop(); } catch {} call = null; }
     clearInterval(timerId); $("rec").hidden = true; $("back-modes").hidden = true;
-    stage.dataset.started = ""; $("call-foot").hidden = true; st.mode = ""; save();
+    stage.dataset.started = ""; $("call-foot").hidden = true; st.mode = ""; save(); callCard.classList.remove("live"); callCard.style.height = "";
     $("call-sub").textContent = "Choose how you want to talk"; setMode("idle", st.transcript.length ? "Your answers are kept. Continue any way you like" : "Ready when you are");
   };
   // Dictation with the browser's own speech recognition (Chrome), for the guided mode.
@@ -347,6 +386,7 @@
     $("end-call").hidden = false; opened = false;
     try {
       mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+      micMeterOn(mic);
       call = await SCAI.voice({
         instructions: R.instructions(st.f, today()) + "\nThis is a voice call: keep each turn short. Greet the student and ask the first question.",
         tools: [R.recordTool, R.finishTool], mic,
@@ -395,10 +435,10 @@
   function endVoice(reason, failed) {
     if (live) liveBubble(live.kind, live.text, true);
     try { call?.stop(); } catch {} call = null;
-    mic?.getTracks().forEach(t => t.stop()); mic = null;
+    mic?.getTracks().forEach(t => t.stop()); mic = null; micMeter = null;
     $("end-call").hidden = true; $("mute").hidden = true; clearInterval(timerId);
     setMode("idle", reason || "Call ended");
-    if (failed) { bubble("adv", "Adviser", esc(reason) + " You can continue by chat or with guided questions."); stage.dataset.started = ""; $("call-foot").hidden = true; $("rec").hidden = true; st.mode = ""; save(); }
+    if (failed) { bubble("adv", "Adviser", esc(reason) + " You can continue by chat or with guided questions."); stage.dataset.started = ""; $("call-foot").hidden = true; $("rec").hidden = true; st.mode = ""; save(); callCard.classList.remove("live"); callCard.style.height = ""; }
     else if (!st.consultDone && R.complete(st.f)) finish();
     else if (!st.consultDone) { st.mode = "chat"; save(); $("call-sub").textContent = "Continue by chat · your key"; bubble("adv", "Adviser", "Call ended. You can continue here by text, or click a fact on the right to fill it in."); }
   }
@@ -851,7 +891,7 @@
   if (new URLSearchParams(location.search).has("reset")) { resetting = true; localStorage.removeItem(KEY); location.replace(location.pathname); return; }
   renderFacts(); renderTranscript(); renderChrome();
   if (st.mode && st.transcript.length) {
-    stage.dataset.started = "1"; $("call-foot").hidden = false;
+    stage.dataset.started = "1"; $("call-foot").hidden = false; callCard.classList.add("live"); requestAnimationFrame(fitCall);
     $("call-sub").textContent = st.consultDone ? "Consultation complete" : st.mode === "guided" ? GUIDED_SUB : "Continue by chat";
     $("back-modes").hidden = st.consultDone;
     setMode("idle", st.consultDone ? "Consultation complete" : "Welcome back");
