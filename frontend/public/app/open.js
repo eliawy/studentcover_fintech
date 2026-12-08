@@ -77,6 +77,7 @@
     else if (st.sent) dm.innerHTML = `<small>Application</small><b>With ${esc(r.authShort)}</b><span>Submitted ${R.fmt(st.sentAt)}</span>`;
     else if (st.basic) dm.innerHTML = `<small>Basic insurance</small><b>${esc(st.basic.insurer)}</b><span>Applied ${R.fmt(st.basic.date)}</span>`;
     else dm.innerHTML = `<small>Next deadline</small><b>${R.fmt(r.deadline)}</b><span>Health insurance</span>`;
+    $("start-over").hidden = !(st.transcript.length || Object.keys(st.f || {}).length);
     const on = SCKey.has();
     $("ai-status").dataset.on = on ? "1" : "";
     $("ai-status-text").textContent = on ? "AI on · your key" : "No AI key · guided mode";
@@ -889,6 +890,7 @@
     catch (e) { status(e.message, "bad"); }
   };
   $("key-clear").onclick = () => { SCKey.clear(); $("key-input").value = ""; $("key-input").placeholder = "sk-…"; status("Key removed from this browser.", "ok"); renderChrome(); };
+  $("start-over").onclick = () => { if (confirm("Start over? Your answers, plan and requests in this browser are cleared. Your AI key stays.")) $("reset-case").onclick(); };
   $("reset-case").onclick = () => { resetting = true; try { localStorage.removeItem(KEY); } catch {} location.replace(location.pathname); };
   SCKey.onChange(renderChrome);
 
