@@ -204,7 +204,11 @@
     tr.scrollTop = tr.scrollHeight;
   }
   addEventListener("resize", fitCall);
-  function setMode(m, text) { stage.dataset.mode = m; if (text !== undefined) label.textContent = text; }
+  function setMode(m, text) {
+    stage.dataset.mode = m; if (text !== undefined) label.textContent = text;
+    // Guided mode listens by voice too: only while it is the student's turn, never while the adviser speaks.
+    if (m === "listening" && st.mode === "guided" && waiting) guidedListen(); else guidedHush();
+  }
   let voiceOn = true;
   $("voice-toggle").onclick = () => { voiceOn = !voiceOn; $("voice-toggle").textContent = voiceOn ? "Voice on" : "Voice off"; $("voice-toggle").setAttribute("aria-pressed", voiceOn); if (!voiceOn) stopVoice(); if (call) { const a = $("remote-audio"); a.muted = !voiceOn; } };
   // Guided mode speaks with recorded clips (app/voice/open/<id>.mp3, a neural voice rendered offline),
@@ -279,7 +283,7 @@
   }
 
   /* guided questions, no key needed */
-  let qi = -1, waiting = false;
+  var qi = -1, waiting = false;
   const questionText = q => typeof q.q === "function" ? q.q(st.f.name) : q.q;
   function nextQuestion() {
     qi++;
@@ -323,18 +327,49 @@
   function startGuided() {
     const resume = st.qi >= 0 && !st.consultDone && st.transcript.length;
     begin("guided", GUIDED_SUB); $("back-modes").hidden = false;
-    $("dictate").hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);
-    if (!resume) bubble("note", "How this mode works", "No AI here: fixed questions with a recorded voice. Simple rules read your answers, and the same rules engine as in the AI consultation works out your route. For a free conversation by voice or chat, add your OpenAI key in Settings.");
+    $("dictate").hidden = true;
+    if (!resume) bubble("note", "How this mode works", "No AI here: fixed questions with a recorded voice. Answer by speaking, tapping or typing; simple rules read your answers, and the same rules engine as in the AI consultation works out your route. For a free conversation by voice or chat, add your OpenAI key in Settings.");
     qi = resume ? st.qi - 1 : -1; nextQuestion();
   }
   // Leave a consultation that isn't finished and pick another mode; answers so far are kept.
   $("back-modes").onclick = () => {
-    waiting = false; stopVoice(); renderQuick(null);
+    waiting = false; stopVoice(); renderQuick(null); guidedMicOff();
     if (call) { try { call.stop(); } catch {} call = null; }
     clearInterval(timerId); $("rec").hidden = true; $("back-modes").hidden = true;
     stage.dataset.started = ""; $("call-foot").hidden = true; st.mode = ""; save(); callCard.classList.remove("live"); callCard.style.height = "";
     $("call-sub").textContent = "Choose how you want to talk"; setMode("idle", st.transcript.length ? "Your answers are kept. Continue any way you like" : "Ready when you are");
   };
+  // Guided voice: Chrome's speech recognition hears the answer, the same rules read it as if typed.
+  // One tab at a time can listen, so only the visible tab listens and quick ends back off.
+  var grecog = null, grecogOn = false, gStarted = 0, gQuick = 0, gSettle = 0, gmic = null;
+  function guidedListen() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR || document.hidden || grecogOn) return;
+    if (!gmic && navigator.mediaDevices) navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }).then(s => { if (st.mode !== "guided") { s.getTracks().forEach(t => t.stop()); return; } gmic = s; micMeterOn(s); }).catch(() => {});
+    if (!grecog) {
+      grecog = new SR(); grecog.lang = "en-US"; grecog.interimResults = true; grecog.continuous = true;
+      grecog.onresult = e => {
+        if (!waiting) return;
+        let all = "", fin = false; for (const r of e.results) { all += r[0].transcript; if (r.isFinal) fin = true; }
+        all = all.trim(); if (!all) return;
+        caption.textContent = all; label.textContent = "Hearing you…";
+        clearTimeout(gSettle);
+        gSettle = setTimeout(() => { if (waiting) { caption.textContent = ""; guidedHush(); answerGuided(all.charAt(0).toUpperCase() + all.slice(1)); } }, fin ? 400 : 1500);
+      };
+      grecog.onend = () => {
+        grecogOn = false;
+        const quick = performance.now() - gStarted < 1200; gQuick = quick ? gQuick + 1 : 0;
+        if (gQuick >= 3) $("type-input").placeholder = "Speech recognition is busy, maybe in another tab. Close it, or type here…";
+        if (waiting && st.mode === "guided" && stage.dataset.mode === "listening") setTimeout(guidedListen, quick ? Math.min(3000, 250 * gQuick) : 150);
+      };
+      grecog.onerror = e => { if (e.error === "not-allowed" || e.error === "service-not-allowed") { grecog = null; $("type-input").placeholder = "Microphone blocked. Allow it in the address bar, or type here…"; } };
+    }
+    try { grecog.start(); grecogOn = true; gStarted = performance.now(); label.textContent = "Your turn · speak, tap or type"; } catch {}
+  }
+  function guidedHush() { clearTimeout(gSettle); if (grecog && grecogOn) try { grecog.abort(); } catch {} grecogOn = false; }
+  function guidedMicOff() { guidedHush(); gmic?.getTracks().forEach(t => t.stop()); gmic = null; micMeter = null; }
+  document.addEventListener("visibilitychange", () => { if (document.hidden) guidedHush(); else if (waiting && st.mode === "guided" && stage.dataset.mode === "listening") { gQuick = 0; guidedListen(); } });
+
   // Dictation with the browser's own speech recognition (Chrome), for the guided mode.
   let recog = null;
   $("dictate").onclick = () => {
@@ -462,7 +497,7 @@
   function finish(aiSummary, keepCall) {
     if (st.consultDone) return;
     if (!R.complete(st.f)) { bubble("adv", "Adviser", "A few facts are still missing. Click them on the right to fill them in."); return; }
-    st.consultDone = true; waiting = false; renderQuick(null);
+    st.consultDone = true; waiting = false; renderQuick(null); guidedMicOff();
     const p = R.plan(st.f, today()), r = p.route;
     if (!aiSummary && !keepCall) {
       const extra = p.items.filter(i => i.id !== "health").map(i => i.kicker.split(" · ")[0].toLowerCase());
