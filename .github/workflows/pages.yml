@@ -27,8 +27,17 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      # Publish only the public app. The Nicolas presentation demo (app/case.html, the adviser room and
+      # the older prototypes) stays in the repository for local use and is never served online.
+      - name: Collect the public site
+        run: |
+          mkdir -p _site/app/voice
+          cd frontend/public
+          cp -r index.html shared portal ../../_site/
+          cp app/open.html app/open.js app/open.css app/open-rules.js app/case.css app/case-pdf.js ../../_site/app/
+          cp -r app/voice/open ../../_site/app/voice/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: frontend/public
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
