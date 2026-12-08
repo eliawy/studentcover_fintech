@@ -479,7 +479,7 @@
     st = { ...fresh(), f: R.exampleFacts(today()), mode: "example" };
     st.p = { dob: st.f.dob, email: st.f.email, address: st.f.address, homeAddress: st.f.homeAddress };
     begin("example", "Example student · no AI");
-    st.transcript = [["adv", "Adviser", "This is a fictional example student, Maria Rossi from Milan. Her answers are filled in on the right; click any fact to change it."]];
+    st.transcript = [["adv", "Adviser", "This is a fictional example student, Sofia García from Madrid. She has an EHIC and works 10 hours a week in a café, so she needs Swiss basic insurance. Her answers are filled in on the right; click any fact to change it."]];
     renderTranscript(); renderFacts(R.facts.map(x => x.key));
     finish();
   };

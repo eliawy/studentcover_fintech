@@ -184,13 +184,14 @@ window.SCOpen = (() => {
       apply: (f, a) => { f.liability = readLiability(a); } }
   ];
 
-  // A complete fictional example (same student as the university portal).
+  // A complete fictional example: Sofia, the report's paying persona. Spain, EHIC, café job, so Swiss basic insurance.
   const example = {
-    name: "Maria Rossi", country: "italy", region: "eu", purpose: "exchange", uni: "UZH", arrival: "", end: "", cover: "statutory", insurer: "SSN (Italy)",
-    work: "planned", housing: "shared", flatmates: 2, place: "city", town: "Zurich Wiedikon", permit: "applied", travel: "Ski weekend in Graubünden, Christmas in Milan",
-    winter: true, liability: "parents", dob: "2003-05-14", email: "maria.rossi@example.org", address: "Birmensdorferstrasse 85, 8003 Zürich",
-    homeAddress: "Via Torino 12, 20123 Milano, Italia"
+    name: "Sofia García", country: "spain", region: "eu", purpose: "exchange", uni: "UZH", arrival: "", end: "", cover: "statutory", insurer: "Spanish public health system (INSS)",
+    work: "yes", workWhere: "ch", hours: 10, employer: "a café in Zurich", housing: "shared", flatmates: 2, place: "city", town: "Zurich Wiedikon", permit: "applied",
+    travel: "Ski weekend in Graubünden, Christmas in Madrid", winter: true, liability: "parents", dob: "2003-05-14", email: "sofia.garcia@example.org",
+    address: "Birmensdorferstrasse 85, 8003 Zürich", homeAddress: "Calle de Alcalá 120, 28009 Madrid, España"
   };
+
   function exampleFacts(today) {
     const arrival = addDays(today, -12);
     return { ...example, arrival, end: addMonths(arrival, 5) };
