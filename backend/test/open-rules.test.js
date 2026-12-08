@@ -1,0 +1,88 @@
+// Rules behind the open case app (frontend/public/app/open-rules.js).
+const test = require("node:test");
+const assert = require("node:assert");
+const path = require("node:path");
+global.window = global.window || {};
+require(path.join(__dirname, "../../frontend/public/app/open-rules.js"));
+const R = window.SCOpen;
+const base = { name: "Test Student", arrival: "2026-09-14", end: "2027-02-13", housing: "shared", place: "city", permit: "applied", travel: "", liability: "own", work: "none" };
+const with_ = (o) => { const f = { ...base, ...o }; f.region = R.regionOf(f.country); return f; };
+
+test("EU student with statutory cover and no job gets the EHIC exemption, due three months after arrival", () => {
+  const r = R.route(with_({ country: "italy", cover: "statutory" }));
+  assert.strictEqual(r.id, "ehic");
+  assert.strictEqual(r.authority, "SVA Zürich");
+  assert.strictEqual(r.deadline, "2026-12-14");
+});
+
+test("a job switches neighbouring-country students to the option right, others to Swiss insurance", () => {
+  assert.strictEqual(R.route(with_({ country: "germany", cover: "statutory", work: "yes" })).id, "neighbour");
+  assert.strictEqual(R.route(with_({ country: "spain", cover: "statutory", work: "yes" })).id, "swiss");
+  assert.strictEqual(R.route(with_({ country: "india", cover: "private", work: "yes" })).id, "swiss");
+});
+
+test("private and non-EU cover needs the equivalence check; no cover means Swiss basic insurance", () => {
+  assert.strictEqual(R.route(with_({ country: "united states", cover: "private" })).id, "private");
+  assert.strictEqual(R.route(with_({ country: "france", cover: "private" })).id, "private");
+  assert.strictEqual(R.route(with_({ country: "brazil", cover: "none" })).id, "swiss");
+});
+
+test("short stays without work and unclear insurance are handled before anything is filed", () => {
+  assert.strictEqual(R.route(with_({ country: "italy", cover: "statutory", end: "2026-11-01" })).id, "short");
+  assert.strictEqual(R.route(with_({ country: "italy", cover: "unsure" })).id, "unsure");
+});
+
+test("another canton is not sent to SVA Zürich", () => {
+  assert.notStrictEqual(R.route(with_({ country: "italy", cover: "statutory", place: "other" })).authority, "SVA Zürich");
+});
+
+test("a job reported later starts a new deadline from the job", () => {
+  const f = with_({ country: "germany", cover: "statutory", work: "yes", jobStart: "2027-01-10" });
+  assert.strictEqual(R.route(f).deadline, "2027-04-10");
+});
+
+test("guided answers are read into structured facts", () => {
+  const f = {};
+  for (const [id, a] of [["name", "I'm Maria Rossi"], ["country", "I'm from Milan"], ["cover", "Statutory (public), with EHIC"], ["work", "Maybe later"], ["housing", "Shared flat with 2 flatmates"], ["liability", "Through my parents abroad"], ["travel", "Ski weekend in Davos"]])
+    R.questions.find(q => q.id === id).apply(f, a);
+  assert.strictEqual(f.name, "Maria Rossi");
+  assert.strictEqual(f.country, "italy");
+  assert.strictEqual(f.region, "eu");
+  assert.strictEqual(f.cover, "statutory");
+  assert.strictEqual(f.work, "planned");
+  assert.strictEqual(f.flatmates, 2);
+  assert.strictEqual(f.liability, "parents");
+  assert.ok(f.winter);
+});
+
+test("AI updates are validated and normalised", () => {
+  const f = {};
+  assert.deepStrictEqual(R.applyField(f, "country", "Germany"), ["you"]);
+  assert.strictEqual(f.region, "eu");
+  R.applyField(f, "cover", "public insurance with EHIC");
+  assert.strictEqual(f.cover, "statutory");
+  assert.strictEqual(R.applyField(f, "arrival", "not a date"), null);
+  assert.strictEqual(R.applyField(f, "unknown", "x"), null);
+  R.applyField(f, "arrival", "2026-09-01");
+  assert.strictEqual(f.arrival, "2026-09-01");
+});
+
+test("the example student builds a complete plan with a liability comparison and rescue warning", () => {
+  const f = R.exampleFacts("2026-12-08");
+  assert.ok(R.complete(f));
+  const ids = R.plan(f, "2026-12-08").items.map(i => i.id);
+  for (const id of ["health", "liability", "rescue", "deadline"]) assert.ok(ids.includes(id), id);
+});
+
+test("a passed deadline is shown as overdue", () => {
+  const f = with_({ country: "italy", cover: "statutory", arrival: "2026-01-01", end: "2026-12-31" });
+  assert.match(R.plan(f, "2026-12-08").items[0].due, /Overdue/);
+});
+
+test("the prepared exemption form asks the student only for what the consultation could not know", () => {
+  const f = with_({ country: "italy", cover: "statutory" });
+  const form = R.exemptionForm(f, {});
+  const needs = form.steps.flatMap(s => s.rows || []).filter(r => r[2].startsWith("need:")).map(r => r[2]);
+  assert.deepStrictEqual(needs.sort(), ["need:address", "need:dob", "need:email", "need:homeAddress"]);
+  assert.ok(R.docsNeeded(f).some(d => d.id === "ehic" && d.required));
+});

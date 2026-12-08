@@ -1,1 +1,80 @@
-<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0; url=portal/index.html"><title>StudentCover demo</title><p><a href="portal/index.html">Open the demo</a></p>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudentCover · Classroom prototype</title>
+<link rel="icon" type="image/svg+xml" href="shared/studentcover-waypoint.svg">
+<link rel="stylesheet" href="shared/studentcover-tokens.css">
+<link rel="stylesheet" href="app/case.css">
+<style>
+  .home{max-width:1080px;margin:0 auto;padding:40px 28px 60px}
+  .home .brand{margin-bottom:46px}
+  .home h1{font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1.05;max-width:760px}
+  .lede{font-size:18px;color:var(--muted);max-width:680px;margin:14px 0 34px}
+  .tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:18px}
+  .tile{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s}
+  .tile:hover{transform:translateY(-2px);border-color:#bcd0ff;box-shadow:0 18px 40px #214eb81f}
+  .tile .ic{width:44px;height:44px;border-radius:13px;background:var(--sky);color:var(--blue);display:grid;place-items:center}
+  .tile.main{border:1.5px solid #bcd0ff;background:linear-gradient(160deg,#fff,#f1f6ff)}
+  .tile.main .ic{background:var(--blue);color:#fff}
+  .tile small.k{font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--blue)}
+  .tile h2{font-size:21px}
+  .tile p{margin:0;color:var(--muted);font-size:14.5px}
+  .tile .go{margin-top:auto;padding-top:8px;font-weight:800;color:var(--blue);display:flex;gap:6px;align-items:center}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+  .notes h3{font-size:16px;margin-bottom:6px}.notes p,.notes li{color:var(--muted);font-size:14px;margin:0}
+  .notes ul{margin:0;padding-left:18px;display:grid;gap:4px}
+  .more{margin-top:26px;font-size:13.5px;color:var(--muted)}
+  .more a{color:var(--blue);font-weight:700}
+  @media (max-width:900px){.tiles,.notes{grid-template-columns:1fr}.home h1{font-size:34px}}
+</style>
+</head>
+<body>
+<div class="home">
+  <a class="brand" href="./"><img src="shared/studentcover-waypoint.svg" alt=""><span>StudentCover</span></a>
+  <h1>Insurance for your semester in Switzerland, sorted in one conversation.</h1>
+  <p class="lede">StudentCover asks international students a few questions, works out which health-insurance route applies, prepares the official application and compares the rest. A classroom prototype for <i>FinTech &amp; InsurTech</i> at UZH.</p>
+
+  <div class="tiles">
+    <a class="card tile main" href="app/open.html">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
+      <small class="k">Try it yourself</small>
+      <h2>Your own case</h2>
+      <p>Talk to the adviser by voice or chat with your own OpenAI key, or answer guided questions without any key. Get a plan, a prepared application, offers and a simulated inbox.</p>
+      <span class="go">Start <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card tile" href="app/case.html">
+      <span class="ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></span>
+      <small class="k">Presentation</small>
+      <h2>Nicolas’s case</h2>
+      <p>The scripted four-minute walkthrough from the pitch: an exchange student from Freiburg, his SVA exemption and a student job that changes everything.</p>
+      <span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+    <a class="card tile" href="portal/index.html">
+      <span class="ic"><svg viewBox="0 0 24 24"><path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11v5c3 2 7 2 10 0v-5"/></svg></span>
+      <small class="k">Concept</small>
+      <h2>University portal</h2>
+      <p>How a university could issue a signed enrolment certificate that the student shares field by field with SVA or an insurer.</p>
+      <span class="go">Open <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+    </a>
+  </div>
+
+  <div class="notes">
+    <div class="card"><h3>About the AI key</h3>
+      <ul>
+        <li>Voice and free chat use OpenAI. Paste your own API key in the app’s Settings.</li>
+        <li>The key stays in your browser and goes only to api.openai.com. This site has no server.</li>
+        <li>No key? Guided questions and an example student show the full flow.</li>
+      </ul></div>
+    <div class="card"><h3>What is real and what is simulated</h3>
+      <ul>
+        <li>The rules follow official sources (BAG, Canton of Zurich, SVA Zürich), simplified.</li>
+        <li>Insurers, premiums, replies and decision letters are fictional and simulated.</li>
+        <li>Nothing is sent to an authority or insurer. Use a fictional student.</li>
+      </ul></div>
+  </div>
+  <p class="more">Earlier prototypes: <a href="app/index.html">planner</a> · <a href="app/adviser.html">adviser room</a></p>
+</div>
+</body>
+</html>
