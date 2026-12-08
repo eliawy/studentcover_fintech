@@ -44,7 +44,7 @@ window.SCStory = (() => {
       set: { liability: "Parents’ family policy · Germany" }, flag: { liability: "Check needed" } }
   ];
 
-  const summary = "Here’s what that means for you. I’ve prepared your exemption application for SVA Zürich, due by 14 December. Your parents’ liability policy may not cover damage to a rented flat in Switzerland, so I’ve compared four offers for your flat. Your EHIC covers treatment on the ski weekend, but only part of a mountain rescue, so I’ve flagged that. And if you take a paid job, tell me before it starts, because the rules change.";
+  const summary = "Here’s what that means for you. I’ve prepared your exemption application for SVA Zürich, due by 14 December. Your parents’ liability policy may not cover damage to a rented flat in Switzerland. Your EHIC covers treatment on the ski weekend, but only part of a mountain rescue, so I’ve flagged that. And if you take a paid job, tell me before it starts, because the rules change.";
 
   const plan = [
     { id: "sva", tone: "main", icon: "shield", kicker: "Health insurance · required", title: "Exemption application for SVA Zürich",
