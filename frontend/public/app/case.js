@@ -262,19 +262,33 @@
       // Accept the answer when Chrome marks it final, or after a short pause in speech.
       settleTimer = setTimeout(() => { if (waiting) answer(all.charAt(0).toUpperCase() + all.slice(1)); }, isFinal ? 350 : 1400);
     };
-    recog.onend = () => { recogActive = false; if (waiting && !skipping && mode === "listening") setTimeout(listen, 150); };
+    // Restart while waiting. Chrome runs one recognition at a time: if another tab takes it, ours ends at once,
+    // so back off instead of fighting, and only listen while this tab is the visible one.
+    recog.onend = () => {
+      recogActive = false;
+      const quick = performance.now() - recogStartedAt < 1200;
+      quickEnds = quick ? quickEnds + 1 : 0;
+      if (quickEnds >= 3) micNote("Speech recognition is busy, maybe in another tab with this demo. Close other tabs, or type below.");
+      if (waiting && !skipping && mode === "listening") setTimeout(listen, quick ? Math.min(3000, 250 * quickEnds) : 150);
+    };
     recog.onerror = e => {
       recogActive = false;
+      if (e.error === "aborted" || e.error === "no-speech") return;
       if (e.error === "not-allowed" || e.error === "service-not-allowed") { recog = null; micNote("Microphone blocked for speech. Allow it in the address bar, or type below."); }
       else if (e.error === "network") micNote("Speech recognition needs an internet connection. Type below instead.");
       else if (e.error === "audio-capture") micNote("No microphone found. Type below instead.");
     };
   }
   function micNote(t) { caption.textContent = ""; $("type-input").placeholder = t; }
+  let recogStartedAt = 0, quickEnds = 0;
   function listen() {
-    if (!recog || recogActive || !waiting) return;
-    try { recog.start(); recogActive = true; } catch {}
+    if (!recog || recogActive || !waiting || document.hidden) return;
+    try { recog.start(); recogActive = true; recogStartedAt = performance.now(); } catch {}
   }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { if (recog && recogActive) try { recog.abort(); } catch {} }
+    else if (waiting && mode === "listening") { quickEnds = 0; listen(); }
+  });
   function stopListening() { waiting = false; clearTimeout(settleTimer); if (recog && recogActive) try { recog.abort(); } catch {} recogActive = false; }
 
   async function startCall() {
