@@ -10,6 +10,8 @@ createServer().then(server => {
   });
   server.listen(config.port, "127.0.0.1", () => {
     console.log("StudentCover is running.");
+    console.log("  Start page:                            http://127.0.0.1:" + config.port + "/");
+    console.log("  Your own case (key in the app):        http://127.0.0.1:" + config.port + "/app/open.html");
     console.log("  Presentation flow (no API key needed): http://127.0.0.1:" + config.port + "/app/case.html");
     console.log("  Planner and AI adviser:                http://127.0.0.1:" + config.port + "/app/adviser.html");
     if (!process.env.OPENAI_API_KEY) console.log("  Optional: set OPENAI_API_KEY in .env for live OpenAI voice in the adviser room. case.html does not use it.");

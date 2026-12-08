@@ -7,6 +7,50 @@ prepares the application pack (documents checklist, calendar reminders, email dr
 
 Everything in it is fictional. No real university, authority or insurer is involved, and no real personal data should be entered.
 
+## Try it online (GitHub Pages)
+
+The whole frontend works as static files, so it can be hosted on GitHub Pages and shared as a link.
+The start page (`index.html`) links to three things:
+
+- **Your own case** (`app/open.html`): the full app in the look of the Nicolas demo, for any student. Adviser (voice, chat or
+  guided questions), plan, prepared application, comparisons, inbox with simulated replies, and documents.
+- **Nicolas’s case** (`app/case.html`): the scripted presentation flow.
+- **University portal** (`portal/index.html`): the signed enrolment certificate concept.
+
+**AI key.** Voice and free chat need an OpenAI API key. There is no server: each visitor pastes their own key in the
+app’s **Settings**. The key stays in that browser (forgotten when the tab closes unless “Remember on this device” is ticked)
+and is sent only to `api.openai.com`. The browser mints a short-lived client secret for the voice call. Without a key,
+**Guided questions** and **fill in an example student** run the complete flow. Never commit a key to this repository.
+
+**Publish.** `.github/workflows/pages.yml` deploys `frontend/public` on every push to `studentcover/adaptive-intake` or `main`.
+One-time setup in the repository: *Settings → Pages → Build and deployment → Source: GitHub Actions*. If the deployment is
+rejected for the branch, open *Settings → Environments → github-pages* and allow `studentcover/adaptive-intake`
+(by default only the default branch may deploy). The site is then at `https://<user>.github.io/studentcover_fintech/`.
+
+**For the professor.** Open the link, choose *Your own case*, then either click *Settings* and paste an OpenAI key
+(a key with a spending limit, revoked afterwards; a consultation costs cents) or choose *Guided questions*.
+Chrome or Edge is recommended for voice.
+
+### How “Your own case” decides
+
+The rules in `app/open-rules.js` follow the research in the project folder (BAG, Canton of Zurich, SVA Zürich,
+Gemeinsame Einrichtung KVG), simplified:
+
+| Situation | Route |
+|---|---|
+| Stay under 3 months, no job | No Swiss insurance needed |
+| EU/EFTA, statutory insurance (EHIC), no job | Exemption with EHIC (SVA Zürich) |
+| Germany, France, Italy or Austria, statutory, with a job | Exemption under the option right |
+| Other EU/EFTA or non-EU, with a job | Swiss basic insurance |
+| Private or non-EU insurance, no job | Exemption only if equivalent (Form A) |
+| No insurance | Swiss basic insurance within 3 months |
+| Not sure | Check the insurance card first |
+
+Deadline: three months after arrival, or after the start of a job reported later. Living in another canton changes the
+authority. Liability, mountain-rescue, travel, permit and accident items are added when they apply. A change reported in the
+inbox chat (for example a new job) recomputes the route and, if it changed, replaces the earlier application.
+Insurers, premiums and replies are fictional. Tests: `backend/test/open-rules.test.js`.
+
 ## Folder structure
 
 ```
@@ -17,9 +61,9 @@ studentcover_fintech/
 │   ├── Dockerfile            nginx that serves public/ and forwards /api to the backend
 │   ├── nginx.conf
 │   └── public/
-│       ├── index.html        redirects to portal/
+│       ├── index.html        start page with links to the three parts
 │       ├── portal/           the fictional university portal (issues the certificate)
-│       ├── app/              the StudentCover app (case.html: presentation flow) (wallet, sharing, application pack, health-insurance guidance)
+│       ├── app/              the StudentCover app (open.html: your own case, case.html: presentation flow) (wallet, sharing, application pack, health-insurance guidance)
 │       └── shared/
 │           ├── api.js        uses the backend if it is running, otherwise the in-browser demo
 │           └── credential.js in-browser demo issuer/verifier (fallback only, published demo keys)
@@ -77,9 +121,10 @@ Start the server (`npm start`) and open **http://127.0.0.1:8088/app/case.html** 
 
 1. **Adviser:** click *Start consultation*. Nicolas answers the first questions out loud; Chrome transcribes them. Press <kbd>Space</kbd> to insert his prepared answer if speech recognition misses it. Click *Complete with my profile answers* (or press <kbd>S</kbd>) to finish the rest.
 2. **My plan:** five prepared items from one conversation (SVA application, liability and household, ski weekend, deadline with calendar file, student-job reminder).
-3. **Requests:** check the prefilled application, upload the missing enrolment confirmation, sign with the mouse, preview the PDF and send.
-4. **Inbox:** SVA confirms receipt after a few seconds. Press <kbd>T</kbd> to jump three weeks ahead: the decision letter arrives in German with a plain-English explanation.
-5. **Ask about your case:** “Until when is my exemption valid?”, then “I’m starting a student job”. The adviser asks two questions and prepares an update for SVA with only the changed fields and the employment contract.
+3. **My plan → Compare offers:** four fictional insurers for liability and household; choose one, see what is shared, consent and send through the simulated partner channel.
+4. **Requests:** check the answers prepared in SVA’s step order, upload the missing enrolment confirmation, open the **pre-flight sheet (PDF)**, then **Review and open SVA form**. SVA accepts applications only through its own online form, so the student fills it in and submits it there, then clicks **I’ve submitted it**.
+5. **Inbox:** SVA’s confirmation email (forwarded by the student’s email) arrives after a few seconds; the insurer’s reply comes through the partner channel. Press <kbd>T</kbd> to jump three weeks ahead: the decision letter arrives in German with a plain-English explanation.
+6. **Ask about your case:** “Until when is my exemption valid?”, then “I’m starting a student job”. The adviser asks two questions and prepares an update for SVA with only the changed fields and the employment contract.
 
 Other shortcuts: <kbd>1</kbd>–<kbd>5</kbd> switch views, <kbd>?</kbd> shows the shortcuts, <kbd>Shift</kbd>+<kbd>R</kbd> resets the case. Everything runs in the browser; sending, replies and decisions are scripted for the presentation and reach no real authority or insurer.
 

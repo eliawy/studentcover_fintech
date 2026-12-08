@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>StudentCover · Your own case</title>
+<link rel="icon" type="image/svg+xml" href="../shared/studentcover-waypoint.svg">
+<link rel="stylesheet" href="../shared/studentcover-tokens.css">
+<link rel="stylesheet" href="case.css">
+<link rel="stylesheet" href="open.css">
+<script defer src="../shared/byok.js"></script>
+<script defer src="open-rules.js"></script>
+<script defer src="case-pdf.js"></script>
+<script defer src="open.js"></script>
+</head>
+<body>
+<div class="shell">
+  <aside class="side">
+    <a class="brand" href="../index.html"><img src="../shared/studentcover-waypoint.svg" alt=""><span>StudentCover</span></a>
+    <nav aria-label="Main">
+      <button data-go="consult" class="nav"><svg viewBox="0 0 24 24"><path d="M12 3v10M8 7v6M16 7v6M4 10v2M20 10v2M12 17v4"/></svg>Adviser</button>
+      <button data-go="plan" class="nav"><svg viewBox="0 0 24 24"><path d="M9 4h10v16H5V8z"/><path d="M9 4v4H5M9 12h6M9 16h6"/></svg>My plan<i class="nav-dot" id="nav-plan-dot" hidden></i></button>
+      <button data-go="request" class="nav"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>Requests</button>
+      <button data-go="case" class="nav"><svg viewBox="0 0 24 24"><path d="M4 13l3-8h10l3 8v6H4z"/><path d="M4 13h5l1 2h4l1-2h5"/></svg>Inbox<b class="nav-badge" id="nav-inbox-badge" hidden>1</b></button>
+      <button data-go="docs" class="nav"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>Documents</button>
+    </nav>
+    <div class="side-foot">
+      <div class="deadline-mini" id="deadline-mini" hidden></div>
+      <button class="ai-status" id="ai-status" type="button"><i></i><span id="ai-status-text">No AI key · guided mode</span><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <div class="me-card"><span class="avatar" id="me-initials">?</span><div><b id="me-name">Your case</b><small id="me-sub">Classroom prototype</small></div></div>
+    </div>
+  </aside>
+
+  <main id="main">
+    <header class="top">
+      <div><small id="crumb">Adviser</small><h1 id="title">Talk to your adviser</h1></div>
+      <div class="top-actions">
+        <button class="ghost sm" id="open-settings">Settings</button>
+        <button class="bell" id="bell" aria-label="Notifications"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><b id="bell-badge" hidden>1</b></button>
+      </div>
+    </header>
+
+    <!-- 1 · Consultation -->
+    <section class="view" id="view-consult">
+      <div class="consult">
+        <div class="call card">
+          <div class="call-head">
+            <div class="call-who"><span class="mini-orb"></span><div><b>StudentCover adviser</b><small id="call-sub">Choose how you want to talk</small></div></div>
+            <div class="call-meta"><span class="rec" id="rec" hidden><i></i><span id="call-time">00:00</span></span><button class="ghost sm" id="mute" hidden aria-pressed="false">Mute</button><button class="ghost sm" id="voice-toggle" aria-pressed="true">Voice on</button><button class="ghost sm" id="end-call" hidden>End</button></div>
+          </div>
+          <div class="stage" id="stage" data-mode="idle">
+            <div class="orb" aria-hidden="true"></div>
+            <div class="wave" id="wave" aria-hidden="true"></div>
+            <p class="stage-label" id="stage-label">Ready when you are</p>
+            <p class="live-caption" id="live-caption"></p>
+            <div class="modes" id="modes">
+              <button class="mode" id="mode-voice" data-needs-key><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Voice call with AI</b><small>Speak naturally. Uses your OpenAI key.</small></button>
+              <button class="mode" id="mode-chat" data-needs-key><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></span><b>Chat with AI</b><small>Type freely. Uses your OpenAI key.</small></button>
+              <button class="mode" id="mode-guided"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>Guided questions</b><small>No key needed. Tap or type your answers.</small></button>
+            </div>
+            <p class="mode-note" id="mode-note">No key? <button class="link" id="add-key">Add your OpenAI key</button> or <button class="link" id="use-example">fill in an example student</button>.</p>
+          </div>
+          <div class="transcript" id="transcript" aria-live="polite"></div>
+          <div class="call-foot" id="call-foot" hidden>
+            <div class="quick" id="quick"></div>
+            <form id="type-form" class="type-form"><input id="type-input" placeholder="Type your answer…" autocomplete="off"><button class="ghost sm" type="button" id="dictate" title="Dictate" hidden><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="secondary sm">Send</button></form>
+            <button class="secondary sm" id="finish" hidden><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>Build my plan</button>
+          </div>
+        </div>
+        <aside class="casefile card">
+          <div class="cf-head"><small>Your case</small><h2>What StudentCover knows</h2><p>Every answer lands here once and is reused for every form. Click a fact to change it.</p></div>
+          <dl class="facts" id="facts"></dl>
+          <div class="cf-progress"><div class="bar"><i id="cf-bar"></i></div><span id="cf-count">0 of 8 facts</span></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 2 · Plan -->
+    <section class="view" id="view-plan" hidden>
+      <div class="empty-card card" id="plan-empty"><h2>Your plan appears after the consultation</h2><p>Talk to the adviser, or answer the guided questions. It takes about three minutes.</p><button class="primary" data-go="consult">Go to the adviser</button></div>
+      <div id="plan-body" hidden>
+        <div class="plan-hero card">
+          <div><small>Prepared from your consultation</small><h2 id="plan-title">Your plan for Switzerland</h2><p id="plan-lede"></p></div>
+          <div class="hero-route" id="hero-route"></div>
+        </div>
+        <div class="plan-grid" id="plan-grid"></div>
+        <p class="fineprint">Simplified rules from official sources (BAG, Canton of Zurich, SVA Zürich). Only the authority or an insurer can confirm your situation. Insurers shown are fictional.</p>
+      </div>
+    </section>
+
+    <!-- 3 · Requests -->
+    <section class="view" id="view-request" hidden>
+      <div class="empty-card card" id="req-empty"><h2>No request to prepare yet</h2><p id="req-empty-text">Finish the consultation first. StudentCover then prepares what your route needs.</p><button class="primary" data-go="consult" id="req-empty-cta">Go to the adviser</button></div>
+      <div id="req-body" hidden>
+        <ol class="stepper" id="stepper"><li data-s="1">Check answers</li><li data-s="2">Documents</li><li data-s="3">Submit in the official form</li><li data-s="4">Decision</li></ol>
+        <div class="request">
+          <div class="card form-card">
+            <div class="form-head"><span class="logo-chip" id="auth-chip">SVA</span><div><h2 id="form-title">Your SVA form, prepared</h2><p id="form-sub">Prepared from your consultation · in the step order of the official form</p></div><span class="pill ok">You submit it</span></div>
+            <p class="sva-note">The official form cannot be saved partway. Check every answer here and fill in the missing ones, then fill in the form and submit it in one go.</p>
+            <div id="form-groups"></div>
+          </div>
+          <aside class="card ready-card">
+            <h3>Attachments</h3>
+            <ul class="docs" id="req-docs"></ul>
+            <div class="readiness" id="readiness"></div>
+            <div class="actions">
+              <button class="secondary" id="btn-sheet"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>Pre-flight sheet (PDF)</button>
+              <button class="primary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></svg>Review and open the form</button>
+              <button class="secondary" id="btn-done" disabled><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>I’ve submitted it</button>
+            </div>
+            <p class="sva-fine">StudentCover prepares, you submit: the authority accepts applications only through its own online form. Files stay in this browser.</p>
+          </aside>
+        </div>
+      </div>
+      <div id="req-other" class="req-other"></div>
+    </section>
+
+    <!-- 4 · Inbox and adviser chat -->
+    <section class="view" id="view-case" hidden>
+      <div class="case">
+        <div class="case-main">
+          <div class="card case-head">
+            <span class="logo-chip" id="case-chip">SVA</span>
+            <div><h2 id="case-title">Your health insurance</h2><p id="case-ref">Nothing submitted yet</p></div>
+            <span class="pill" id="case-pill">Draft</span>
+          </div>
+          <div class="card"><h3 class="sec">Progress</h3><ol class="timeline" id="timeline"></ol><div class="sim" id="sim" hidden><span>Classroom simulation</span><button class="secondary sm" id="time-jump">Three weeks later: get the decision</button></div></div>
+          <div class="card"><h3 class="sec">Messages</h3><p class="msg-note">Authorities write to your email; your email forwards their messages here and StudentCover explains them. Insurers reply through the partner channel.</p><div id="messages" class="messages"></div></div>
+        </div>
+        <aside class="card chat">
+          <div class="chat-head"><span class="mini-orb"></span><div><b>Ask about your case</b><small id="chat-sub">Answers use your case</small></div></div>
+          <div class="chat-log" id="chat-log" aria-live="polite"></div>
+          <div class="chips" id="chips"></div>
+          <form class="chat-form" id="chat-form"><input id="chat-input" placeholder="Ask anything about your insurance…" autocomplete="off"><button class="primary sm" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg></button></form>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 5 · Documents -->
+    <section class="view" id="view-docs" hidden>
+      <div class="card"><h3 class="sec">Your documents</h3><ul class="doclib" id="doclib"></ul></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" hidden><span class="toast-ic" id="toast-ic"></span><div><b id="toast-title"></b><p id="toast-text"></p></div><button class="primary sm" id="toast-open">Open</button><button class="x" id="toast-x" aria-label="Dismiss">×</button></div>
+<div class="later" id="later" hidden><div class="later-card"><div class="cal"><small id="later-month">OCT</small><b id="later-day">19</b></div><p id="later-text">Three weeks later</p></div></div>
+
+<dialog id="dlg-settings" class="dlg settings">
+  <header><div><h2>AI settings</h2><p>Bring your own OpenAI API key to talk to the adviser by voice or chat.</p></div><button class="ghost sm" data-close>Close</button></header>
+  <form id="key-form" class="key-form">
+    <label class="field"><span>OpenAI API key</span><input id="key-input" type="password" placeholder="sk-…" autocomplete="off" spellcheck="false"></label>
+    <label class="check"><input type="checkbox" id="key-remember"><span>Remember on this device (otherwise it is forgotten when you close the tab)</span></label>
+    <details class="models"><summary>Models</summary>
+      <label class="field"><span>Voice model</span><input id="m-realtime" placeholder="gpt-realtime-2.1"></label>
+      <label class="field"><span>Chat model</span><input id="m-chat" placeholder="gpt-4.1-mini"></label>
+      <label class="field"><span>Voice</span><input id="m-voice" placeholder="marin"></label>
+    </details>
+    <p class="key-status" id="key-status" aria-live="polite"></p>
+    <footer><button type="button" class="ghost" id="key-clear">Remove key</button><button type="button" class="secondary" id="key-test">Test key</button><button class="primary" id="key-save">Save</button></footer>
+  </form>
+  <div class="privacy">
+    <b>Where your key and data go</b>
+    <ul>
+      <li>The key stays in this browser and is sent only to <code>api.openai.com</code>. There is no StudentCover server; this page is static files.</li>
+      <li>In AI mode, your answers and the case facts go to OpenAI under your key and your account’s data settings. Use a fictional student.</li>
+      <li>Usage is billed to your OpenAI account. A voice consultation costs cents, not dollars. Create a key with a spending limit at <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">platform.openai.com/api-keys ↗</a> and revoke it afterwards.</li>
+      <li>Without a key everything else works: guided questions, plan, requests, inbox and documents.</li>
+    </ul>
+  </div>
+  <div class="danger"><button class="ghost sm" id="reset-case">Reset my case</button></div>
+</dialog>
+
+<dialog id="dlg-fact" class="dlg"><header><div><h2 id="fact-title">Change</h2><p>Your plan and forms update straight away.</p></div><button class="ghost sm" data-close>Cancel</button></header>
+  <form id="fact-form" class="key-form"><div id="fact-fields"></div><footer><button class="primary">Save</button></footer></form></dialog>
+
+<dialog id="dlg-pdf" class="dlg wide"><header><div><h2 id="pdf-title">Pre-flight sheet</h2><p id="pdf-sub">Your answers in the order of the official form</p></div><button class="ghost sm" data-close>Close</button></header><iframe id="pdf-frame" title="PDF preview"></iframe></dialog>
+
+<dialog id="dlg-upload" class="dlg"><header><div><h2 id="up-title">Add a document</h2><p id="up-sub">The file stays in this browser. Only its name is used here.</p></div><button class="ghost sm" data-close>Cancel</button></header>
+  <div class="up-list" id="up-list"></div>
+  <label class="dropzone"><input type="file" id="up-file" accept=".pdf,.png,.jpg,.jpeg"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Upload from computer</span></label>
+</dialog>
+
+<dialog id="dlg-send" class="dlg share-dlg"><header><div><h2 id="send-title">Before you open the form</h2><p>What goes into the form, and what stays with you</p></div></header>
+  <div class="share" id="send-share"></div>
+  <label class="consent"><input type="checkbox" id="send-consent"><span>My answers are correct. I fill them into the official form and submit it myself.</span></label>
+  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok" disabled>Open the form</button></footer></dialog>
+
+<dialog id="dlg-done" class="dlg"><header><div><h2>Did you submit the form?</h2><p>Confirm only once the form shows it was sent. StudentCover then tracks your case.</p></div></header>
+  <footer><button class="ghost" data-close>Back</button><button class="primary" id="done-ok">Yes, I submitted it</button></footer></dialog>
+
+<dialog id="dlg-compare" class="dlg wide cmp-dlg"><header><div><h2 id="cmp-title">Compare offers</h2><p id="cmp-sub"></p></div><button class="ghost sm" data-close>Close</button></header>
+  <div id="cmp-body"></div></dialog>
+
+<dialog id="dlg-letter" class="dlg wide letter-dlg"><header><div><h2 id="letter-title">Letter</h2><p id="letter-sub"></p></div><div class="seg" id="letter-seg"><button id="lt-orig" aria-pressed="true">Original (German)</button><button id="lt-plain" aria-pressed="false">Explained in English</button></div><button class="ghost sm" data-close>Close</button></header>
+  <div class="letter" id="letter-body"></div></dialog>
+
+<audio id="remote-audio" autoplay hidden></audio>
+</body>
+</html>

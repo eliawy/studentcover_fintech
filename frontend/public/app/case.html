@@ -89,6 +89,7 @@
           <ul class="docs" id="req-docs"></ul>
           <div class="readiness" id="readiness"></div>
           <div class="actions">
+            <button class="secondary" id="btn-sheet"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/></svg>Pre-flight sheet (PDF)</button>
             <button class="primary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></svg>Review and open SVA form</button>
             <button class="secondary" id="btn-done" disabled><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>I’ve submitted it</button>
           </div>
@@ -107,7 +108,7 @@
             <span class="pill" id="case-pill">Draft</span>
           </div>
           <div class="card"><h3 class="sec">Progress</h3><ol class="timeline" id="timeline"></ol></div>
-          <div class="card"><h3 class="sec">Messages</h3><div id="messages" class="messages"></div></div>
+          <div class="card"><h3 class="sec">Messages</h3><p class="msg-note">SVA writes to your email. Your email forwards SVA’s messages here, and StudentCover explains them. Insurers reply through the partner channel.</p><div id="messages" class="messages"></div></div>
         </div>
         <aside class="card chat">
           <div class="chat-head"><span class="mini-orb"></span><div><b>Ask about your case</b><small>Answers use your case and official sources</small></div></div>
@@ -148,7 +149,7 @@
 <dialog id="dlg-compare" class="dlg wide cmp-dlg"><header><div><h2 id="cmp-title">Liability and household for your flat</h2><p id="cmp-sub">Four partner insurers · compared for what you told your adviser</p></div><button class="ghost sm" data-close>Close</button></header>
   <div id="cmp-body"></div></dialog>
 
-<dialog id="dlg-letter" class="dlg wide letter-dlg"><header><div><h2 id="letter-title">Verfügung</h2><p id="letter-sub"></p></div><div class="seg"><button id="lt-orig" aria-pressed="true">Original (German)</button><button id="lt-plain" aria-pressed="false">Explained in English</button></div><button class="ghost sm" data-close>Close</button></header>
+<dialog id="dlg-letter" class="dlg wide letter-dlg"><header><div><h2 id="letter-title">Verfügung</h2><p id="letter-sub"></p></div><div class="seg" id="letter-seg"><button id="lt-orig" aria-pressed="true">Original (German)</button><button id="lt-plain" aria-pressed="false">Explained in English</button></div><button class="ghost sm" data-close>Close</button></header>
   <div class="letter" id="letter-body"></div></dialog>
 
 <dialog id="dlg-update" class="dlg upd"><header><div class="u-head"><span class="logo-chip">SVA</span><div><h2>New application for SVA Zürich</h2><p>Your new job · submit once it has started</p></div></div><button class="ghost sm" data-close>Cancel</button></header>

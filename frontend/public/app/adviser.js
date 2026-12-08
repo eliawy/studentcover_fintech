@@ -385,9 +385,9 @@ el("call").onclick=async()=>{
   render();
   try {
     if(!/^https?:$/.test(location.protocol)) throw Error("Live voice requires the local demo server.");
-    const available=await fetch("/api/adviser").then(r=>r.json());
+    const available=await fetch("/api/adviser").then(r=>r.json()).catch(()=>({enabled:false}));
     if(current!==attempt)return;
-    if(!available.enabled)throw Error("Live voice needs a server API key. The guided rehearsal is ready.");
+    if(!available.enabled)throw Error("Live voice needs the local server with an API key. On the hosted site, use “Your own case” with your own key. The guided rehearsal is ready.");
     const mic=await navigator.mediaDevices.getUserMedia({audio:true});
     if(current!==attempt){mic.getTracks().forEach(t=>t.stop());return}
     stream=mic; window.studentCoverOrb?.input(mic); const pc=peer=new RTCPeerConnection();render();window.speechSynthesis?.cancel();
