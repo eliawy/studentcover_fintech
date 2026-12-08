@@ -88,3 +88,10 @@
 .nokey-banner b{color:#4a3a0c}
 .nk-ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#f0b429;color:#fff;font-weight:900}
 @media (max-width:860px){.nokey-banner{grid-template-columns:28px 1fr}.nokey-banner button{grid-column:1/-1;justify-self:start}}
+.nk-short{display:none}
+@media (max-width:860px){.nk-long{display:none}.nk-short{display:inline}.nokey-banner{grid-template-columns:24px 1fr auto;padding:10px 12px;font-size:13px}.nokey-banner button{grid-column:auto}.nk-ic{width:24px;height:24px}}
+[data-brand=AK]{background:linear-gradient(140deg,#0b6e4f,#21a179)!important;color:#fff!important}
+[data-brand=HC]{background:linear-gradient(140deg,#b4235a,#e0527e)!important;color:#fff!important}
+[data-brand=LH]{background:linear-gradient(140deg,#1d4ed8,#60a5fa)!important;color:#fff!important}
+[data-brand=RV]{background:linear-gradient(140deg,#7c2d12,#c2410c)!important;color:#fff!important}
+.toast-ic[data-kind=AK]{background:#21a179}.toast-ic[data-kind=HC]{background:#e0527e}.toast-ic[data-kind=LH]{background:#3b82f6}.toast-ic[data-kind=RV]{background:#c2410c}

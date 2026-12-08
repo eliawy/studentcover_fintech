@@ -428,7 +428,7 @@
       const text = `Here’s what that means for you. ${r.title}${r.deadline && r.kind !== "none" ? ", by " + R.fmt(r.deadline) : ""}. ${extra.length ? "I’ve also prepared " + [...new Set(extra)].slice(0, 3).join(", ") + "." : ""} Everything is in your plan.`;
       say("adv sum", text); if (st.mode === "guided") speak(text, "done");
     }
-    if (!keepCall) { clearInterval(timerId); setMode("idle", "Consultation complete"); $("type-input").placeholder = "Ask a follow-up question…"; }
+    if (!keepCall) { clearInterval(timerId); $("rec").hidden = true; $("back-modes").hidden = true; setMode("idle", "Consultation complete"); $("type-input").placeholder = "Ask a follow-up question…"; }
     $("finish").hidden = true;
     planButton(); renderChrome(); save();
   }
@@ -608,18 +608,20 @@
   /* ---------- comparisons (simulated partner channel) ---------- */
   const chf = n => "CHF " + n.toFixed(2);
   let cmpType = "liab";
-  function openCompare(type) { cmpType = type; renderCompare("list"); $("dlg-compare").showModal(); }
+  function openCompare(type) { cmpType = type; const rec = type === "basic" ? st.basic : st.liab; renderCompare(rec ? "done" : "list", rec?.id); $("dlg-compare").showModal(); }
+  const cmpSteps = n => `<ol class="cmp-steps">${["Compare", "Share and agree", "Sent"].map((t, i) => `<li class="${i < n ? "done" : i === n ? "now" : ""}"><i>${i < n ? "✓" : i + 1}</i>${t}</li>`).join("")}</ol>`;
+  const brandLogo = x => `<span class="cmp-logo" data-brand="${esc(x.short)}">${esc(x.short)}</span>`;
   function renderCompare(stage, id) {
     const basic = cmpType === "basic", L = basic ? R.basicOffers(st.f) : R.liabilityOffers(st.f), o = L.offers.find(x => x.id === id), body = $("cmp-body");
     const what = basic ? "Swiss basic health insurance" : "Liability and household";
     if (stage === "list") {
       $("cmp-title").textContent = what; $("cmp-sub").textContent = "Four partner insurers · compared for what you told your adviser";
-      const order = [...L.offers].sort((a, b) => (b.fits - a.fits) || a.monthly - b.monthly);
-      body.innerHTML = `<div class="cmp-needs">${L.needs.map(n => `<span>${icon("check")}${esc(n)}</span>`).join("")}</div>
-        <div class="cmp-list">${order.map(x => `<div class="cmp-row ${x.fits ? "" : "nofit"}"><span class="cmp-logo">${x.short}</span>
+      const order = [...L.offers].sort((a, b) => (b.fits - a.fits) || a.monthly - b.monthly), best = order.find(x => x.fits)?.id;
+      body.innerHTML = `${cmpSteps(0)}<div class="cmp-needs">${L.needs.map(n => `<span>${icon("check")}${esc(n)}</span>`).join("")}</div>
+        <div class="cmp-list">${order.map((x, i) => `<div class="cmp-row ${x.fits ? "" : "nofit"} ${x.id === best ? "best" : ""}" style="animation-delay:${i * 70}ms">${x.id === best ? '<span class="ribbon">Best match for you</span>' : ""}${brandLogo(x)}
           <div class="cmp-name"><b>${esc(x.insurer)}</b><small>${esc(x.product)}</small>${x.tag ? `<em class="${x.fits ? "" : "bad"}">${esc(x.tag)}</em>` : ""}</div>
           <ul class="cmp-cover">${x.cover.map(([t, v]) => `<li class="${v === false ? "no" : ""}"><i>${v === false ? "✕" : v ? "✓" : "·"}</i>${esc(t)}</li>`).join("")}</ul>
-          <div class="cmp-price"><b>${chf(x.monthly)}</b><small>per month</small></div>
+          <div class="cmp-price"><b>${chf(x.monthly)}</b><small>per month · CHF ${Math.round(x.monthly * 12).toLocaleString("de-CH")} a year</small></div>
           <button class="${x.fits ? "primary" : "ghost"} sm" data-pick="${x.id}">Choose</button></div>`).join("")}</div>
         <p class="cmp-fine">Ordered by fit, then price. Insurers, premiums and the partner channel are fictional in this prototype.${basic ? ' Real premiums: <a href="https://www.priminfo.admin.ch" target="_blank" rel="noopener">priminfo.admin.ch ↗</a>' : ""} StudentCover would earn a commission; it never changes the order.</p>`;
       body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => renderCompare("consent", b.dataset.pick));
@@ -629,14 +631,17 @@
       const f = st.f, sent = [["Name", f.name], ["Date of birth", st.p.dob ? R.fmt(st.p.dob) : "you add it in the insurer’s form"], ["Address", st.p.address || (f.town || "Zurich")], ["Start date", basic ? R.fmt(f.arrival) : R.fmt(today())]];
       if (!basic) sent.push(["Living situation", (f.housing || "") + (f.flatmates ? ", " + f.flatmates + " flatmates" : "")]);
       const kept = basic ? ["Your travel plans", "Your flat", "Your documents"] : ["Health insurance", "Residence permit", "Paid work", "Trips", "Your documents"];
-      body.innerHTML = `${o.fits ? "" : `<p class="cmp-warn">${icon("alert")}This offer doesn’t cover damage to your rented home.</p>`}
+      body.innerHTML = `${cmpSteps(1)}${o.fits ? "" : `<p class="cmp-warn">${icon("alert")}This offer doesn’t cover damage to your rented home.</p>`}
         <div class="share">${shareView(sent.map(([k, v]) => `${esc(k)}: <b>${esc(v)}</b>`), kept, o.insurer)}</div>
         <label class="consent"><input type="checkbox" id="cmp-consent"><span>I agree that StudentCover sends these details to ${esc(o.insurer)} to apply for this policy.</span></label>
-        <footer><button class="ghost" id="cmp-back">Back to offers</button><button class="primary" id="cmp-send" disabled>Send application</button></footer>`;
+        <footer id="cmp-foot"><button class="ghost" id="cmp-back">Back to offers</button><button class="primary" id="cmp-send" disabled>Send application</button></footer>`;
       $("cmp-consent").onchange = e => { $("cmp-send").disabled = !e.target.checked; };
       $("cmp-back").onclick = () => renderCompare("list");
       $("cmp-send").onclick = () => {
-        $("cmp-send").disabled = true; $("cmp-send").textContent = "Sending…";
+        $("cmp-consent").disabled = true;
+        const prog = ["Checking your answers", "Sending only the " + sent.length + " fields you agreed to", o.insurer + " confirms receipt"];
+        $("cmp-foot").outerHTML = `<div class="cmp-progress">${prog.map(t => `<div><i></i>${esc(t)}</div>`).join("")}</div>`;
+        body.querySelectorAll(".cmp-progress div").forEach((r, i) => { setTimeout(() => r.classList.add("run"), i * 520); setTimeout(() => r.classList.add("ok"), i * 520 + 460); });
         setTimeout(() => {
           const rec = { id: o.id, insurer: o.insurer, short: o.short, product: o.product, monthly: o.monthly, ref: o.short + "-" + today().slice(0, 4) + "-" + String(Math.floor(10000 + Math.random() * 89999)), date: today() };
           if (basic) st.basic = rec; else st.liab = rec;
@@ -644,16 +649,21 @@
             en: [`${o.insurer} received your application.`, `Reference ${rec.ref}. Your policy documents follow by email, usually within two working days.`, basic ? `Cover starts on ${R.fmt(st.f.arrival)}, the day you arrived, because you applied within three months.` : "You are covered once the insurer confirms your policy, not before.", "This insurer is fictional; nothing was sent anywhere."] });
           save(); renderCompare("done", o.id); renderPlan(); renderRequest(); renderChrome();
           toast(o.short, "Application received by " + o.insurer, "Reference " + rec.ref + ". Your policy follows by email.", () => go("case"));
-        }, 1000);
+        }, prog.length * 520 + 350);
       };
     } else {
       const rec = basic ? st.basic : st.liab;
       $("cmp-title").textContent = "Application sent"; $("cmp-sub").textContent = o.insurer + " · " + o.product;
-      body.innerHTML = `<div class="cmp-done"><span class="ok-ic">${icon("check")}</span><h3>${esc(o.insurer)} received your application</h3>
-        <p>Reference ${esc(rec.ref)}. Your policy documents follow by email, usually within two working days.</p>
-        <p class="muted">You are covered once ${esc(o.insurer)} confirms your policy, not before.</p>
-        <button class="primary" data-close-cmp>Back to your plan</button></div>`;
+      body.innerHTML = `${cmpSteps(3)}<div class="cmp-done"><span class="ok-ic">${icon("check")}</span><h3>${esc(o.insurer)} received your application</h3>
+        <p class="muted">${basic ? "Cover is backdated to " + esc(R.fmt(st.f.arrival)) + ", the day you arrived, because you applied within three months." : "You are covered once " + esc(o.insurer) + " confirms your policy, not before."}</p></div>
+        <div class="receipt">
+          <div class="rc-head">${brandLogo(o)}<div><b>${esc(o.insurer)} · ${esc(o.product)}</b><small>via StudentCover’s partner channel (simulated)</small></div><span class="pill ok">Received</span></div>
+          <dl><div><dt>Reference</dt><dd>${esc(rec.ref)}</dd></div><div><dt>Premium</dt><dd>${chf(o.monthly)} / month</dd></div><div><dt>Start</dt><dd>${esc(basic ? R.fmt(st.f.arrival) : R.fmt(rec.date))}</dd></div><div><dt>Sent</dt><dd>${esc(R.fmt(rec.date))}</dd></div></dl>
+          <ol class="rc-next"><li class="done"><i>✓</i><b>Application received</b><small>${esc(R.fmt(rec.date))}</small></li><li><i>2</i><b>Policy documents by email</b><small>Usually within two working days</small></li><li><i>3</i><b>${basic ? "Show your policy to SVA if asked" : "You are covered"}</b><small>${basic ? "Your Swiss cover meets the obligation" : "From the start date on your policy"}</small></li></ol>
+        </div>
+        <footer class="cmp-done-foot"><button class="ghost" data-inbox>Open inbox</button><button class="primary" data-close-cmp>Back to your plan</button></footer>`;
       body.querySelector("[data-close-cmp]").onclick = () => $("dlg-compare").close();
+      body.querySelector("[data-inbox]").onclick = () => { $("dlg-compare").close(); $("toast").hidden = true; go("case"); };
     }
   }
 
@@ -685,7 +695,7 @@
     for (const h of st.history) items.unshift(["change", "Earlier application replaced", `${h.ref || "Draft"} · your situation changed`, h.sentAt ? R.fmt(h.sentAt) : ""]);
     $("timeline").innerHTML = items.map(([c, t, s, time]) => `<li class="tl ${c}"><i>${c === "done" ? "✓" : c === "change" ? "!" : c === "now" ? "●" : ""}</i><div><b>${esc(t)}</b><small>${esc(s)}</small></div><time>${esc(time)}</time></li>`).join("");
     $("sim").hidden = !(st.received && !st.decision && r.kind === "exemption");
-    $("messages").innerHTML = st.inbox.length ? st.inbox.map(m => `<button class="mail ${m.unread ? "unread" : ""}" data-mail="${esc(m.id)}"><span class="from" style="${m.from === "SC" ? "background:var(--blue)" : m.from !== "SVA Zürich" ? "background:#2b4fa8" : ""}">${esc(m.from === "SVA Zürich" ? "SVA" : m.from)}</span><div><b>${esc(m.subject)}</b><small>${esc(m.sm || "")} · ${R.fmt(m.date)}</small></div><span class="tag">${m.unread ? "New" : ""}</span></button>`).join("")
+    $("messages").innerHTML = st.inbox.length ? st.inbox.map(m => `<button class="mail ${m.unread ? "unread" : ""}" data-mail="${esc(m.id)}"><span class="from" data-brand="${esc(m.from)}" style="${m.from === "SC" ? "background:var(--blue)" : m.from !== "SVA Zürich" ? "background:#2b4fa8" : ""}">${esc(m.from === "SVA Zürich" ? "SVA" : m.from)}</span><div><b>${esc(m.subject)}</b><small>${esc(m.sm || "")} · ${R.fmt(m.date)}</small></div><span class="tag">${m.unread ? "New" : ""}</span></button>`).join("")
       : '<p class="empty">Replies from authorities and insurers appear here, explained in plain English.</p>';
     $("messages").querySelectorAll("[data-mail]").forEach(b => b.onclick = () => openLetter(b.dataset.mail));
   }
@@ -791,7 +801,7 @@
   /* ---------- toast ---------- */
   let toastAction;
   function toast(ic, title, text, action) {
-    $("toast-ic").textContent = ic === "SVA Zürich" ? "SVA" : ic; $("toast-ic").dataset.kind = ic === "SVA" || ic === "SVA Zürich" ? "" : "SC"; $("toast-title").textContent = title; $("toast-text").textContent = text;
+    $("toast-ic").textContent = ic === "SVA Zürich" ? "SVA" : ic; $("toast-ic").dataset.kind = ic === "SVA" || ic === "SVA Zürich" ? "" : /^(KI|LD|UF|NH|AK|HC|LH|RV)$/.test(ic) ? ic : "SC"; $("toast-title").textContent = title; $("toast-text").textContent = text;
     $("toast-open").hidden = !action; toastAction = action; $("toast").hidden = false;
     clearTimeout(toast.t); toast.t = setTimeout(() => { $("toast").hidden = true; }, 9000);
   }
@@ -849,6 +859,7 @@
     if (st.consultDone) $("type-input").placeholder = "Ask a follow-up question…";
     if (!st.consultDone && st.mode === "voice") st.mode = "chat";
   }
+  if (new URLSearchParams(location.search).has("example")) { history.replaceState(null, "", location.pathname); if (!st.consultDone) setTimeout(() => $("use-example").click(), 300); }
   const startView = location.hash.slice(1);
   history.replaceState({ view: titles[startView] ? startView : st.view || "consult" }, "", "#" + (titles[startView] ? startView : st.view || "consult"));
   go(titles[startView] ? startView : st.view || "consult", true);

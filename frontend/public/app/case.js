@@ -523,7 +523,7 @@
         </div>
         <footer class="cmp-done-foot"><button class="ghost" data-inbox>Open inbox</button><button class="primary" data-close-cmp>Back to your plan</button></footer>`;
       body.querySelector("[data-close-cmp]").onclick = () => $("dlg-compare").close();
-      body.querySelector("[data-inbox]").onclick = () => { $("dlg-compare").close(); go("case"); };
+      body.querySelector("[data-inbox]").onclick = () => { $("dlg-compare").close(); $("toast").hidden = true; go("case"); };
     }
   }
 
