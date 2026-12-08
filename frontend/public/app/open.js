@@ -1,4 +1,4 @@
-// StudentCover for your own case: the same screens as the Nicolas presentation (case.html), driven by the
+// StudentCover for your own case: the same screens as the presentation case, driven by the
 // student's own answers. Three ways to talk: live voice or chat with the visitor's own OpenAI key, or guided
 // questions without any key. Everything is stored in this browser only.
 (() => {

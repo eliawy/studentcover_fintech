@@ -15,7 +15,7 @@ function showCampus() {
   document.querySelector("#cert-status").textContent = "";
   { certButton.disabled = false; certButton.textContent = "Get my certificate"; const m = certRow.querySelector(".circle, .check"); m.className = "circle sc-step-glyph"; m.innerHTML = StudentCoverIcons.mark("review"); }
   document.querySelector(".active small").textContent = pilotNote;
-  document.querySelector("#launch").href = "../app/index.html?from=" + campusPicker.value;
+  document.querySelector("#launch").href = "../app/open.html?from=" + campusPicker.value;
   document.title = name + " · Pre-arrival checklist (demo)";
   document.body.classList.toggle("uzh", isUZH);
   document.querySelector("#task1").textContent = isUZH ? "Submit application and pay the fee" : "Accept admission offer";
@@ -39,7 +39,7 @@ certButton.addEventListener("click", async () => {
       enrolmentStatus: "Enrolled",
       studyEnd: isUZH ? "2029-02-28" : "2030-07-31"
     });
-    document.querySelector("#launch").href = "../app/index.html?from=" + campusPicker.value + "#wallet=" + encodeURIComponent(walletToken);
+    document.querySelector("#launch").href = "../app/open.html?from=" + campusPicker.value + "#wallet=" + encodeURIComponent(walletToken);
     document.querySelector(".active small").textContent = "Pilot welcome link · Your certificate comes along inside the link. It is not sent to any server in this demo.";
     const mark = certRow.querySelector(".circle, .check");
     mark.className = "check sc-step-glyph"; mark.innerHTML = StudentCoverIcons.mark("check");
