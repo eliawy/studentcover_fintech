@@ -21,7 +21,7 @@
 
   const fresh = () => ({
     view: "consult", facts: {}, flags: {}, transcript: [], consultDone: false,
-    docs: { ehic: true, enrol: false, contract: false }, enrolName: "", liab: null,
+    docs: { ehic: true, enrol: false, contract: false }, enrolName: "", liab: null, opened: false,
     sent: false, received: false, decision: false, update: null, chat: [], jobStep: 0,
     unread: 0, planSeen: false
   });
@@ -67,7 +67,7 @@
     const dm = $("deadline-mini");
     dm.hidden = !st.consultDone;
     if (st.decision) dm.innerHTML = "<small>Exemption valid until</small><b>13 Feb 2027</b><span>Reminder on 30 Jan</span>";
-    else if (st.sent) dm.innerHTML = "<small>Application</small><b>With SVA Zürich</b><span>Sent 28 Sep 2026</span>";
+    else if (st.sent) dm.innerHTML = "<small>Application</small><b>With SVA Zürich</b><span>Submitted 28 Sep 2026</span>";
     else dm.innerHTML = "<small>Next deadline</small><b>14 Dec 2026</b><span>Health insurance</span>";
   }
   $("bell").onclick = () => { if (st.sent) go("case"); };
@@ -376,7 +376,7 @@
     const g = $("plan-grid");
     g.innerHTML = S.plan.map((p, i) => {
       const cls = p.id === "sva" ? "primary-card" : p.id === "liability" ? "wide" : "";
-      const status = p.id === "sva" && st.sent ? (st.decision ? "Approved" : "Sent to SVA") : p.id === "liability" && st.liab ? "Application sent" : p.status;
+      const status = p.id === "sva" && st.sent ? (st.decision ? "Approved" : "Submitted to SVA") : p.id === "liability" && st.liab ? "Application sent" : p.status;
       const pillCls = /Ready|Sent|Approved|Tracked/.test(status) ? "ok" : p.tone === "warn" ? "warn" : "blue";
       const filled = p.id === "sva" ? `<div class="offers"><div class="offer"><b>15 fields filled from your call</b><span>✓</span><small>Name, stay, insurer, EHIC, employment, route</small></div><div class="offer" style="background:#fff8ea"><b>1 document still needed</b><span>!</span><small>Enrolment confirmation from UZH</small></div></div>` : "";
       const lo = S.liability.offers;
@@ -416,7 +416,8 @@
     const ok = checks.filter(c => c[1]).length;
     $("readiness").innerHTML = `<div class="meter"><span>Readiness check</span><span>${ok} of ${checks.length}</span></div>` + checks.map(([t, v]) => `<div class="row ${v ? "" : "no"}"><i>${v ? "✓" : "!"}</i>${t}</div>`).join("");
     $("btn-send").disabled = ok < checks.length || st.sent;
-    if (st.sent) $("btn-send").innerHTML = icon("check") + "Sent to SVA Zürich";
+    $("btn-done").disabled = !st.opened || st.sent;
+    if (st.sent) $("btn-done").innerHTML = icon("check") + "Submitted to SVA Zürich";
     const done = [true, st.docs.enrol, st.sent, st.received];
     let nowSet = false;
     document.querySelectorAll("#stepper li").forEach((li, i) => { li.className = done[i] ? "done" : !nowSet ? (nowSet = true, "now") : ""; });
@@ -444,15 +445,17 @@
 
   // What a recipient gets and what stays with the student, shown before anything is sent.
   const shareView = (sent, kept, who) => `<div class="share-col"><h4>${who} receives</h4><ul>${sent.map(t => `<li><i>✓</i>${t}</li>`).join("")}</ul></div><div class="share-col kept"><h4>Stays with you</h4><ul>${kept.map(t => `<li><i>–</i>${t}</li>`).join("")}</ul></div>`;
-  // Prototype: the partner interface to SVA is assumed and simulated locally; nothing leaves this laptop.
+  // SVA only accepts its own online form: show what goes into it, then open it; the student submits there.
   $("btn-send").onclick = () => {
     $("send-share").innerHTML = shareView(S.svaShare.sent, S.svaShare.kept, "SVA Zürich");
     $("send-consent").checked = false; $("send-ok").disabled = true;
     $("dlg-send").showModal();
   };
   $("send-consent").onchange = e => { $("send-ok").disabled = !e.target.checked; };
-  $("send-ok").onclick = () => {
-    $("dlg-send").close(); st.sent = true; save(); renderRequest();
+  $("send-ok").onclick = () => { $("dlg-send").close(); window.open(S.sva.url, "_blank", "noopener"); st.opened = true; save(); renderRequest(); };
+  $("btn-done").onclick = () => $("dlg-done").showModal();
+  $("done-ok").onclick = () => {
+    $("dlg-done").close(); st.sent = true; save(); renderRequest();
     go("case");
     setTimeout(() => { st.received = true; if (st.view !== "case") st.unread++; save(); renderCase(); renderChrome(); toast("SVA", "SVA Zürich confirmed receipt", "Reference KVG-2026-48213. Nothing for you to do.", () => openLetter("receipt")); }, 4200);
   };
@@ -474,11 +477,11 @@
           <ul class="cmp-cover">${x.cover.map(([t, v]) => `<li class="${v === false ? "no" : ""}"><i>${v === false ? "✕" : v ? "✓" : "·"}</i>${esc(t)}</li>`).join("")}</ul>
           <div class="cmp-price"><b>${chf(x.monthly)}</b><small>per month</small></div>
           <button class="${x.fits ? "primary" : "ghost"} sm" data-pick="${x.id}">Choose</button></div>`).join("")}</div>
-        <p class="cmp-fine">Ordered by fit, then price. StudentCover earns a commission from partner insurers; it never changes the order. Insurers in this prototype are invented.</p>`;
+        <p class="cmp-fine">Ordered by fit, then price. StudentCover earns a commission from partner insurers; it never changes the order. Insurers and the partner channel are simulated in this prototype.</p>`;
       body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => renderCompare("consent", b.dataset.pick));
     } else if (stage === "consent") {
       $("cmp-title").textContent = "Apply with " + o.insurer;
-      $("cmp-sub").textContent = `${o.product} · ${chf(o.monthly)} per month · through StudentCover’s partner interface`;
+      $("cmp-sub").textContent = `${o.product} · ${chf(o.monthly)} per month · sent through StudentCover’s partner channel (simulated)`;
       body.innerHTML = `${o.fits ? "" : `<p class="cmp-warn">${icon("alert")}This offer doesn’t cover damage to your rented flat.</p>`}
         <div class="share">${shareView(L.sent.map(([k, v]) => `${k}: <b>${esc(v)}</b>`), L.kept, o.insurer)}</div>
         <label class="consent"><input type="checkbox" id="cmp-consent"><span>I agree that StudentCover sends these details to ${esc(o.insurer)} to apply for this policy.</span></label>
@@ -512,7 +515,7 @@
     pill.textContent = status[0]; pill.className = "pill " + status[1];
     const items = [
       ["done", "Application prepared", "From your consultation", "28 Sep"],
-      [st.sent ? "done" : "next", "Approved by you and sent", "Partner interface · with EHIC and enrolment confirmation", st.sent ? "28 Sep · 14:12" : ""],
+      [st.sent ? "done" : "next", "Submitted by you", "SVA’s online form, with EHIC and enrolment confirmation", st.sent ? "28 Sep · 14:12" : ""],
       [st.received ? "done" : st.sent ? "now" : "next", "Received by SVA Zürich", st.received ? "Reference KVG-2026-48213" : "Waiting for confirmation", st.received ? "28 Sep · 14:13" : ""],
       [st.decision ? "done" : st.received ? "now" : "next", "Under review", st.decision ? "Reviewed by SVA" : "Your German insurance covers you meanwhile. Nothing to do.", ""],
       [st.decision ? "done" : "next", "Decision", st.decision ? "Exemption approved until 13 Feb 2027" : "SVA decides", st.decision ? "19 Oct" : ""]
@@ -642,18 +645,18 @@
         : `<div class="u-file"><span class="u-ic">${icon("upload")}</span><div><b>Employment contract</b><small>SVA needs it to reassess your exemption · PDF or photo</small></div><button class="primary sm" id="up-contract">${icon("upload")}Upload</button></div>`);
     const b = $("up-contract"); if (b) b.onclick = () => openUpload("contract");
     $("update-send").disabled = !has || !!st.update;
-    $("update-note").textContent = has ? "Ready to send. You stay insured with the TK while SVA reassesses." : "Add your contract to send the update.";
+    $("update-note").textContent = has ? "Report these three changes to SVA with your contract. You stay insured with the TK while SVA reassesses." : "Add your contract to prepare the update.";
   }
   function openUpdate() { renderUpdate(); $("dlg-update").showModal(); }
   $("update-send").onclick = () => {
     st.update = { sentAt: "20 Oct · 09:41" }; save(); $("dlg-update").close(); renderCase(); document.body.dataset.updated = "1";
-    reply("Sent. SVA Zürich now has your new job and contract, and will reassess your exemption. You stay insured with the TK meanwhile. I’ll tell you when SVA replies.", 700);
-    toast("SC", "Update sent to SVA Zürich", "New job reported with your contract.", null);
+    reply("Noted as reported. SVA Zürich will reassess your exemption with your new job and contract. You stay insured with the TK meanwhile. I’ll tell you when SVA replies.", 700);
+    toast("SC", "Update reported to SVA Zürich", "New job reported with your contract.", null);
   };
 
   /* ---------- documents ---------- */
   function renderDocs() {
-    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Application sent to SVA Zürich", "SVA_exemption_application.json", st.sent], ["Application to " + (st.liab ? st.liab.insurer : ""), "Liability_household_application.json", !!st.liab], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
+    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Your answers for SVA’s form (copy)", "SVA_exemption_answers.json", st.sent], ["Application to " + (st.liab ? st.liab.insurer : ""), "Liability_household_application.json", !!st.liab], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
     $("doclib").innerHTML = items.filter(i => i[2]).map(([l, n]) => `<li class="doc"><span class="ic">${icon("doc")}</span><div><b>${l}</b><small>${esc(n)}</small></div><span class="pill ok">Stored</span></li>`).join("");
   }
 

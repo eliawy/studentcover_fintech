@@ -48,7 +48,7 @@ window.SCStory = (() => {
 
   const plan = [
     { id: "sva", tone: "main", icon: "shield", kicker: "Health insurance · required", title: "Exemption application for SVA Zürich",
-      body: "Keep your German TK cover. Your application is prepared from this conversation. You check it, and StudentCover sends it to SVA through its partner interface.", status: "Ready to check", due: "Due 14 Dec 2026", cta: "Check application" },
+      body: "Keep your German TK cover. Your answers for SVA\u2019s online form are prepared from this conversation. You check them and submit the form yourself.", status: "Ready to check", due: "Due 14 Dec 2026", cta: "Prepare SVA form" },
     { id: "liability", tone: "", icon: "umbrella", kicker: "Liability and household", title: "Cover for your shared flat",
       body: "Your parents’ policy may not cover damage to a rented flat in Switzerland. Four partner insurers, compared for your flat.", status: "4 offers", cta: "Compare offers" },
     { id: "travel", tone: "warn", icon: "plane", kicker: "Travel · Laax ski weekend", title: "Mountain rescue is only partly covered",
@@ -99,14 +99,15 @@ window.SCStory = (() => {
     ]
   };
 
-  // Prototype assumption: SVA Zürich and the insurers below accept applications from StudentCover through a
-  // partner interface. Today SVA only accepts its own online form (walked through on 7 Dec 2026, see sva.url).
+  // SVA Zürich accepts applications only through its own online form (walked through on 7 Dec 2026, see sva.url):
+  // StudentCover prepares the answers and the student submits. Shown before SVA's form is opened.
   const svaShare = {
     sent: ["Your answers on this page", "EHIC, front and back", "Enrolment confirmation from UZH"],
     kept: ["Your flat and flatmates", "Your trips and travel cover", "Your liability insurance", "Offers you compare"]
   };
 
-  // Liability and household for the shared flat. Insurers are invented. Premiums are placeholders in the range of
+  // Liability and household for the shared flat, sent through a simulated partner channel (the registered-
+  // intermediary route that comparison services use). Insurers are invented. Premiums are placeholders in the range of
   // published Swiss offers (liability alone from about CHF 100 a year); Kestrel matches the CHF 150 a year in the thesis model (§4.3).
   // Order: offers that cover what Nicolas needs first, then by price. Commission does not change the order.
   const liability = {

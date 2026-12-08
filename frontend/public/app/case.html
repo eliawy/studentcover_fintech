@@ -77,11 +77,11 @@
 
     <!-- 3 · Request -->
     <section class="view" id="view-request" hidden>
-      <ol class="stepper" id="stepper"><li data-s="1">Check answers</li><li data-s="2">Documents</li><li data-s="3">Approve and send</li><li data-s="4">With SVA</li></ol>
+      <ol class="stepper" id="stepper"><li data-s="1">Check answers</li><li data-s="2">Documents</li><li data-s="3">Submit in SVA’s form</li><li data-s="4">With SVA</li></ol>
       <div class="request">
         <div class="card form-card">
-          <div class="form-head"><span class="logo-chip">SVA</span><div><h2>Your application for SVA Zürich</h2><p>Prepared from your call · in the order SVA asks for it</p></div><span class="pill ok" id="only-needed">Only what SVA needs</span></div>
-          <p class="sva-note">Check every answer. Nothing goes to SVA until you approve it.</p>
+          <div class="form-head"><span class="logo-chip">SVA</span><div><h2>Your SVA form, prepared</h2><p>Prepared from your call · in the step order of SVA’s online form</p></div><span class="pill ok" id="only-needed">You submit it</span></div>
+          <p class="sva-note">SVA’s form cannot be saved partway. Check every answer here, then fill in the form and submit it in one go.</p>
           <div id="form-groups"></div>
         </div>
         <aside class="card ready-card">
@@ -89,9 +89,10 @@
           <ul class="docs" id="req-docs"></ul>
           <div class="readiness" id="readiness"></div>
           <div class="actions">
-            <button class="primary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>Review and send to SVA</button>
+            <button class="primary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></svg>Review and open SVA form</button>
+            <button class="secondary" id="btn-done" disabled><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>I’ve submitted it</button>
           </div>
-          <p class="sva-fine">Prototype: a partner interface with SVA is assumed. Today SVA accepts applications only through its own online form.</p>
+          <p class="sva-fine">StudentCover prepares, you submit: SVA accepts applications only through its own online form.</p>
         </aside>
       </div>
     </section>
@@ -136,10 +137,13 @@
   <label class="dropzone"><input type="file" id="up-file" accept=".pdf,.png,.jpg,.jpeg"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Upload from computer</span></label>
 </dialog>
 
-<dialog id="dlg-send" class="dlg share-dlg"><header><div><h2>Send to SVA Zürich</h2><p>Through StudentCover’s partner interface · only what SVA needs</p></div></header>
+<dialog id="dlg-send" class="dlg share-dlg"><header><div><h2>Before you open SVA’s form</h2><p>What goes into SVA’s form, and what stays with you</p></div></header>
   <div class="share" id="send-share"></div>
-  <label class="consent"><input type="checkbox" id="send-consent"><span>My answers are correct, and I agree that StudentCover sends them to SVA Zürich.</span></label>
-  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok" disabled>Send to SVA</button></footer></dialog>
+  <label class="consent"><input type="checkbox" id="send-consent"><span>My answers are correct. I fill them into SVA’s form and submit it myself.</span></label>
+  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok" disabled>Open SVA form</button></footer></dialog>
+
+<dialog id="dlg-done" class="dlg"><header><div><h2>Did you submit the form?</h2><p>Confirm only once SVA’s form shows it was sent. StudentCover then tracks your case.</p></div></header>
+  <footer><button class="ghost" data-close>Back</button><button class="primary" id="done-ok">Yes, I submitted it</button></footer></dialog>
 
 <dialog id="dlg-compare" class="dlg wide cmp-dlg"><header><div><h2 id="cmp-title">Liability and household for your flat</h2><p id="cmp-sub">Four partner insurers · compared for what you told your adviser</p></div><button class="ghost sm" data-close>Close</button></header>
   <div id="cmp-body"></div></dialog>
@@ -149,7 +153,7 @@
 
 <dialog id="dlg-update" class="dlg upd"><header><div class="u-head"><span class="logo-chip">SVA</span><div><h2>Update for SVA Zürich</h2><p>Your new job · Reference KVG-2026-48213</p></div></div><button class="ghost sm" data-close>Cancel</button></header>
   <div class="diff" id="diff"></div>
-  <footer><span class="u-note" id="update-note"></span><button class="ghost" data-close>Later</button><button class="primary" id="update-send" disabled>Send update to SVA</button></footer></dialog>
+  <footer><span class="u-note" id="update-note"></span><button class="ghost" data-close>Later</button><button class="primary" id="update-send" disabled>Mark as reported to SVA</button></footer></dialog>
 
 <div class="presenter" id="presenter" hidden>
   <b>Shortcuts</b>
