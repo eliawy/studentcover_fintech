@@ -234,11 +234,12 @@
   function setPaused(on) {
     if (on === paused || st.consultDone || turn < 0) return;
     paused = on;
-    $("pause").textContent = on ? "Resume" : "Pause"; $("pause").setAttribute("aria-pressed", on);
+    $("pause").querySelector("span").textContent = on ? "Resume consultation" : "Pause consultation"; $("pause").setAttribute("aria-pressed", on);
+    if (on) micOff(); else micOn();
     stage.dataset.paused = on ? "1" : "";
     if (on) {
       pausedAt = Date.now(); clearInterval(timerId);
-      if (mode === "listening") { stopListening(); caption.textContent = ""; listenPaused = true; setMode("paused", "Paused"); }
+      if (mode === "listening") { stopListening(); caption.textContent = ""; listenPaused = true; setMode("paused", "Paused · microphone off"); }
     } else {
       timerStart += Date.now() - pausedAt; tick(); timerId = setInterval(tick, 1000);
       if (listenPaused) { listenPaused = false; setMode("listening", "Your turn · listening"); waiting = true; listen(); }
@@ -291,6 +292,16 @@
   });
   function stopListening() { waiting = false; clearTimeout(settleTimer); if (recog && recogActive) try { recog.abort(); } catch {} recogActive = false; }
 
+  // Pause turns the microphone fully off (Chrome's mic indicator goes out); resume asks for it again.
+  function micOff() { stopListening(); mic?.getTracks().forEach(t => t.stop()); mic = null; analyser = null; }
+  async function micOn() {
+    if (mic || liveEnded) return;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+      if (audioCtx) { const src = audioCtx.createMediaStreamSource(mic); analyser = audioCtx.createAnalyser(); analyser.fftSize = 1024; samples = new Uint8Array(analyser.fftSize); src.connect(analyser); }
+    } catch {}
+  }
+  let liveEnded = false;
   async function startCall() {
     // Create and resume audio inside the click, so Chrome lets it run.
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume(); } catch {}
@@ -368,37 +379,29 @@
 
   async function skip() {
     if (skipping || st.consultDone || turn < 0) return;
-    skipping = true; stopListening(); if (paused) { paused = false; $("pause").textContent = "Pause"; stage.dataset.paused = ""; timerStart += Date.now() - pausedAt; tick(); timerId = setInterval(tick, 1000); pauseWaiters.splice(0).forEach(r => r()); } if (window.speechSynthesis) speechSynthesis.cancel(); playFile.current?.pause(); avatar.dataset.talking = ""; $("skip").hidden = true;
+    skipping = true; stopListening(); if (paused) { paused = false; $("pause").querySelector("span").textContent = "Pause consultation"; $("pause").setAttribute("aria-pressed", false); stage.dataset.paused = ""; timerStart += Date.now() - pausedAt; tick(); timerId = setInterval(tick, 1000); pauseWaiters.splice(0).forEach(r => r()); } if (window.speechSynthesis) speechSynthesis.cancel(); playFile.current?.pause(); avatar.dataset.talking = ""; $("skip").hidden = true;
     setMode("thinking", "Completing from your profile…"); caption.textContent = "";
     for (let i = answered; i < S.turns.length; i++) {
       const t = S.turns[i];
-      if (i > lastShown) { st.transcript.push(["adv", "Adviser", t.q]); bubble("adv", "Adviser", t.q); await sleep(260); }
+      if (i > lastShown && !liveEnded) { st.transcript.push(["adv", "Adviser", t.q]); bubble("adv", "Adviser", t.q); await sleep(260); }
       st.transcript.push(["profile", "From your profile", t.a]); bubble("profile", "From your profile", t.a);
       apply(t); await sleep(420);
     }
     turn = S.turns.length; answered = S.turns.length;
-    skipping = false; finish();
+    skipping = false; finish(liveEnded);
   }
   $("skip").onclick = skip;
 
   // After the arrival answer the live part is over: microphone off, no further adviser voice.
-  // The remaining facts come from the profile in one quiet step, then the plan button.
-  async function endLive() {
+  // Nothing fills in by itself: the presenter presses "Complete with my profile answers" when ready.
+  function endLive() {
     if (skipping || st.consultDone) return;
-    skipping = true; stopListening(); recog = null;
-    mic?.getTracks().forEach(t => t.stop()); mic = null; analyser = null;
+    liveEnded = true; micOff(); recog = null;
     if (window.speechSynthesis) speechSynthesis.cancel(); playFile.current?.pause(); avatar.dataset.talking = "";
-    $("skip").hidden = true; $("type-form").hidden = true; $("pause").hidden = true;
+    $("type-form").hidden = true; $("pause").hidden = true;
+    const sk = $("skip"); sk.hidden = false; sk.classList.add("primary"); sk.classList.remove("secondary");
     stage.dataset.ended = "1";
-    setMode("thinking", "Thanks Nicolas, that’s all I need. Completing the rest from your profile…"); caption.textContent = "";
-    await sleep(500);
-    for (let i = answered; i < S.turns.length; i++) {
-      const t = S.turns[i];
-      st.transcript.push(["profile", "From your profile", t.a]); bubble("profile", "From your profile", t.a);
-      apply(t); await sleep(380);
-    }
-    turn = S.turns.length; answered = S.turns.length;
-    skipping = false; finish(true);
+    setMode("paused", "Microphone off · press “Complete with my profile answers”"); caption.textContent = "";
   }
   $("pause").onclick = () => setPaused(!paused);
 

@@ -508,3 +508,9 @@ kbd{font:700 11px Manrope;background:#ffffff22;padding:1px 6px;border-radius:5px
 .rec.ended i{animation:none;background:#9aa1b5}
 @media (max-height:760px){.call.live .orb{width:58px}.call.live .stage{padding:12px 16px 10px}}
 .call.live .adviser-video{width:min(320px,100%)}
+.foot-actions{display:flex;gap:10px;flex-wrap:wrap;margin-left:auto}
+.foot-actions svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+#pause{display:inline-flex;align-items:center;gap:6px}
+#pause[hidden]{display:none}
+#pause[aria-pressed=true]{background:#fff3dc;color:#8a5a00;border-color:#f1d58f}
+.call-foot #skip.primary{box-shadow:0 0 0 4px #214eb822}
