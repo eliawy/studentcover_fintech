@@ -25,6 +25,9 @@
   .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
   .notes h3{font-size:16px;margin-bottom:6px}.notes p,.notes li{color:var(--muted);font-size:14px;margin:0}
   .notes ul{margin:0;padding-left:18px;display:grid;gap:4px}
+  .quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:18px 0 0;font-size:14px;color:var(--muted)}
+  .primary-link{display:inline-flex;padding:10px 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;text-decoration:none;box-shadow:0 10px 24px #214eb833}
+  .primary-link:hover{filter:brightness(1.08)}
   .more{margin-top:26px;font-size:13.5px;color:var(--muted)}
   .more a{color:var(--blue);font-weight:700}
   @media (max-width:900px){.tiles,.notes{grid-template-columns:1fr}.home h1{font-size:34px}}
@@ -53,6 +56,7 @@
     </a>
   </div>
 
+  <p class="quick"><a class="primary-link" href="app/open.html?example=1">See a finished example in one click →</a><span>Maria from Milan, exchange semester at UZH: plan, prepared SVA form and offers, no key needed.</span></p>
   <div class="notes">
     <div class="card"><h3>How to try it</h3>
       <ul>
@@ -63,6 +67,7 @@
       </ul></div>
     <div class="card"><h3>What is real and what is simulated</h3>
       <ul>
+        <li><b>Built and working:</b> the voice and chat adviser (OpenAI Realtime and Responses API, your key), the rules engine for the student route with its deadlines, the SVA form companion with a pre-flight PDF, insurer comparison with consent, the case inbox and calendar export. Covered by 58 automated tests.</li>
         <li>The rules follow official sources (BAG, Canton of Zurich, SVA Zürich), simplified.</li>
         <li>Insurers, premiums, replies and decision letters are fictional and simulated.</li>
         <li>Nothing is sent to an authority or insurer. Use a fictional student.</li>
