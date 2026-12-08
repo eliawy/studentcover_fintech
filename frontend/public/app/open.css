@@ -9,7 +9,7 @@
 .mode[data-locked="1"] small::after{content:" Add a key first.";font-weight:700;color:var(--amber-ink)}
 .mode-note{margin:4px 0 0;font-size:13px;color:var(--muted);text-align:center}
 .link{color:var(--blue);font-weight:700;padding:0;text-decoration:underline;text-underline-offset:3px}
-.stage[data-started="1"] .modes,.stage[data-started="1"] .mode-note{display:none}
+.stage[data-started="1"] .modes,.stage[data-started="1"] .mode-note,.stage[data-started="1"] .howto{display:none}
 .stage[data-started="1"]{padding-top:34px;padding-bottom:22px}
 
 .call-foot{flex-direction:column;align-items:stretch}
@@ -72,3 +72,12 @@
 #fact-fields select{font:inherit;border:1px solid #d3d9e5;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
 .doc a{color:var(--blue);font-weight:700;font-size:13px}
 @media (max-width:860px){.modes{grid-template-columns:1fr}.side-foot .ai-status span{display:none}.side-foot .ai-status{padding:8px}.req-card{grid-template-columns:46px 1fr}.req-card>:last-child{grid-column:1/-1}}
+
+/* first-visit guide under the mode buttons */
+.howto{list-style:none;margin:18px auto 0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:640px;text-align:left}
+.howto li{background:#fff9;border:1px solid var(--line,#e3e8f2);border-radius:12px;padding:10px 12px;display:grid;gap:3px}
+.howto b{font-size:12.5px;color:var(--blue,#214eb8)}
+.howto span{font-size:12px;color:var(--muted,#6b7280);line-height:1.35}
+@media (max-width:860px){.howto{grid-template-columns:1fr}}
+@media (max-height:860px){.howto{margin-top:10px}.howto span{font-size:11.5px}}
+.howto[hidden]{display:none}

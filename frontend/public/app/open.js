@@ -77,6 +77,7 @@
     $("ai-status-text").textContent = on ? "AI on · your key" : "No AI key · guided mode";
     document.querySelectorAll("[data-needs-key]").forEach(b => b.dataset.locked = on ? "" : "1");
     $("mode-note").hidden = on && st.consultDone;
+    $("howto").hidden = st.consultDone;
     $("chat-sub").textContent = on ? "AI answers with your case · your key" : "Scripted answers · add a key for AI";
   }
   $("bell").onclick = () => go("case");
@@ -95,7 +96,8 @@
   }
   // Edit a fact directly: the plan and forms follow.
   const OPTS = {
-    cover: [["statutory", "Statutory (public) with EHIC"], ["private", "Private, student or travel insurance"], ["none", "No insurance"], ["unsure", "Not sure"]],
+    purpose: [["exchange", "Exchange semester"], ["degree", "Full degree"], ["phd", "Doctorate (PhD)"], ["other", "Not here to study"]],
+    cover: [["statutory", "Statutory (public) with EHIC"], ["family", "Co-insured through parents' public insurance"], ["private", "Private, student or travel insurance"], ["none", "No insurance"], ["unsure", "Not sure"]],
     work: [["none", "No paid work"], ["planned", "Possibly later"], ["yes", "Yes, paid work in Switzerland"]],
     housing: [["shared", "Shared flat"], ["alone", "Own flat"], ["residence", "Student residence"], ["family", "With family or friends"]],
     place: [["city", "City of Zurich"], ["canton", "Elsewhere in the canton of Zurich"], ["other", "Another canton"]],
@@ -104,7 +106,7 @@
   };
   const FACT_FIELDS = {
     you: [["name", "Name"], ["country", "Main home country"]],
-    stay: [["uni", "University"], ["arrival", "Arrival", "date"], ["end", "End of stay", "date"]],
+    stay: [["purpose", "Why you are here", "select"], ["uni", "University"], ["arrival", "Arrival", "date"], ["end", "End of stay", "date"]],
     cover: [["cover", "Type", "select"], ["insurer", "Insurer"]],
     work: [["work", "Paid work in Switzerland", "select"], ["hours", "Hours per week", "number"], ["employer", "Employer"]],
     housing: [["housing", "Housing", "select"], ["flatmates", "Flatmates", "number"], ["place", "Where", "select"], ["town", "Town or district"]],

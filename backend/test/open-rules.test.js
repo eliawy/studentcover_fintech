@@ -5,7 +5,7 @@ const path = require("node:path");
 global.window = global.window || {};
 require(path.join(__dirname, "../../frontend/public/app/open-rules.js"));
 const R = window.SCOpen;
-const base = { name: "Test Student", arrival: "2026-09-14", end: "2027-02-13", housing: "shared", place: "city", permit: "applied", travel: "", liability: "own", work: "none" };
+const base = { name: "Test Student", purpose: "exchange", arrival: "2026-09-14", end: "2027-02-13", housing: "shared", place: "city", permit: "applied", travel: "", liability: "own", work: "none" };
 const with_ = (o) => { const f = { ...base, ...o }; f.region = R.regionOf(f.country); return f; };
 
 test("EU student with statutory cover and no job gets the EHIC exemption, due three months after arrival", () => {
@@ -85,4 +85,36 @@ test("the prepared exemption form asks the student only for what the consultatio
   const needs = form.steps.flatMap(s => s.rows || []).filter(r => r[2].startsWith("need:")).map(r => r[2]);
   assert.deepStrictEqual(needs.sort(), ["need:address", "need:dob", "need:email", "need:homeAddress"]);
   assert.ok(R.docsNeeded(f).some(d => d.id === "ehic" && d.required));
+});
+
+test("a doctorate counts like paid work: option right for neighbours, Swiss insurance for others", () => {
+  assert.strictEqual(R.route(with_({ country: "france", cover: "statutory", purpose: "phd" })).id, "neighbour");
+  assert.strictEqual(R.route(with_({ country: "spain", cover: "statutory", purpose: "phd" })).id, "swiss");
+});
+
+test("co-insured through parents counts like own statutory cover", () => {
+  assert.strictEqual(R.questions.find(q => q.id === "cover").apply.length, 2);
+  const f = with_({ country: "spain" });
+  R.questions.find(q => q.id === "cover").apply(f, "Through my parents' public insurance");
+  assert.strictEqual(f.cover, "family");
+  assert.strictEqual(R.route(f).id, "ehic");
+});
+
+test("people who are not here to study are sent to SVA, not given a student route", () => {
+  const r = R.route(with_({ country: "germany", cover: "statutory", purpose: "other" }));
+  assert.strictEqual(r.id, "other-category");
+  assert.strictEqual(r.kind, "check");
+  assert.ok(!R.complete(with_({ country: "germany", cover: "statutory", purpose: undefined })));
+});
+
+test("exemptions carry the 3 + 3 year limit; Swiss insurance shows choices and 30 November", () => {
+  const long = R.plan(with_({ country: "italy", cover: "statutory", end: "2030-09-01" }), "2026-12-08").items.find(i => i.id === "renew");
+  assert.match(long.body, /14 Sep 2029/);
+  const ids = R.plan(with_({ country: "spain", cover: "statutory", work: "yes", hours: 10 }), "2026-12-08").items.map(i => i.id);
+  for (const id of ["choices", "cancel", "accident"]) assert.ok(ids.includes(id), id);
+});
+
+test("the AI prompt states the full student-route rules", () => {
+  const t = R.instructions({}, "2026-12-08");
+  for (const w of ["doctorate", "3 + 3", "30 November", "option right", "co-insured", "purpose=other"]) assert.ok(t.includes(w), w);
 });
