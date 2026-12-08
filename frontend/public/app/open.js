@@ -557,9 +557,9 @@
     Object.assign(st, { sent: true, sentAt: today(), routeAtSubmit: r.id, ref: "KVG-" + today().slice(0, 4) + "-" + String(Math.floor(10000 + Math.random() * 89999)) });
     save(); renderRequest(); go("case");
     if (r.authority === "SVA Zürich") setTimeout(() => {
-      st.received = true; addMail({ ...R.receipt(st.f, st.ref, today()), sm: "SVA confirmed your application" });
+      st.received = true; addMail({ ...R.receipt(st.f, st.ref, today()), sm: "SVA confirmed your application · forwarded from your email" });
       renderCase(); renderChrome();
-      toast("SVA", "SVA Zürich confirmed receipt", "Reference " + st.ref + ". Nothing for you to do.", () => openLetter("receipt"));
+      toast("SVA", "SVA Zürich confirmed receipt", "Forwarded from your email · reference " + st.ref + ". Nothing for you to do.", () => openLetter("receipt"));
     }, 3500);
     else { st.received = true; save(); renderCase(); }
   };
@@ -599,7 +599,7 @@
         setTimeout(() => {
           const rec = { id: o.id, insurer: o.insurer, short: o.short, product: o.product, monthly: o.monthly, ref: o.short + "-" + today().slice(0, 4) + "-" + String(Math.floor(10000 + Math.random() * 89999)), date: today() };
           if (basic) st.basic = rec; else st.liab = rec;
-          addMail({ id: (basic ? "basic-" : "liab-") + rec.id, from: o.short, subject: `Application received · ${o.product}`, sm: `${o.insurer} · reference ${rec.ref}`, date: today(),
+          addMail({ id: (basic ? "basic-" : "liab-") + rec.id, from: o.short, subject: `Application received · ${o.product}`, sm: `${o.insurer} · via the partner channel · reference ${rec.ref}`, date: today(),
             en: [`${o.insurer} received your application.`, `Reference ${rec.ref}. Your policy documents follow by email, usually within two working days.`, basic ? `Cover starts on ${R.fmt(st.f.arrival)}, the day you arrived, because you applied within three months.` : "You are covered once the insurer confirms your policy, not before.", "This insurer is fictional; nothing was sent anywhere."] });
           save(); renderCompare("done", o.id); renderPlan(); renderRequest(); renderChrome();
           toast(o.short, "Application received by " + o.insurer, "Reference " + rec.ref + ". Your policy follows by email.", () => go("case"));
@@ -652,7 +652,7 @@
     const m = st.inbox.find(x => x.id === id); if (!m) return;
     m.unread = false; save(); renderCase();
     $("letter-title").textContent = m.subject.split(" · ")[0];
-    $("letter-sub").textContent = "From " + (m.from === "SC" ? "StudentCover" : m.from.length <= 3 ? "your insurer" : m.from) + " · " + R.fmt(m.date);
+    $("letter-sub").textContent = "From " + (m.from === "SC" ? "StudentCover" : m.from.length <= 3 ? "your insurer" : m.from) + " · " + R.fmt(m.date) + (m.from === "SVA Zürich" ? " · forwarded from your email" : m.from !== "SC" ? " · via the partner channel (simulated)" : "");
     $("letter-seg").hidden = !m.de;
     const show = plain => {
       $("lt-orig").setAttribute("aria-pressed", !plain); $("lt-plain").setAttribute("aria-pressed", plain);
@@ -670,7 +670,7 @@
     $("later").hidden = false;
     setTimeout(() => {
       $("later").hidden = true; st.clock += 21; st.decision = true; st.decisionAt = today();
-      addMail({ ...R.decision(st.f, st.ref, today()), sm: "Exemption approved · valid until " + R.fmt(st.f.end) });
+      addMail({ ...R.decision(st.f, st.ref, today()), sm: "Exemption approved · valid until " + R.fmt(st.f.end) + " · forwarded from your email" });
       st.unread = 0; save(); renderCase(); renderChrome(); openLetter("decision");
     }, 1500);
   };

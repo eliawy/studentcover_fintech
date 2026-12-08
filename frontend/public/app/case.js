@@ -453,11 +453,18 @@
   };
   $("send-consent").onchange = e => { $("send-ok").disabled = !e.target.checked; };
   $("send-ok").onclick = () => { $("dlg-send").close(); window.open(S.sva.url, "_blank", "noopener"); st.opened = true; save(); renderRequest(); };
+  // Pre-flight sheet: the prepared answers in SVA's step order, to keep next to SVA's form while filling it in.
+  function openSheet() {
+    const docs = ["ehic", "enrol"].filter(haveDoc).map(k => k === "enrol" && st.enrolName ? st.enrolName : S.docs[k].name);
+    $("pdf-frame").src = URL.createObjectURL(SCPdf.sheet({ sva: S.sva, docs, date: "28 Sep 2026" }));
+    $("dlg-pdf").showModal();
+  }
+  $("btn-sheet").onclick = openSheet;
   $("btn-done").onclick = () => $("dlg-done").showModal();
   $("done-ok").onclick = () => {
     $("dlg-done").close(); st.sent = true; save(); renderRequest();
     go("case");
-    setTimeout(() => { st.received = true; if (st.view !== "case") st.unread++; save(); renderCase(); renderChrome(); toast("SVA", "SVA Zürich confirmed receipt", "Reference KVG-2026-48213. Nothing for you to do.", () => openLetter("receipt")); }, 4200);
+    setTimeout(() => { st.received = true; if (st.view !== "case") st.unread++; save(); renderCase(); renderChrome(); toast("SVA", "SVA Zürich confirmed receipt", "Forwarded from your email · reference KVG-2026-48213. Nothing for you to do.", () => openLetter("receipt")); }, 4200);
   };
 
   /* ---------- liability comparison ---------- */
@@ -527,15 +534,24 @@
     $("timeline").innerHTML = items.map(([c, t, s, time]) => `<li class="tl ${c}"><i>${c === "done" ? "✓" : c === "change" ? "!" : c === "now" ? "●" : ""}</i><div><b>${t}</b><small>${s}</small></div><time>${time}</time></li>`).join("");
     const mails = [];
     if (st.decision) mails.push(["decision", S.decision.subject, "Exemption approved · valid until 13 Feb 2027", st.decisionRead ? "" : "New"]);
-    if (st.received) mails.push(["receipt", S.receipt.subject, "SVA confirmed your application", ""]);
-    $("messages").innerHTML = mails.length ? mails.map(([id, sub, sm, tag]) => `<button class="mail ${tag ? "unread" : ""}" data-mail="${id}"><span class="from">SVA</span><div><b>${sub}</b><small>${sm}</small></div><span class="tag">${tag}</span></button>`).join("") : '<p class="empty">Replies from SVA appear here, explained in plain English.</p>';
+    if (st.received) mails.push(["receipt", S.receipt.subject, "SVA confirmed your application · forwarded from your email", ""]);
+    if (st.liab) mails.push(["liab", "Application received · " + st.liab.product, st.liab.insurer + " · via the partner channel · reference " + st.liab.ref, "", st.liab.ref.split("-")[0]]);
+    $("messages").innerHTML = mails.length ? mails.map(([id, sub, sm, tag, from]) => `<button class="mail ${tag ? "unread" : ""}" data-mail="${id}"><span class="from ${from ? "ins" : ""}">${from || "SVA"}</span><div><b>${sub}</b><small>${sm}</small></div><span class="tag">${tag}</span></button>`).join("") : '<p class="empty">Replies from SVA appear here, explained in plain English.</p>';
     $("messages").querySelectorAll("[data-mail]").forEach(b => b.onclick = () => openLetter(b.dataset.mail));
   }
   function openLetter(id) {
+    if (id === "liab") {
+      const l = st.liab;
+      $("letter-title").textContent = "Application received"; $("letter-sub").textContent = "From " + l.insurer + " · through StudentCover’s partner channel (simulated)";
+      $("letter-seg").hidden = true;
+      $("letter-body").innerHTML = `<div class="plain">${[l.insurer + " received your application for " + l.product + ".", "Reference " + l.ref + ". CHF " + l.monthly.toFixed(2) + " a month.", "Your policy documents follow by email, usually within two working days.", "You are covered once " + l.insurer + " confirms your policy, not before."].map((t, i) => `<div><i>${i ? i : "✓"}</i>${esc(t)}</div>`).join("")}</div>`;
+      $("dlg-letter").showModal(); return;
+    }
+    $("letter-seg").hidden = false;
     const L = id === "decision" ? S.decision : S.receipt;
     if (id === "decision") { st.decisionRead = true; save(); renderCase(); }
     $("letter-title").textContent = L.subject.split(" · ")[0];
-    $("letter-sub").textContent = "From SVA Zürich · " + (id === "decision" ? "19 Oct 2026" : "28 Sep 2026");
+    $("letter-sub").textContent = "From SVA Zürich · " + (id === "decision" ? "19 Oct 2026 · forwarded from your email" : "28 Sep 2026 · forwarded from your email");
     const show = plain => {
       $("lt-orig").setAttribute("aria-pressed", !plain); $("lt-plain").setAttribute("aria-pressed", plain);
       $("letter-body").innerHTML = plain
@@ -658,8 +674,9 @@
 
   /* ---------- documents ---------- */
   function renderDocs() {
-    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Your answers for SVA’s form (copy)", "SVA_exemption_answers.json", st.sent], ["Application to " + (st.liab ? st.liab.insurer : ""), "Liability_household_application.json", !!st.liab], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
-    $("doclib").innerHTML = items.filter(i => i[2]).map(([l, n]) => `<li class="doc"><span class="ic">${icon("doc")}</span><div><b>${l}</b><small>${esc(n)}</small></div><span class="pill ok">Stored</span></li>`).join("");
+    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Pre-flight sheet for SVA’s form", "PDF · your answers in SVA’s step order", st.consultDone, "sheet"], ["Liability application to " + (st.liab ? st.liab.insurer : ""), st.liab ? "Sent through the partner channel · reference " + st.liab.ref : "", !!st.liab, "liab"], ["Decision letter from SVA Zürich", "Verfügung · German original with English explanation", st.decision, "decision"], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
+    $("doclib").innerHTML = items.filter(i => i[2]).map(([l, n, , act]) => `<li class="doc"><span class="ic">${icon("doc")}</span><div><b>${l}</b><small>${esc(n)}</small></div>${act ? `<a href="#" class="open" data-doc="${act}">Open</a>` : '<span class="pill ok">Stored</span>'}</li>`).join("");
+    $("doclib").querySelectorAll("[data-doc]").forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.doc === "sheet") openSheet(); else openLetter(a.dataset.doc); });
   }
 
   /* ---------- toast and time jump ---------- */

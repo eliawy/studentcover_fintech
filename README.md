@@ -121,9 +121,10 @@ Start the server (`npm start`) and open **http://127.0.0.1:8088/app/case.html** 
 
 1. **Adviser:** click *Start consultation*. Nicolas answers the first questions out loud; Chrome transcribes them. Press <kbd>Space</kbd> to insert his prepared answer if speech recognition misses it. Click *Complete with my profile answers* (or press <kbd>S</kbd>) to finish the rest.
 2. **My plan:** five prepared items from one conversation (SVA application, liability and household, ski weekend, deadline with calendar file, student-job reminder).
-3. **Requests:** check the prefilled application, upload the missing enrolment confirmation, sign with the mouse, preview the PDF and send.
-4. **Inbox:** SVA confirms receipt after a few seconds. Press <kbd>T</kbd> to jump three weeks ahead: the decision letter arrives in German with a plain-English explanation.
-5. **Ask about your case:** “Until when is my exemption valid?”, then “I’m starting a student job”. The adviser asks two questions and prepares an update for SVA with only the changed fields and the employment contract.
+3. **My plan → Compare offers:** four fictional insurers for liability and household; choose one, see what is shared, consent and send through the simulated partner channel.
+4. **Requests:** check the answers prepared in SVA’s step order, upload the missing enrolment confirmation, open the **pre-flight sheet (PDF)**, then **Review and open SVA form**. SVA accepts applications only through its own online form, so the student fills it in and submits it there, then clicks **I’ve submitted it**.
+5. **Inbox:** SVA’s confirmation email (forwarded by the student’s email) arrives after a few seconds; the insurer’s reply comes through the partner channel. Press <kbd>T</kbd> to jump three weeks ahead: the decision letter arrives in German with a plain-English explanation.
+6. **Ask about your case:** “Until when is my exemption valid?”, then “I’m starting a student job”. The adviser asks two questions and prepares an update for SVA with only the changed fields and the employment contract.
 
 Other shortcuts: <kbd>1</kbd>–<kbd>5</kbd> switch views, <kbd>?</kbd> shows the shortcuts, <kbd>Shift</kbd>+<kbd>R</kbd> resets the case. Everything runs in the browser; sending, replies and decisions are scripted for the presentation and reach no real authority or insurer.
 

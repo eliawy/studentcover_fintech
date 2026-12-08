@@ -71,4 +71,4 @@
 #fact-fields{display:grid;gap:12px}
 #fact-fields select{font:inherit;border:1px solid #d3d9e5;border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
 .doc a{color:var(--blue);font-weight:700;font-size:13px}
-@media (max-width:860px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;flex-direction:row;flex-wrap:wrap}.modes{grid-template-columns:1fr}main{padding:20px}}
+@media (max-width:860px){.modes{grid-template-columns:1fr}.side-foot .ai-status span{display:none}.side-foot .ai-status{padding:8px}.req-card{grid-template-columns:46px 1fr}.req-card>:last-child{grid-column:1/-1}}
