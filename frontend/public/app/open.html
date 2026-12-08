@@ -32,11 +32,6 @@
   </aside>
 
   <main id="main">
-    <div class="nokey-banner" id="nokey-banner" role="note">
-      <span class="nk-ic">!</span>
-      <div><b>Preview without AI.</b> <span class="nk-long">You are seeing a scripted version: fixed questions and simple rules. The real StudentCover adviser uses AI to hold a natural conversation by voice or chat, understand free answers and ask follow-up questions. Add an OpenAI API key to try the real adviser.</span><span class="nk-short">Scripted version. The real adviser needs an AI key.</span></div>
-      <button class="primary sm" id="nokey-add" type="button">Add AI key</button>
-    </div>
     <header class="top">
       <div><small id="crumb">Adviser</small><h1 id="title">Talk to your adviser</h1></div>
       <div class="top-actions">
@@ -156,6 +151,24 @@
 <div class="toast" id="toast" hidden><span class="toast-ic" id="toast-ic"></span><div><b id="toast-title"></b><p id="toast-text"></p></div><button class="primary sm" id="toast-open">Open</button><button class="x" id="toast-x" aria-label="Dismiss">×</button></div>
 <div class="later" id="later" hidden><div class="later-card"><div class="cal"><small id="later-month">OCT</small><b id="later-day">19</b></div><p id="later-text">Three weeks later</p></div></div>
 
+<!-- Shown on every visit without a key: the team recommends the AI version. -->
+<div class="nokey-gate" id="nokey-gate" role="dialog" aria-modal="true" aria-labelledby="gate-title" hidden>
+  <div class="gate-card">
+    <span class="gate-orb mini-orb" aria-hidden="true"></span>
+    <small class="gate-kicker">Recommended by the StudentCover team</small>
+    <h2 id="gate-title">Use StudentCover with an AI key to see its full potential</h2>
+    <p>The real StudentCover adviser runs on AI. With your own OpenAI API key it talks with you by voice or chat, understands free answers and asks follow-up questions.</p>
+    <div class="gate-compare">
+      <div class="gc on"><b>With an AI key</b><ul><li>Natural voice or chat consultation</li><li>Understands any answer, asks follow-ups</li><li>Answers questions about your case</li></ul></div>
+      <div class="gc"><b>Preview without a key</b><ul><li>Scripted questions and simple rules</li><li>Pre-recorded voice, no AI</li><li>Plan, requests, inbox and documents still work</li></ul></div>
+    </div>
+    <p class="gate-fine">Your key stays in this browser and goes only to OpenAI. A consultation costs a few cents on your OpenAI account.</p>
+    <div class="gate-actions">
+      <button class="primary lg" id="gate-add" type="button">Add my AI key</button>
+      <button class="ghost" id="gate-preview" type="button">Continue with the preview</button>
+    </div>
+  </div>
+</div>
 <dialog id="dlg-settings" class="dlg settings">
   <header><div><h2>AI settings</h2><p>Bring your own OpenAI API key to talk to the adviser by voice or chat.</p></div><button class="ghost sm" data-close>Close</button></header>
   <form id="key-form" class="key-form">
