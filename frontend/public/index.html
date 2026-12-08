@@ -8,66 +8,289 @@
 <link rel="stylesheet" href="shared/studentcover-tokens.css">
 <link rel="stylesheet" href="app/case.css">
 <style>
-  .home{max-width:1080px;margin:0 auto;padding:40px 28px 60px}
-  .home .brand{margin-bottom:46px}
-  .home h1{font-size:44px;font-weight:800;letter-spacing:-.05em;line-height:1.05;max-width:760px}
-  .lede{font-size:18px;color:var(--muted);max-width:680px;margin:14px 0 34px}
-  .tiles{display:grid;grid-template-columns:1fr;gap:18px}
-  .tile{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);transition:transform .15s,box-shadow .15s,border-color .15s}
-  .tile:hover{transform:translateY(-2px);border-color:#bcd0ff;box-shadow:0 18px 40px #214eb81f}
-  .tile .ic{width:44px;height:44px;border-radius:13px;background:var(--sky);color:var(--blue);display:grid;place-items:center}
-  .tile.main{border:1.5px solid #bcd0ff;background:linear-gradient(160deg,#fff,#f1f6ff)}
-  .tile.main .ic{background:var(--blue);color:#fff}
-  .tile small.k{font-weight:700;font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--blue)}
-  .tile h2{font-size:21px}
-  .tile p{margin:0;color:var(--muted);font-size:14.5px}
-  .tile .go{margin-top:auto;padding-top:8px;font-weight:800;color:var(--blue);display:flex;gap:6px;align-items:center}
-  .notes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
-  .notes h3{font-size:16px;margin-bottom:6px}.notes p,.notes li{color:var(--muted);font-size:14px;margin:0}
-  .notes ul{margin:0;padding-left:18px;display:grid;gap:4px}
-  .quick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:18px 0 0;font-size:14px;color:var(--muted)}
-  .primary-link{display:inline-flex;padding:10px 16px;border-radius:12px;background:var(--blue);color:#fff;font-weight:800;text-decoration:none;box-shadow:0 10px 24px #214eb833}
-  .primary-link:hover{filter:brightness(1.08)}
-  .more{margin-top:26px;font-size:13.5px;color:var(--muted)}
-  .more a{color:var(--blue);font-weight:700}
-  .future{margin:26px 0 0;font-size:13px;color:var(--muted);text-align:center}.future a{color:inherit}
-  @media (max-width:900px){.tiles,.notes{grid-template-columns:1fr}.home h1{font-size:34px}}
+  html{scroll-behavior:smooth}
+  body{overflow-x:hidden}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+  /* top bar */
+  .bar{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.6) blur(16px);background:#f5f6facc;border-bottom:1px solid transparent;transition:border-color .3s}
+  .bar.scrolled{border-bottom-color:var(--line)}
+  .bar .wrap{display:flex;align-items:center;justify-content:space-between;height:58px}
+  .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink);font-weight:800}
+  .brand img{width:28px;height:28px}
+  .bar nav{display:flex;gap:22px;align-items:center;font-size:14px}
+  .bar nav a{color:var(--muted);text-decoration:none;font-weight:600}
+  .bar nav a:hover{color:var(--ink)}
+  .pill-btn{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:var(--blue);color:#fff!important;font-weight:800;text-decoration:none;box-shadow:0 8px 22px #214eb833;transition:transform .15s,filter .15s}
+  .pill-btn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+  .pill-btn.lg{padding:15px 26px;font-size:17px}
+  .pill-btn.ghost{background:#fff;color:var(--blue)!important;box-shadow:0 0 0 1.5px #bcd0ff inset}
+
+  /* hero */
+  .hero{min-height:calc(100vh - 58px);display:grid;place-items:center;text-align:center;padding:40px 0 70px;position:relative}
+  .hero .orb{width:clamp(96px,12vw,140px);margin:0 auto 34px;animation:float 6s ease-in-out infinite}
+  .stage-hero{--lvl:.25}
+  .eyebrow{font-weight:800;font-size:13px;letter-spacing:.09em;text-transform:uppercase;color:var(--blue)}
+  .hero h1{font-size:clamp(40px,7vw,84px);font-weight:800;letter-spacing:-.055em;line-height:1.02;max-width:980px;margin:14px auto 0}
+  .hero h1 .w{display:inline-block;opacity:0;transform:translateY(26px);filter:blur(8px);animation:word .9s var(--ease) forwards}
+  .hero p.lede{font-size:clamp(17px,2vw,22px);color:var(--muted);max-width:720px;margin:22px auto 34px;opacity:0;animation:fade 1s .9s forwards}
+  .hero .ctas{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;opacity:0;animation:fade 1s 1.1s forwards}
+  .cue{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:var(--muted);font-size:12.5px;display:grid;justify-items:center;gap:6px;opacity:0;animation:fade 1s 1.6s forwards}
+  .cue i{width:22px;height:34px;border:2px solid #b9c3d6;border-radius:12px;position:relative}
+  .cue i::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:7px;border-radius:2px;background:#8f9bb3;transform:translateX(-50%);animation:wheel 1.8s ease-in-out infinite}
+
+  /* big statement with words lighting up on scroll */
+  .statement{padding:18vh 0}
+  .scrub{font-size:clamp(28px,4.4vw,56px);font-weight:800;letter-spacing:-.04em;line-height:1.14;max-width:1000px}
+  .scrub span{color:#c9d0dc;transition:color .25s}
+  .scrub span.on{color:var(--ink)}
+  .scrub span.hl.on{color:var(--blue)}
+
+  /* facts */
+  .facts3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:0 0 18vh}
+  .stat{background:#fff;border:1px solid var(--line);border-radius:26px;padding:30px 28px;box-shadow:0 20px 50px #17274610}
+  .stat b{display:block;font-size:clamp(44px,5.4vw,68px);letter-spacing:-.05em;line-height:1;color:var(--blue)}
+  .stat h3{margin:14px 0 6px;font-size:19px}
+  .stat p{margin:0;color:var(--muted);font-size:15px}
+
+  /* sticky story */
+  .story{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.25fr);gap:56px;padding-bottom:10vh}
+  .steps .step{min-height:78vh;display:flex;flex-direction:column;justify-content:center;opacity:.28;transition:opacity .5s}
+  .steps .step.active{opacity:1}
+  .step .num{font-weight:800;color:var(--blue);font-size:14px;letter-spacing:.06em}
+  .step h2{font-size:clamp(30px,3.6vw,46px);letter-spacing:-.045em;line-height:1.05;margin:10px 0 14px}
+  .step p{color:var(--muted);font-size:18px;margin:0;max-width:440px}
+  .step ul{margin:16px 0 0;padding-left:18px;color:var(--muted);font-size:15px;display:grid;gap:4px}
+  .screen-wrap{position:sticky;top:calc(50vh - min(26vw,300px));height:min(52vw,600px)}
+  .screen{position:relative;height:100%;border-radius:22px;background:#0f1b3d;padding:10px;box-shadow:0 40px 90px #0f1b3d40,0 0 0 1px #ffffff14 inset}
+  .screen::before{content:"";position:absolute;top:-1px;left:50%;width:22%;height:6px;border-radius:0 0 8px 8px;background:#0f1b3d;transform:translateX(-50%)}
+  .shot{position:absolute;inset:10px;border-radius:14px;overflow:hidden;background:#f5f6fa;opacity:0;transform:scale(1.04);transition:opacity .7s var(--ease),transform 1.1s var(--ease)}
+  .shot.on{opacity:1;transform:none}
+  .shot img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
+
+  /* split: rules vs AI */
+  .split{padding:16vh 0}
+  .split h2,.try h2,.real h2{font-size:clamp(34px,5vw,64px);letter-spacing:-.05em;line-height:1.02;text-align:center;max-width:900px;margin:0 auto 18px}
+  .split .sub,.try .sub{text-align:center;color:var(--muted);font-size:19px;max-width:700px;margin:0 auto 48px}
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .duo .card{padding:30px;border-radius:26px}
+  .duo .card.ai{background:linear-gradient(160deg,#0f1b3d,#20356f);color:#e8eeff;border:0}
+  .duo .card.ai h3{color:#fff}.duo .card.ai p,.duo .card.ai li{color:#c6d2f0}
+  .duo h3{font-size:24px;letter-spacing:-.03em;margin:0 0 10px}
+  .duo p{margin:0 0 12px;color:var(--muted)}
+  .duo ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:15px;color:var(--muted)}
+  .tag{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;padding:5px 11px;border-radius:999px;background:var(--sky);color:var(--blue);margin-bottom:16px}
+  .card.ai .tag{background:#ffffff1f;color:#fff}
+
+  /* try */
+  .try{padding:12vh 0 8vh}
+  .tiles{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+  .tile{display:flex;flex-direction:column;gap:10px;text-decoration:none;color:var(--ink);padding:30px;border-radius:26px;transition:transform .2s,box-shadow .2s}
+  .tile:hover{transform:translateY(-3px);box-shadow:0 24px 50px #214eb824}
+  .tile.main{background:linear-gradient(160deg,#fff,#eef4ff);border:1.5px solid #bcd0ff}
+  .tile small{font-weight:800;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--blue)}
+  .tile h3{font-size:26px;letter-spacing:-.03em;margin:0}
+  .tile p{margin:0;color:var(--muted)}
+  .tile .go{margin-top:auto;padding-top:10px;font-weight:800;color:var(--blue)}
+  .keynote{margin:22px auto 0;max-width:820px;text-align:center;color:var(--muted);font-size:14.5px}
+
+  /* real vs simulated */
+  .real{padding:8vh 0 10vh}
+  .notes{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .notes .card{padding:28px;border-radius:24px}
+  .notes h3{font-size:18px;margin:0 0 10px}
+  .notes ul{margin:0;padding-left:18px;display:grid;gap:6px}
+  .notes li{color:var(--muted);font-size:14.5px}
+  .future{margin:46px 0 40px;font-size:13px;color:var(--muted);text-align:center}.future a{color:inherit}
+
+  /* reveal on scroll */
+  .rv{opacity:0;transform:translateY(40px);transition:opacity .9s var(--ease),transform 1s var(--ease)}
+  .rv.in{opacity:1;transform:none}
+  .rv.d1{transition-delay:.12s}.rv.d2{transition-delay:.24s}
+  .zoom{opacity:0;transform:scale(.92);transition:opacity 1s var(--ease),transform 1.2s var(--ease)}
+  .zoom.in{opacity:1;transform:none}
+
+  @keyframes word{to{opacity:1;transform:none;filter:none}}
+  @keyframes fade{to{opacity:1}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+  @keyframes wheel{0%{opacity:0;transform:translate(-50%,0)}30%{opacity:1}100%{opacity:0;transform:translate(-50%,10px)}}
+
+  @media (max-width:900px){
+    .bar nav a:not(.pill-btn){display:none}
+    .facts3,.duo,.tiles,.notes{grid-template-columns:1fr}
+    .story{grid-template-columns:1fr;gap:0}
+    .screen-wrap{position:sticky;top:58px;height:calc(56vw + 24px);order:-1;z-index:2;padding:8px 0 16px;background:linear-gradient(#f5f6fa 88%,#f5f6fa00)}
+    .steps .step{min-height:70vh}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .hero h1 .w,.hero p.lede,.hero .ctas,.cue{animation:none;opacity:1;transform:none;filter:none}
+    .rv,.zoom{opacity:1;transform:none;transition:none}
+    .hero .orb{animation:none}
+    .scrub span{color:var(--ink)}
+  }
 </style>
 </head>
 <body>
-<div class="home">
-  <a class="brand" href="./"><img src="shared/studentcover-waypoint.svg" alt=""><span>StudentCover</span></a>
-  <h1>Insurance for your semester in Switzerland, sorted in one conversation.</h1>
-  <p class="lede">StudentCover asks international students a few questions, works out which health-insurance route applies, prepares the official application and compares the rest. A classroom prototype for <i>FinTech &amp; InsurTech</i> at UZH.</p>
-
-  <div class="tiles">
-    <a class="card tile main" href="app/open.html">
-      <span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span>
-      <small class="k">Try it yourself</small>
-      <h2>Your own case</h2>
-      <p>Talk to the adviser by voice or chat with your own OpenAI key, or answer guided questions without any key. Get a plan, a prepared application, offers and a simulated inbox.</p>
-      <span class="go">Start <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
-    </a>
+<header class="bar" id="bar">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="shared/studentcover-waypoint.svg" alt=""><span>StudentCover</span></a>
+    <nav><a href="#how">How it works</a><a href="#ai">AI and rules</a><a href="#real">What is real</a><a class="pill-btn" href="app/open.html">Try it</a></nav>
   </div>
+</header>
 
-  <p class="quick"><a class="primary-link" href="app/open.html?example=1">See a finished example in one click →</a><span>Sofia from Madrid, exchange semester at UZH with a café job: her EHIC no longer applies, so she needs Swiss basic insurance. Plan, comparison and offers, no key needed.</span></p>
-  <div class="notes">
-    <div class="card"><h3>How to try it</h3>
-      <ul>
-        <li><b>Without a key, everything works:</b> open “Your own case”, answer the guided questions or click “fill in an example student”, then explore the plan, the prepared SVA application, insurer offers, the inbox and documents.</li>
-        <li><b>How the no-key version works:</b> there is no AI in it. The adviser asks fixed questions with a recorded voice, you tap an answer or type it, and simple rules read what you wrote (for example “EHIC” means statutory insurance). The same rules engine as in the AI version then works out your route, deadline and plan. Follow-up questions get scripted answers.</li>
-        <li><b>For the AI consultation</b> (voice call or free chat), open Settings in the app and paste your own OpenAI API key. The AI only holds the conversation and records your facts; the rules engine still decides the route.</li>
-        <li>The key stays in your browser and goes only to api.openai.com. This site has no server.</li>
-      </ul></div>
-    <div class="card"><h3>What is real and what is simulated</h3>
-      <ul>
-        <li><b>Built and working:</b> the voice and chat adviser (OpenAI Realtime and Responses API, your key), the rules engine for the student route with its deadlines, the SVA form companion with a pre-flight PDF, insurer comparison with consent, the case inbox and calendar export. Covered by 58 automated tests.</li>
-        <li>The rules follow official sources (BAG, Canton of Zurich, SVA Zürich), simplified.</li>
-        <li>Insurers, premiums, replies and decision letters are fictional and simulated.</li>
-        <li>Nothing is sent to an authority or insurer. Use a fictional student.</li>
-      </ul></div>
-  </div>
-  <p class="future">Future concept, not part of the prototype: <a href="portal/index.html">a university portal that issues a signed enrolment certificate</a> the student shares field by field with SVA or an insurer.</p>
-</div>
+<main>
+  <section class="hero wrap">
+    <div>
+      <div class="orb" aria-hidden="true"></div>
+      <span class="eyebrow">A classroom prototype · FinTech &amp; InsurTech · UZH</span>
+      <h1 id="hero-title">Insurance for your semester in Switzerland, sorted in one conversation.</h1>
+      <p class="lede">StudentCover asks international students a few questions, works out which health-insurance route applies, prepares the official application and compares the rest.</p>
+      <div class="ctas">
+        <a class="pill-btn lg" href="app/open.html">Try your own case</a>
+        <a class="pill-btn lg ghost" href="app/open.html?example=1">See Sofia’s example</a>
+      </div>
+    </div>
+    <div class="cue" aria-hidden="true"><i></i>Scroll</div>
+  </section>
+
+  <section class="statement wrap">
+    <p class="scrub" id="scrub">Every exchange student in Switzerland has <em class="hl">three months</em> to sort out health insurance. The rules depend on where you come from, how you are insured and whether you work. The forms are in German. <em class="hl">StudentCover</em> turns all of it into one conversation.</p>
+  </section>
+
+  <section class="wrap facts3">
+    <div class="stat rv"><b>3</b><h3>months from arrival</h3><p>Stays of three months or more need Swiss basic insurance, or an approved exemption, within three months.</p></div>
+    <div class="stat rv d1"><b>1 of 15</b><h3>exemption categories</h3><p>StudentCover covers the student route and refers every other category to the competent office.</p></div>
+    <div class="stat rv d2"><b>1</b><h3>conversation</h3><p>Every answer lands in your case once and is reused for the plan, the forms and the offers.</p></div>
+  </section>
+
+  <section class="wrap story" id="how">
+    <div class="steps">
+      <div class="step active" data-shot="0">
+        <span class="num">01 · TALK</span>
+        <h2>Tell your adviser your situation.</h2>
+        <p>By voice or chat. The adviser asks only what matters for your route: home country, insurance, stay, work, flat and trips.</p>
+        <ul><li>Voice call or chat with AI (your OpenAI key)</li><li>Or guided questions, no key needed</li></ul>
+      </div>
+      <div class="step" data-shot="1">
+        <span class="num">02 · PLAN</span>
+        <h2>Get a plan that fits your case.</h2>
+        <p>The rules engine decides the route and the deadline. Health insurance first, then liability, travel and the permit, each with the next step.</p>
+      </div>
+      <div class="step" data-shot="2">
+        <span class="num">03 · COMPARE</span>
+        <h2>Compare and apply in one step.</h2>
+        <p>Offers ordered by fit, then price. You see what is shared before anything is sent, and you agree to it.</p>
+      </div>
+      <div class="step" data-shot="3">
+        <span class="num">04 · FOLLOW UP</span>
+        <h2>Track your case until it is done.</h2>
+        <p>Replies from authorities and insurers land in your case inbox, explained in plain English. Ask anything, or tell the adviser about a new job and the route updates.</p>
+      </div>
+    </div>
+    <div class="screen-wrap">
+      <div class="screen" aria-hidden="true">
+        <div class="shot on"><img src="shared/home/consult.webp" alt=""></div>
+        <div class="shot"><img src="shared/home/plan.webp" alt="" loading="lazy"></div>
+        <div class="shot"><img src="shared/home/compare.webp" alt="" loading="lazy"></div>
+        <div class="shot"><img src="shared/home/case.webp" alt="" loading="lazy"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap split" id="ai">
+    <h2 class="rv">The AI listens. The rules decide.</h2>
+    <p class="sub rv d1">A language model is good at conversation and bad at legal certainty. So StudentCover splits the job.</p>
+    <div class="duo">
+      <div class="card ai zoom">
+        <span class="tag">AI · your key</span>
+        <h3>Holds the conversation</h3>
+        <p>Speaks and chats naturally, understands free answers, asks follow-up questions and records each fact with a tool call.</p>
+        <ul><li>OpenAI Realtime (voice) and Responses (chat) API</li><li>Your key stays in your browser</li><li>Never decides your route</li></ul>
+      </div>
+      <div class="card zoom">
+        <span class="tag">Rules engine</span>
+        <h3>Decides route and deadline</h3>
+        <p>Deterministic rules based on official sources (BAG, Canton of Zurich, SVA Zürich), simplified for the student route.</p>
+        <ul><li>EHIC, family and private cover, work, doctorate</li><li>Neighbouring-country option, 3 + 3 years, deadlines</li><li>Covered by 58 automated tests</li></ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap try" id="try">
+    <h2 class="rv">Try it yourself.</h2>
+    <p class="sub rv d1">Everything works without a key. Add your own OpenAI key to talk to the real AI adviser.</p>
+    <div class="tiles">
+      <a class="card tile main zoom" href="app/open.html">
+        <small>Your own case</small>
+        <h3>Talk to the adviser</h3>
+        <p>Voice or chat with your own OpenAI key, or guided questions without any key. Get a plan, a prepared application, offers and a simulated inbox.</p>
+        <span class="go">Start →</span>
+      </a>
+      <a class="card tile zoom" href="app/open.html?example=1">
+        <small>Example in one click</small>
+        <h3>Sofia from Madrid</h3>
+        <p>Exchange semester at UZH with a café job. Her EHIC no longer applies, so she needs Swiss basic insurance.</p>
+        <span class="go">Open her case →</span>
+      </a>
+    </div>
+    <p class="keynote rv">Without a key, the adviser asks fixed questions with a recorded voice and simple rules read your answers. The same rules engine as in the AI version then works out your route, deadline and plan.</p>
+  </section>
+
+  <section class="wrap real" id="real">
+    <h2 class="rv">What is real, and what is simulated.</h2>
+    <div class="notes" style="margin-top:40px">
+      <div class="card rv"><h3>Built and working</h3>
+        <ul>
+          <li>The voice and chat adviser (OpenAI Realtime and Responses API, your key).</li>
+          <li>The rules engine for the student route with its deadlines.</li>
+          <li>The SVA form companion with a pre-flight PDF, insurer comparison with consent, the case inbox and calendar export.</li>
+          <li>Covered by 58 automated tests.</li>
+        </ul></div>
+      <div class="card rv d1"><h3>Simulated</h3>
+        <ul>
+          <li>The rules follow official sources (BAG, Canton of Zurich, SVA Zürich), simplified.</li>
+          <li>Insurers, premiums, replies and decision letters are fictional.</li>
+          <li>Nothing is sent to an authority or insurer. Use a fictional student.</li>
+          <li>The key stays in your browser and goes only to api.openai.com. This site has no server.</li>
+        </ul></div>
+    </div>
+    <p class="future">Future concept, not part of the prototype: <a href="portal/index.html">a university portal that issues a signed enrolment certificate</a> the student shares field by field with SVA or an insurer.</p>
+  </section>
+</main>
+
+<script>
+(() => {
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Hero headline: words rise in one after another.
+  const h = document.getElementById("hero-title");
+  if (!reduce) h.innerHTML = h.textContent.split(" ").map((w, i) => `<span class="w" style="animation-delay:${(0.08 * i).toFixed(2)}s">${w}</span>`).join(" ");
+
+  // Statement: each word lights up as it scrolls through the middle of the screen.
+  const sc = document.getElementById("scrub");
+  sc.innerHTML = [...sc.childNodes].map(n => n.nodeType === 3
+    ? n.textContent.split(/(\s+)/).map(w => w.trim() ? `<span>${w}</span>` : w).join("")
+    : n.textContent.split(" ").map(w => `<span class="hl">${w}</span>`).join(" ")).join("");
+  const words = [...sc.querySelectorAll("span")];
+
+  // Sticky story: the step in the middle of the screen picks the screenshot.
+  const steps = [...document.querySelectorAll(".step")], shots = [...document.querySelectorAll(".shot")];
+  const bar = document.getElementById("bar");
+  function onScroll() {
+    bar.classList.toggle("scrolled", scrollY > 10);
+    const r = sc.getBoundingClientRect(), vh = innerHeight;
+    const p = Math.min(1, Math.max(0, (vh * .78 - r.top) / (r.height + vh * .3)));
+    const n = reduce ? words.length : Math.round(p * words.length);
+    words.forEach((w, i) => w.classList.toggle("on", i < n));
+    let active = 0;
+    steps.forEach((s, i) => { const b = s.getBoundingClientRect(); if (b.top < vh * .55) active = i; });
+    steps.forEach((s, i) => s.classList.toggle("active", i === active));
+    shots.forEach((s, i) => s.classList.toggle("on", i === active));
+  }
+  addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); onScroll();
+
+  // Sections fade and rise into view.
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .18 });
+  document.querySelectorAll(".rv,.zoom").forEach(el => io.observe(el));
+})();
+</script>
 </body>
 </html>

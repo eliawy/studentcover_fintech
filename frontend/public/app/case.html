@@ -42,7 +42,7 @@
         <div class="call card">
           <div class="call-head">
             <div class="call-who"><span class="mini-orb"></span><div><b>StudentCover adviser</b><small id="call-sub">Voice consultation</small></div></div>
-            <div class="call-meta"><span class="rec" id="rec" hidden><i></i><span id="call-time">00:00</span></span><button class="ghost sm" id="pause" hidden aria-pressed="false">Pause</button><button class="ghost sm" id="voice-toggle" aria-pressed="true">Voice on</button></div>
+            <div class="call-meta"><span class="rec" id="rec" hidden><i></i><span id="call-time">00:00</span></span><button class="ghost sm" id="voice-toggle" aria-pressed="true">Voice on</button></div>
           </div>
           <div class="stage" id="stage" data-mode="idle">
             <div class="adviser-video" id="avatar" hidden aria-hidden="true"><video id="av-idle" muted loop playsinline preload="auto"></video><video id="av-talk" playsinline preload="auto"></video></div>
@@ -55,7 +55,8 @@
           <div class="transcript" id="transcript" aria-live="polite"></div>
           <div class="call-foot" id="call-foot" hidden>
             <form id="type-form" class="type-form"><input id="type-input" placeholder="Prefer typing? Write your answer…" autocomplete="off"><button class="ghost sm">Send</button></form>
-            <button class="secondary" id="skip"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM14 5l6 7-6 7"/></svg>Complete with my profile answers</button>
+            <div class="foot-actions"><button class="secondary" id="pause" hidden aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Pause consultation</span></button>
+            <button class="secondary" id="skip"><svg viewBox="0 0 24 24"><path d="M5 5l8 7-8 7zM14 5l6 7-6 7"/></svg>Complete with my profile answers</button></div>
           </div>
         </div>
         <aside class="casefile card">
