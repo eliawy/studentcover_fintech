@@ -514,3 +514,4 @@ kbd{font:700 11px Manrope;background:#ffffff22;padding:1px 6px;border-radius:5px
 #pause[hidden]{display:none}
 #pause[aria-pressed=true]{background:#fff3dc;color:#8a5a00;border-color:#f1d58f}
 .call-foot #skip.primary{box-shadow:0 0 0 4px #214eb822}
+.chat-list{margin:6px 0 0;padding-left:18px;display:grid;gap:4px}
