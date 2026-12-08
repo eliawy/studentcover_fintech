@@ -687,6 +687,24 @@
       st.jobStep = 3;
       return reply(`That changes things. With paid work in Switzerland, the EHIC exemption no longer applies. Because your main home stays in Germany, you can apply to stay insured there under the <b>neighbouring-country rule</b>. You apply once the job has started, and SVA decides.<br><br><b>Ask the TK first:</b> above €565 a month (€603 in a minijob), family insurance ends and you would need your own cover.<div class="card-in"><b>New application for SVA Zürich · 3 changes</b>I still need your employment contract. Your EHIC, enrolment proof and permit go with it.<button class="primary" data-open-update>Review application</button></div>`, 1300);
     }
+    // Case-aware answers: what he chose, what it costs, what is still open.
+    if (/price|cost|kestrel|how much|premium|preis|kostet|offer|chose|choose/.test(t)) {
+      const off = S.liability.offers, o = st.liab ? off.find(x => x.id === st.liab.id) || off[0] : off[0];
+      const ded = (o.cover.find(c => /deductible/i.test(c[0])) || [""])[0].replace("Deductible ", "");
+      const yearly = Math.round(o.monthly * 12);
+      return reply(st.liab
+        ? `You chose <b>${esc(o.insurer)} · ${esc(o.product)}</b> for <b>CHF ${o.monthly.toFixed(2)} a month</b> (CHF ${yearly} a year)${ded ? ", deductible " + ded : ""}. It was the cheapest offer that covers damage to your rented flat.<br><br>Application sent today, reference <b>${esc(st.liab.ref)}</b>. You’re covered once ${esc(o.insurer.split(" ")[0])} confirms the policy, usually within two working days. I’ll tell you here.`
+        : `The cheapest offer that covers your shared flat is <b>${esc(o.insurer)} · ${esc(o.product)}</b> at <b>CHF ${o.monthly.toFixed(2)} a month</b>. You haven’t applied yet: open “Compare offers” in your plan.`, 1100);
+    }
+    if (/what.?s left|left to do|to do|todo|next step|what do i (still )?(need|have)|status|overview|still open|where do i stand/.test(t) && !/job|work/.test(t)) {
+      const items = [
+        st.decision ? "Health insurance: <b>exemption approved</b> by SVA Zürich." : st.sent ? "Health insurance: application <b>with SVA Zürich</b>, waiting for their decision. The TK covers you meanwhile." : "Health insurance: send your exemption application to SVA Zürich, <b>by 14 Dec 2026</b>.",
+        st.liab ? `Flat: ${esc(st.liab.insurer)} application sent, <b>waiting for the policy</b>.` : "Flat: choose liability and household cover in your plan.",
+        "Laax ski weekend: rescue is only partly covered. A rescue membership costs about CHF 40 a year.",
+        "Residence permit: add it once it arrives."
+      ];
+      return reply(`Here’s where you stand:<ul class="chat-list">${items.map(i => "<li>" + i + "</li>").join("")}</ul>`, 1100);
+    }
     if (/job|work|assistant|arbeit|hiwi|employ|hired|position|tutor/.test(t) && !st.update) {
       st.job = parseJob(text);
       const f = st.job.found;
