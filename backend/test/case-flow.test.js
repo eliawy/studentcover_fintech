@@ -45,7 +45,7 @@ test("decision letter states validity and conditions in both languages", () => {
   assert.ok(S.decision.en.some(p => /work in Switzerland/.test(p)));
 });
 
-test("SVA form companion follows the real wizard and covers its mandatory fields", () => {
+test("SVA application follows the real wizard and covers its mandatory fields", () => {
   const sva = S.sva;
   assert.match(sva.url, /^https:\/\/www\.eadminportal\.ch\/svazh\/ekvg\//);
   assert.deepStrictEqual(sva.steps.map(s => s.n), [1, 2, 3, 4]);
@@ -67,4 +67,26 @@ test("pre-flight sheet PDF is a preparation aid, not a signed application", () =
   assert.match(text, /Nationality/);
   assert.doesNotMatch(text, /signed/i);
   assert.match(text, /%%EOF\n$/);
+});
+
+test("sending to SVA shows what is shared and keeps unrelated facts back", () => {
+  assert.ok(S.svaShare.sent.some(t => /EHIC/.test(t)) && S.svaShare.sent.some(t => /Enrolment/.test(t)));
+  assert.ok(S.svaShare.kept.some(t => /flat/i.test(t)));
+  assert.ok(!S.svaShare.sent.some(t => /flat|trip|liability/i.test(t)));
+});
+
+test("liability comparison puts offers that fit first, then by price", () => {
+  const order = [...S.liability.offers].sort((a, b) => (b.fits - a.fits) || a.monthly - b.monthly);
+  assert.strictEqual(order.length, 4);
+  assert.ok(order.slice(0, 3).every(o => o.fits) && !order[3].fits);
+  for (let i = 1; i < 3; i++) assert.ok(order[i].monthly >= order[i - 1].monthly);
+  assert.ok(S.liability.offers.filter(o => o.fits).every(o => o.cover.some(([t, v]) => /Tenant damage/.test(t) && v === true)));
+});
+
+test("an insurer receives contact and flat details, never health or work data", () => {
+  const sent = S.liability.sent.map(([k, v]) => k + " " + v).join(" ");
+  assert.match(sent, /Nicolas Engel/);
+  assert.match(sent, /Shared flat/);
+  assert.doesNotMatch(sent, /EHIC|TK|Techniker|permit|job|work/i);
+  assert.ok(S.liability.kept.some(t => /Health insurance/.test(t)));
 });

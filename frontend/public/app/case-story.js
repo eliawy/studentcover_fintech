@@ -48,9 +48,9 @@ window.SCStory = (() => {
 
   const plan = [
     { id: "sva", tone: "main", icon: "shield", kicker: "Health insurance · required", title: "Exemption application for SVA Zürich",
-      body: "Keep your German TK cover. Your answers for SVA\u2019s online form are prepared from this conversation. You submit it yourself.", status: "Ready to fill in", due: "Due 14 Dec 2026", cta: "Prepare SVA form" },
+      body: "Keep your German TK cover. Your application is prepared from this conversation. You check it, and StudentCover sends it to SVA through its partner interface.", status: "Ready to check", due: "Due 14 Dec 2026", cta: "Check application" },
     { id: "liability", tone: "", icon: "umbrella", kicker: "Liability and household", title: "Cover for your shared flat",
-      body: "Your parents’ policy may not cover damage to a rented flat in Switzerland.", status: "2 offers", offers: [["Lumen Direkt", "CHF 8.90 / month", "Recommended · tenant damage incl."], ["Nordhang Basic", "CHF 6.40 / month", "Household only"]] },
+      body: "Your parents’ policy may not cover damage to a rented flat in Switzerland. Four partner insurers, compared for your flat.", status: "4 offers", cta: "Compare offers" },
     { id: "travel", tone: "warn", icon: "plane", kicker: "Travel · Laax ski weekend", title: "Mountain rescue is only partly covered",
       body: "Your EHIC covers treatment like Swiss basic insurance, but only part of rescue and transport costs. A rescue membership costs about CHF 40 a year.", status: "Check" },
     { id: "deadline", tone: "", icon: "calendar", kicker: "Deadline", title: "14 December 2026",
@@ -80,7 +80,7 @@ window.SCStory = (() => {
     url: "https://www.eadminportal.ch/svazh/ekvg/ekvg/form/#/wizard",
     limitMb: 20,
     steps: [
-      { n: 1, title: "Notes and declarations", rows: [["Declarations", "Read them and tick the boxes yourself", "you"]] },
+      { n: 1, title: "Notes and declarations", rows: [["Declarations", "You confirm them before sending", "you"]] },
       { n: 2, title: "Applicant", rows: [
         ["Title", "Herr", "profile"], ["First name", "Nicolas", "profile"], ["Surname", "Engel", "profile"],
         ["Date of birth", "12.03.2003", "profile"], ["Civil status", "ledig (single)", "profile"], ["Nationality", "Deutschland", "profile"],
@@ -99,6 +99,31 @@ window.SCStory = (() => {
     ]
   };
 
+  // Prototype assumption: SVA Zürich and the insurers below accept applications from StudentCover through a
+  // partner interface. Today SVA only accepts its own online form (walked through on 7 Dec 2026, see sva.url).
+  const svaShare = {
+    sent: ["Your answers on this page", "EHIC, front and back", "Enrolment confirmation from UZH"],
+    kept: ["Your flat and flatmates", "Your trips and travel cover", "Your liability insurance", "Offers you compare"]
+  };
+
+  // Liability and household for the shared flat. Insurers are invented; premiums are realistic placeholders.
+  // Order: offers that cover what Nicolas needs first, then by price. Commission does not change the order.
+  const liability = {
+    needs: ["Shared flat · Oerlikon", "2 flatmates", "Tenant damage covered", "Household contents CHF 10,000"],
+    offers: [
+      { id: "kestrel", insurer: "Kestrel Insurance", short: "KI", product: "Student Flat", monthly: 7.60, fits: true, tag: "Cheapest that fits",
+        cover: [["Personal liability CHF 5 m", true], ["Tenant damage", true], ["Household contents CHF 10,000", true], ["Deductible CHF 500", null]] },
+      { id: "lumen", insurer: "Lumen Direkt", short: "LD", product: "Young Living", monthly: 8.90, fits: true, tag: "Lowest deductible",
+        cover: [["Personal liability CHF 5 m", true], ["Tenant damage", true], ["Household contents CHF 10,000", true], ["Deductible CHF 200", null]] },
+      { id: "ufera", insurer: "Ufera", short: "UF", product: "Campus Plus", monthly: 11.20, fits: true, tag: "",
+        cover: [["Personal liability CHF 10 m", true], ["Tenant damage", true], ["Household contents CHF 10,000", true], ["Bicycle theft included", true]] },
+      { id: "nordhang", insurer: "Nordhang", short: "NH", product: "Basic", monthly: 6.40, fits: false, tag: "Doesn’t cover tenant damage",
+        cover: [["Household contents CHF 10,000", true], ["Personal liability", false], ["Tenant damage", false], ["Deductible CHF 200", null]] }
+    ],
+    sent: [["Name", "Nicolas Engel"], ["Date of birth", "12 Mar 2003"], ["Address", "Schaffhauserstrasse 120, 8057 Zürich"], ["Email", "nicolas.engel@example.org"], ["Living situation", "Shared flat, 2 flatmates"], ["Household contents", "CHF 10,000"], ["Start date", "1 Oct 2026"]],
+    kept: ["Health insurance and EHIC", "Residence permit", "Paid work", "Trips", "Your documents"]
+  };
+
   const receipt = {
     from: "SVA Zürich", subject: "Eingangsbestätigung · KVG-2026-48213",
     de: ["Sehr geehrter Herr Engel", "Wir bestätigen den Eingang Ihres Gesuchs um Befreiung von der Krankenversicherungspflicht vom 28. September 2026.", "Ihr Gesuch wird unter der Referenz KVG-2026-48213 bearbeitet. Bitte halten Sie diese Referenz bei Rückfragen bereit.", "Freundliche Grüsse", "SVA Zürich · Krankenversicherungspflicht"],
@@ -110,5 +135,5 @@ window.SCStory = (() => {
     en: ["Approved: you don’t need Swiss health insurance.", "Valid from 14 Sep 2026 to 13 Feb 2027, the end of your exchange.", "It only holds while you stay insured in Germany and don’t work in Switzerland.", "If that changes, you must tell SVA straight away. StudentCover will help you do it."]
   };
 
-  return { facts, turns, summary, plan, form, sva, docs, receipt, decision };
+  return { facts, turns, summary, plan, form, sva, svaShare, liability, docs, receipt, decision };
 })();

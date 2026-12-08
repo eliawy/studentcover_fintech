@@ -21,9 +21,9 @@
 
   const fresh = () => ({
     view: "consult", facts: {}, flags: {}, transcript: [], consultDone: false,
-    docs: { ehic: true, enrol: false, contract: false }, enrolName: "", opened: false,
+    docs: { ehic: true, enrol: false, contract: false }, enrolName: "", liab: null,
     sent: false, received: false, decision: false, update: null, chat: [], jobStep: 0,
-    unread: 0, liabilityRequested: false, planSeen: false
+    unread: 0, planSeen: false
   });
   let st = fresh();
   let resetting = false;
@@ -67,7 +67,7 @@
     const dm = $("deadline-mini");
     dm.hidden = !st.consultDone;
     if (st.decision) dm.innerHTML = "<small>Exemption valid until</small><b>13 Feb 2027</b><span>Reminder on 30 Jan</span>";
-    else if (st.sent) dm.innerHTML = "<small>Application</small><b>With SVA Zürich</b><span>Submitted 28 Sep 2026</span>";
+    else if (st.sent) dm.innerHTML = "<small>Application</small><b>With SVA Zürich</b><span>Sent 28 Sep 2026</span>";
     else dm.innerHTML = "<small>Next deadline</small><b>14 Dec 2026</b><span>Health insurance</span>";
   }
   $("bell").onclick = () => { if (st.sent) go("case"); };
@@ -376,20 +376,23 @@
     const g = $("plan-grid");
     g.innerHTML = S.plan.map((p, i) => {
       const cls = p.id === "sva" ? "primary-card" : p.id === "liability" ? "wide" : "";
-      const status = p.id === "sva" && st.sent ? (st.decision ? "Approved" : "Submitted to SVA") : p.id === "liability" && st.liabilityRequested ? "Offer requested" : p.status;
-      const pillCls = /Ready|Submitted|Approved|Tracked|requested/.test(status) ? "ok" : p.tone === "warn" ? "warn" : "blue";
+      const status = p.id === "sva" && st.sent ? (st.decision ? "Approved" : "Sent to SVA") : p.id === "liability" && st.liab ? "Application sent" : p.status;
+      const pillCls = /Ready|Sent|Approved|Tracked/.test(status) ? "ok" : p.tone === "warn" ? "warn" : "blue";
       const filled = p.id === "sva" ? `<div class="offers"><div class="offer"><b>15 fields filled from your call</b><span>✓</span><small>Name, stay, insurer, EHIC, employment, route</small></div><div class="offer" style="background:#fff8ea"><b>1 document still needed</b><span>!</span><small>Enrolment confirmation from UZH</small></div></div>` : "";
-      const offers = p.offers ? `<div class="offers">${p.offers.map(o => `<div class="offer"><b>${o[0]}</b><span>${o[1]}</span><small>${o[2]}</small></div>`).join("")}</div>` : "";
+      const lo = S.liability.offers;
+      const offers = p.id !== "liability" ? "" : st.liab
+        ? `<div class="offers"><div class="offer"><b>${esc(st.liab.insurer)} · ${esc(st.liab.product)}</b><span>CHF ${st.liab.monthly.toFixed(2)} / month</span><small>Application received · reference ${st.liab.ref} · policy to follow</small></div></div>`
+        : `<div class="offers">${lo.filter(o => o.fits).slice(0, 2).map(o => `<div class="offer"><b>${esc(o.insurer)} · ${esc(o.product)}</b><span>CHF ${o.monthly.toFixed(2)} / month</span><small>${esc(o.tag || "Covers tenant damage")}</small></div>`).join("")}</div>`;
       let cta = "";
       if (p.id === "sva") cta = `<button class="primary" data-act="sva">${st.sent ? "Open application" : p.cta}</button>`;
       if (p.id === "deadline") cta = `<button class="secondary" data-act="ics">${icon("calendar")}${p.cta}</button>`;
-      if (p.id === "liability") cta = st.liabilityRequested ? "" : `<button class="secondary" data-act="liab">Request Lumen Direkt offer</button>`;
+      if (p.id === "liability") cta = st.liab ? "" : `<button class="secondary" data-act="liab">${p.cta}</button>`;
       return `<article class="card pc ${cls} ${p.tone}" style="animation-delay:${i * 70}ms"><div class="pc-top"><span class="ic">${icon(p.icon)}</span><span class="pill ${pillCls}">${status}</span></div><small class="k">${p.kicker}</small><h3>${p.title}</h3><p>${p.body}</p>${st.sent ? "" : filled}${offers}<div class="foot">${p.due && !st.sent ? `<span class="due">${p.due}</span>` : "<span></span>"}${cta}</div></article>`;
     }).join("");
     g.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
       if (b.dataset.act === "sva") go(st.sent ? "case" : "request");
       if (b.dataset.act === "ics") ics();
-      if (b.dataset.act === "liab") { st.liabilityRequested = true; save(); renderPlan(); }
+      if (b.dataset.act === "liab") openCompare();
     });
   }
 
@@ -400,12 +403,8 @@
   const uploadMb = () => ["ehic", "enrol"].filter(haveDoc).reduce((a, k) => a + (S.docs[k].mb || 0), 0);
   function renderRequest() {
     $("form-groups").innerHTML = S.sva.steps.filter(g => g.rows).map(g => `<div class="fg"><h4>Step ${g.n} · ${g.title}</h4>${g.rows.map(([k, v, src]) =>
-      `<div class="fr"><span>${k}</span><b>${esc(v)}</b><div class="fr-tail">${srcTag[src] || ""}${src === "you" ? "" : `<button class="copy" data-copy="${esc(v)}">Copy</button>`}</div></div>`).join("")}</div>`).join("")
-      + `<div class="fg"><h4>Step 4 · Attachments</h4><p class="fg-note">Upload the files listed on the right, then press “Absenden” at the end of step 4.</p></div>`;
-    $("form-groups").querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
-      try { await navigator.clipboard.writeText(b.dataset.copy); } catch {}
-      b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1200);
-    });
+      `<div class="fr"><span>${k}</span><b>${esc(v)}</b><div class="fr-tail">${srcTag[src] || ""}</div></div>`).join("")}</div>`).join("")
+      + `<div class="fg"><h4>Step 4 · Attachments</h4><p class="fg-note">The documents on the right are sent with your application.</p></div>`;
     const d = S.docs;
     const row = (k, have, extra = "") => `<li class="doc ${have ? "" : "missing"} ${extra}"><span class="ic">${icon(have ? "check" : "alert")}</span><div><b>${d[k].label}</b><small>${have ? esc(k === "enrol" && st.enrolName ? st.enrolName : d[k].name) : "Required by SVA · missing"}</small></div>${have ? '<span class="pill ok">Ready</span>' : `<button class="primary sm" data-up="${k}">${icon("upload")}Upload</button>`}</li>`;
     $("req-docs").innerHTML = row("ehic", true) + row("enrol", st.docs.enrol, st.justAdded ? "added" : "")
@@ -416,21 +415,12 @@
     const checks = [["All answers prepared", true], ["EHIC ready", true], ["Enrolment confirmation ready", st.docs.enrol], [`Within SVA’s ${S.sva.limitMb} MB upload limit (${mb.toFixed(1)} MB)`, mb <= S.sva.limitMb]];
     const ok = checks.filter(c => c[1]).length;
     $("readiness").innerHTML = `<div class="meter"><span>Readiness check</span><span>${ok} of ${checks.length}</span></div>` + checks.map(([t, v]) => `<div class="row ${v ? "" : "no"}"><i>${v ? "✓" : "!"}</i>${t}</div>`).join("");
-    $("btn-open").disabled = ok < checks.length || st.sent;
-    $("btn-send").disabled = !st.opened || st.sent;
-    if (st.sent) $("btn-send").innerHTML = icon("check") + "Submitted to SVA Zürich";
-    const done = [true, st.docs.enrol, !!st.opened, st.sent];
+    $("btn-send").disabled = ok < checks.length || st.sent;
+    if (st.sent) $("btn-send").innerHTML = icon("check") + "Sent to SVA Zürich";
+    const done = [true, st.docs.enrol, st.sent, st.received];
     let nowSet = false;
     document.querySelectorAll("#stepper li").forEach((li, i) => { li.className = done[i] ? "done" : !nowSet ? (nowSet = true, "now") : ""; });
   }
-  const pdfDocs = () => ["EHIC, front and back (" + S.docs.ehic.name + ")", ...(st.docs.enrol ? ["Enrolment confirmation (" + (st.enrolName || S.docs.enrol.name) + ")"] : [])];
-  $("btn-preview").onclick = () => {
-    const blob = window.SCPdf.sheet({ sva: S.sva, docs: pdfDocs(), date: "28 Sep 2026" });
-    $("pdf-frame").src = URL.createObjectURL(blob);
-    $("pdf-sub").textContent = "Your answers in the order of SVA’s form · a preparation aid, not an application";
-    $("dlg-pdf").showModal();
-  };
-  $("btn-open").onclick = () => { window.open(S.sva.url, "_blank", "noopener"); st.opened = true; save(); renderRequest(); };
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 
   // uploads
@@ -452,16 +442,67 @@
     else { st.docs.contract = true; st.contractName = name; save(); renderUpdate(); }
   }
 
-  // the student submits in SVA's own form; StudentCover only records that it happened
+  // What a recipient gets and what stays with the student, shown before anything is sent.
+  const shareView = (sent, kept, who) => `<div class="share-col"><h4>${who} receives</h4><ul>${sent.map(t => `<li><i>✓</i>${t}</li>`).join("")}</ul></div><div class="share-col kept"><h4>Stays with you</h4><ul>${kept.map(t => `<li><i>–</i>${t}</li>`).join("")}</ul></div>`;
+  // Prototype: the partner interface to SVA is assumed and simulated locally; nothing leaves this laptop.
   $("btn-send").onclick = () => {
-    $("send-list").innerHTML = ["You filled in SVA’s form with the prepared answers", "You uploaded your EHIC and enrolment confirmation", "You pressed “Absenden” at the end of step 4"].map(t => `<li><i>✓</i>${t}</li>`).join("");
+    $("send-share").innerHTML = shareView(S.svaShare.sent, S.svaShare.kept, "SVA Zürich");
+    $("send-consent").checked = false; $("send-ok").disabled = true;
     $("dlg-send").showModal();
   };
+  $("send-consent").onchange = e => { $("send-ok").disabled = !e.target.checked; };
   $("send-ok").onclick = () => {
     $("dlg-send").close(); st.sent = true; save(); renderRequest();
     go("case");
     setTimeout(() => { st.received = true; if (st.view !== "case") st.unread++; save(); renderCase(); renderChrome(); toast("SVA", "SVA Zürich confirmed receipt", "Reference KVG-2026-48213. Nothing for you to do.", () => openLetter("receipt")); }, 4200);
   };
+
+  /* ---------- liability comparison ---------- */
+  const chf = n => "CHF " + n.toFixed(2);
+  function openCompare() { renderCompare("list"); $("dlg-compare").showModal(); }
+  function renderCompare(stage, id) {
+    const L = S.liability, o = L.offers.find(x => x.id === id);
+    const body = $("cmp-body");
+    if (stage === "list") {
+      $("cmp-title").textContent = "Liability and household for your flat";
+      $("cmp-sub").textContent = "Four partner insurers · compared for what you told your adviser";
+      const order = [...L.offers].sort((a, b) => (b.fits - a.fits) || a.monthly - b.monthly);
+      body.innerHTML = `<div class="cmp-needs">${L.needs.map(n => `<span>${icon("check")}${esc(n)}</span>`).join("")}</div>
+        <div class="cmp-list">${order.map(x => `<div class="cmp-row ${x.fits ? "" : "nofit"}">
+          <span class="cmp-logo">${x.short}</span>
+          <div class="cmp-name"><b>${esc(x.insurer)}</b><small>${esc(x.product)}</small>${x.tag ? `<em class="${x.fits ? "" : "bad"}">${esc(x.tag)}</em>` : ""}</div>
+          <ul class="cmp-cover">${x.cover.map(([t, v]) => `<li class="${v === false ? "no" : ""}"><i>${v === false ? "✕" : v ? "✓" : "·"}</i>${esc(t)}</li>`).join("")}</ul>
+          <div class="cmp-price"><b>${chf(x.monthly)}</b><small>per month</small></div>
+          <button class="${x.fits ? "primary" : "ghost"} sm" data-pick="${x.id}">Choose</button></div>`).join("")}</div>
+        <p class="cmp-fine">Ordered by fit, then price. StudentCover earns a commission from partner insurers; it never changes the order. Insurers in this prototype are invented.</p>`;
+      body.querySelectorAll("[data-pick]").forEach(b => b.onclick = () => renderCompare("consent", b.dataset.pick));
+    } else if (stage === "consent") {
+      $("cmp-title").textContent = "Apply with " + o.insurer;
+      $("cmp-sub").textContent = `${o.product} · ${chf(o.monthly)} per month · through StudentCover’s partner interface`;
+      body.innerHTML = `${o.fits ? "" : `<p class="cmp-warn">${icon("alert")}This offer doesn’t cover damage to your rented flat.</p>`}
+        <div class="share">${shareView(L.sent.map(([k, v]) => `${k}: <b>${esc(v)}</b>`), L.kept, o.insurer)}</div>
+        <label class="consent"><input type="checkbox" id="cmp-consent"><span>I agree that StudentCover sends these details to ${esc(o.insurer)} to apply for this policy.</span></label>
+        <footer><button class="ghost" id="cmp-back">Back to offers</button><button class="primary" id="cmp-send" disabled>Send application</button></footer>`;
+      $("cmp-consent").onchange = e => { $("cmp-send").disabled = !e.target.checked; };
+      $("cmp-back").onclick = () => renderCompare("list");
+      $("cmp-send").onclick = () => {
+        $("cmp-send").disabled = true; $("cmp-send").textContent = "Sending…";
+        setTimeout(() => {
+          st.liab = { id: o.id, insurer: o.insurer, product: o.product, monthly: o.monthly, ref: o.short + "-2026-30417" }; save();
+          renderCompare("done", o.id); renderPlan();
+          toast("SC", "Application received by " + o.insurer, "Reference " + st.liab.ref + ". Your policy follows by email.", null);
+        }, 1100);
+      };
+    } else {
+      $("cmp-title").textContent = "Application sent";
+      $("cmp-sub").textContent = o.insurer + " · " + o.product;
+      body.innerHTML = `<div class="cmp-done"><span class="ok-ic">${icon("check")}</span><h3>${esc(o.insurer)} received your application</h3>
+        <p>Reference ${st.liab.ref}. Your policy documents follow by email, usually within two working days.</p>
+        <p class="muted">You are covered once ${esc(o.insurer)} confirms your policy, not before.</p>
+        <button class="primary" data-close-cmp>Back to your plan</button></div>`;
+      body.querySelector("[data-close-cmp]").onclick = () => $("dlg-compare").close();
+    }
+  }
 
   /* ---------- case and chat ---------- */
   function renderCase() {
@@ -471,7 +512,7 @@
     pill.textContent = status[0]; pill.className = "pill " + status[1];
     const items = [
       ["done", "Application prepared", "From your consultation", "28 Sep"],
-      [st.sent ? "done" : "next", "Submitted by you", "SVA’s online form with EHIC and enrolment confirmation", st.sent ? "28 Sep · 14:12" : ""],
+      [st.sent ? "done" : "next", "Approved by you and sent", "Partner interface · with EHIC and enrolment confirmation", st.sent ? "28 Sep · 14:12" : ""],
       [st.received ? "done" : st.sent ? "now" : "next", "Received by SVA Zürich", st.received ? "Reference KVG-2026-48213" : "Waiting for confirmation", st.received ? "28 Sep · 14:13" : ""],
       [st.decision ? "done" : st.received ? "now" : "next", "Under review", st.decision ? "Reviewed by SVA" : "Your German insurance covers you meanwhile. Nothing to do.", ""],
       [st.decision ? "done" : "next", "Decision", st.decision ? "Exemption approved until 13 Feb 2027" : "SVA decides", st.decision ? "19 Oct" : ""]
@@ -573,7 +614,7 @@
     if (/accident|unfall/.test(t)) return reply("From 8 hours a week, your employer’s accident insurance covers you at work and in your free time. Below that, only at work. I’ve added it to your plan.");
     if (/insured|covered|meanwhile/.test(t)) return reply("Yes. You stay insured with the TK while SVA reassesses. Keep your EHIC with you.");
     if (/ski|rescue|travel|laax/.test(t)) return reply("For Laax: your EHIC covers treatment like Swiss basic insurance, but only part of rescue and transport. A rescue membership costs about CHF 40 a year. It’s on your plan.");
-    if (/liab|flat|household|haftpflicht|hausrat/.test(t)) return reply("Your parents’ policy may not cover damage to a rented flat in Switzerland. Lumen Direkt covers tenant damage for CHF 8.90 a month. Shall I request the offer?");
+    if (/liab|flat|household|haftpflicht|hausrat/.test(t)) return reply(st.liab ? `Your application with ${esc(st.liab.insurer)} is in. You’re covered once they send your policy, usually within two working days.` : "Your parents’ policy may not cover damage to a rented flat in Switzerland. I’ve compared four partner insurers for your flat: open “Compare offers” in your plan.");
     return reply("I can help with your exemption, a new job, longer stays, travel and your flat. What would you like to know?");
   }
   $("chat-form").onsubmit = e => { e.preventDefault(); const v = $("chat-input").value; $("chat-input").value = ""; ask(v); };
@@ -612,7 +653,7 @@
 
   /* ---------- documents ---------- */
   function renderDocs() {
-    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Pre-flight sheet for SVA’s form", "SVA_form_preflight_sheet.pdf", st.sent], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
+    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Application sent to SVA Zürich", "SVA_exemption_application.json", st.sent], ["Application to " + (st.liab ? st.liab.insurer : ""), "Liability_household_application.json", !!st.liab], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
     $("doclib").innerHTML = items.filter(i => i[2]).map(([l, n]) => `<li class="doc"><span class="ic">${icon("doc")}</span><div><b>${l}</b><small>${esc(n)}</small></div><span class="pill ok">Stored</span></li>`).join("");
   }
 

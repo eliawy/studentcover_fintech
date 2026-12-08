@@ -77,11 +77,11 @@
 
     <!-- 3 · Request -->
     <section class="view" id="view-request" hidden>
-      <ol class="stepper" id="stepper"><li data-s="1">Check answers</li><li data-s="2">Documents</li><li data-s="3">Fill in SVA form</li><li data-s="4">Submitted</li></ol>
+      <ol class="stepper" id="stepper"><li data-s="1">Check answers</li><li data-s="2">Documents</li><li data-s="3">Approve and send</li><li data-s="4">With SVA</li></ol>
       <div class="request">
         <div class="card form-card">
-          <div class="form-head"><span class="logo-chip">SVA</span><div><h2>Your SVA form, prepared</h2><p>SVA Zürich’s online form · answers in its own step order</p></div><span class="pill ok" id="only-needed">You submit it</span></div>
-          <p class="sva-note">SVA’s form cannot be saved partway. Keep this page next to it, copy each answer and submit the form in one go.</p>
+          <div class="form-head"><span class="logo-chip">SVA</span><div><h2>Your application for SVA Zürich</h2><p>Prepared from your call · in the order SVA asks for it</p></div><span class="pill ok" id="only-needed">Only what SVA needs</span></div>
+          <p class="sva-note">Check every answer. Nothing goes to SVA until you approve it.</p>
           <div id="form-groups"></div>
         </div>
         <aside class="card ready-card">
@@ -89,11 +89,9 @@
           <ul class="docs" id="req-docs"></ul>
           <div class="readiness" id="readiness"></div>
           <div class="actions">
-            <button class="secondary" id="btn-preview"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Pre-flight sheet (PDF)</button>
-            <button class="primary" id="btn-open" disabled><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></svg>Open SVA form</button>
-            <button class="secondary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>I’ve submitted it</button>
+            <button class="primary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>Review and send to SVA</button>
           </div>
-          <p class="sva-fine">StudentCover never submits for you. The official form stays with SVA.</p>
+          <p class="sva-fine">Prototype: a partner interface with SVA is assumed. Today SVA accepts applications only through its own online form.</p>
         </aside>
       </div>
     </section>
@@ -138,9 +136,13 @@
   <label class="dropzone"><input type="file" id="up-file" accept=".pdf,.png,.jpg,.jpeg"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Upload from computer</span></label>
 </dialog>
 
-<dialog id="dlg-send" class="dlg"><header><div><h2>Did you submit the form?</h2><p>Confirm only once SVA’s form shows it was sent. We then track your case.</p></div></header>
-  <ul class="send-list" id="send-list"></ul>
-  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok">Yes, I submitted it</button></footer></dialog>
+<dialog id="dlg-send" class="dlg share-dlg"><header><div><h2>Send to SVA Zürich</h2><p>Through StudentCover’s partner interface · only what SVA needs</p></div></header>
+  <div class="share" id="send-share"></div>
+  <label class="consent"><input type="checkbox" id="send-consent"><span>My answers are correct, and I agree that StudentCover sends them to SVA Zürich.</span></label>
+  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok" disabled>Send to SVA</button></footer></dialog>
+
+<dialog id="dlg-compare" class="dlg wide cmp-dlg"><header><div><h2 id="cmp-title">Liability and household for your flat</h2><p id="cmp-sub">Four partner insurers · compared for what you told your adviser</p></div><button class="ghost sm" data-close>Close</button></header>
+  <div id="cmp-body"></div></dialog>
 
 <dialog id="dlg-letter" class="dlg wide letter-dlg"><header><div><h2 id="letter-title">Verfügung</h2><p id="letter-sub"></p></div><div class="seg"><button id="lt-orig" aria-pressed="true">Original (German)</button><button id="lt-plain" aria-pressed="false">Explained in English</button></div><button class="ghost sm" data-close>Close</button></header>
   <div class="letter" id="letter-body"></div></dialog>
