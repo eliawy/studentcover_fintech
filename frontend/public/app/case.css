@@ -494,3 +494,17 @@ kbd{font:700 11px Manrope;background:#ffffff22;padding:1px 6px;border-radius:5px
   .cmp-price{grid-column:1/-1;display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
   .cmp-row>button{grid-column:1/-1;justify-self:stretch}
 }
+
+/* Live call: the card fills the window (height set in fitCall), the stage shrinks,
+   and only the transcript scrolls, so the newest message and the footer stay in view. */
+.call.live .stage{padding:20px 20px 16px;gap:6px;flex:none}
+.call.live .orb{width:72px;margin-bottom:6px}
+.call.live .stage[data-video="1"]{padding-top:14px}
+.call.live .transcript{flex:1 1 auto;min-height:0;max-height:none}
+.call.live .call-foot{flex:none}
+.call-foot.done{justify-content:center;background:linear-gradient(180deg,#f7faff,#fff)}
+.call-foot .next-cta{padding:0}
+.stage[data-ended="1"] .wave{opacity:.25}
+.rec.ended i{animation:none;background:#9aa1b5}
+@media (max-height:760px){.call.live .orb{width:58px}.call.live .stage{padding:12px 16px 10px}}
+.call.live .adviser-video{width:min(320px,100%)}
