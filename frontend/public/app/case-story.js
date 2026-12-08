@@ -44,11 +44,11 @@ window.SCStory = (() => {
       set: { liability: "Parents’ family policy · Germany" }, flag: { liability: "Check needed" } }
   ];
 
-  const summary = "Here’s what that means for you. You can keep your German insurance: I’ve prepared your exemption application for SVA Zürich, due by 14 December. Your parents’ liability policy may not cover damage to a rented flat in Switzerland, so I’ve compared four offers for your flat. Your EHIC covers treatment on the ski weekend, but only part of a mountain rescue, so I’ve flagged that. And if you take a paid job, tell me before it starts, because the rules change.";
+  const summary = "Here’s what that means for you. I’ve prepared your exemption application for SVA Zürich, due by 14 December. Your parents’ liability policy may not cover damage to a rented flat in Switzerland, so I’ve compared four offers for your flat. Your EHIC covers treatment on the ski weekend, but only part of a mountain rescue, so I’ve flagged that. And if you take a paid job, tell me before it starts, because the rules change.";
 
   const plan = [
     { id: "sva", tone: "main", icon: "shield", kicker: "Health insurance · required", title: "Exemption application for SVA Zürich",
-      body: "Keep your German TK cover. Your answers for SVA\u2019s online form are prepared from this conversation. You check them and submit the form yourself.", status: "Ready to check", due: "Due 14 Dec 2026", cta: "Prepare SVA form" },
+      body: "Apply to keep your German TK cover. Your answers for SVA\u2019s online form are prepared from this conversation. You check them and submit the form yourself.", status: "Ready to check", due: "Due 14 Dec 2026", cta: "Prepare SVA form" },
     { id: "liability", tone: "", icon: "umbrella", kicker: "Liability and household", title: "Cover for your shared flat",
       body: "Your parents’ policy may not cover damage to a rented flat in Switzerland. Four partner insurers, compared for your flat.", status: "4 offers", cta: "Compare offers" },
     { id: "travel", tone: "warn", icon: "plane", kicker: "Travel · Laax ski weekend", title: "Mountain rescue is only partly covered",

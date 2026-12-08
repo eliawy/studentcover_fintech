@@ -511,7 +511,7 @@
   function renderCase() {
     $("case-ref").textContent = st.received ? "SVA Zürich · Reference KVG-2026-48213" : "SVA Zürich";
     const pill = $("case-pill");
-    const status = st.update ? ["Change reported", "warn"] : st.decision ? ["Approved", "ok"] : st.received ? ["Under review", "blue"] : st.sent ? ["Submitted", "blue"] : ["Draft", ""];
+    const status = st.update ? ["Job change", "warn"] : st.decision ? ["Approved", "ok"] : st.received ? ["Under review", "blue"] : st.sent ? ["Submitted", "blue"] : ["Draft", ""];
     pill.textContent = status[0]; pill.className = "pill " + status[1];
     const items = [
       ["done", "Application prepared", "From your consultation", "28 Sep"],
@@ -521,8 +521,8 @@
       [st.decision ? "done" : "next", "Decision", st.decision ? "Exemption approved until 13 Feb 2027" : "SVA decides", st.decision ? "19 Oct" : ""]
     ];
     if (st.update) {
-      items.push(["change", "New job reported", `Student job at ${esc((st.job || parseJob("")).employer)} from ${jobStart(st.job || parseJob("")).replace(/ 20\d\d$/, "")} · contract attached`, st.update.sentAt]);
-      items.push(["now", "SVA reassesses your exemption", "Neighbouring-country rule · your German cover continues meanwhile", ""]);
+      items.push(["change", "New application prepared", `Student job at ${esc((st.job || parseJob("")).employer)} from ${jobStart(st.job || parseJob("")).replace(/ 20\d\d$/, "")} · contract attached`, st.update.sentAt]);
+      items.push(["now", "Check with the TK, then submit", `Does your family insurance continue? Submit to SVA once the job has started (${jobStart(st.job || parseJob("")).replace(/ 20\d\d$/, "")})`, ""]);
     }
     $("timeline").innerHTML = items.map(([c, t, s, time]) => `<li class="tl ${c}"><i>${c === "done" ? "✓" : c === "change" ? "!" : c === "now" ? "●" : ""}</i><div><b>${t}</b><small>${s}</small></div><time>${time}</time></li>`).join("");
     const mails = [];
@@ -601,7 +601,7 @@
     if (st.jobStep === 1) { st.job = parseJob(text, st.job); st.jobStep = 2; save(); return reply(`Congratulations! So that’s ${esc(st.job.employer)}, ${jobHours(st.job)}, from ${jobStart(st.job)}. One more question: does your main home stay in Germany, with your L permit for the semester?`); }
     if (st.jobStep === 2) {
       st.jobStep = 3;
-      return reply(`That changes things. With paid work in Switzerland, the EHIC exemption no longer applies. Because your main home stays in Germany, you can ask to stay insured there under the <b>neighbouring-country rule</b>. SVA decides, and it needs to know before you start.<div class="card-in"><b>Update for SVA Zürich · 3 changes</b>Paid work, insurance basis and accident cover. I need your employment contract, nothing else.<button class="primary" data-open-update>Review update</button></div>`, 1300);
+      return reply(`That changes things. With paid work in Switzerland, the EHIC exemption no longer applies. Because your main home stays in Germany, you can apply to stay insured there under the <b>neighbouring-country rule</b>. You apply once the job has started, and SVA decides.<br><br><b>Ask the TK first:</b> above €565 a month (€603 in a minijob), family insurance ends and you would need your own cover.<div class="card-in"><b>New application for SVA Zürich · 3 changes</b>I still need your employment contract. Your EHIC, enrolment proof and permit go with it.<button class="primary" data-open-update>Review application</button></div>`, 1300);
     }
     if (/job|work|assistant|arbeit|hiwi|employ|hired|position|tutor/.test(t) && !st.update) {
       st.job = parseJob(text);
@@ -615,7 +615,7 @@
     if (/how long|take|when|decide|dauer/.test(t)) return reply(`SVA’s website currently says a review takes about five months. You don’t need to wait for anything: your German insurance covers you meanwhile, and I’ll tell you as soon as SVA replies.${SRC}`);
     if (/extend|longer|stay|verlänger/.test(t)) return reply("If you stay beyond 13 Feb 2027, your exemption ends on that date. Tell me your new end date and I’ll prepare an extension request for SVA. Your UZH confirmation for the next semester is all it needs.");
     if (/accident|unfall/.test(t)) return reply("From 8 hours a week, your employer’s accident insurance covers you at work and in your free time. Below that, only at work. I’ve added it to your plan.");
-    if (/insured|covered|meanwhile/.test(t)) return reply("Yes. You stay insured with the TK while SVA reassesses. Keep your EHIC with you.");
+    if (/insured|covered|meanwhile/.test(t)) return reply(st.job ? "That depends on your income. Ask the TK whether your family insurance continues with the job, before it starts." : "Yes. Your German insurance covers you while SVA reviews your application. Keep your EHIC with you.");
     if (/ski|rescue|travel|laax/.test(t)) return reply("For Laax: your EHIC covers treatment like Swiss basic insurance, but only part of rescue and transport. A rescue membership costs about CHF 40 a year. It’s on your plan.");
     if (/liab|flat|household|haftpflicht|hausrat/.test(t)) return reply(st.liab ? `Your application with ${esc(st.liab.insurer)} is in. You’re covered once they send your policy, usually within two working days.` : "Your parents’ policy may not cover damage to a rented flat in Switzerland. I’ve compared four partner insurers for your flat: open “Compare offers” in your plan.");
     return reply("I can help with your exemption, a new job, longer stays, travel and your flat. What would you like to know?");
@@ -628,7 +628,7 @@
     const job = st.job || parseJob("");
     const changes = [
       ["briefcase", "Paid work", "None", `Student job at ${esc(job.employer)}`, `${jobHours(job)} · from ${jobStart(job)}`],
-      ["home", "Insurance basis", "EHIC exemption", "Exemption, main home in Germany", "Neighbouring-country rule · stays insured with the TK"],
+      ["home", "Insurance basis", "EHIC exemption", "Exemption, main home in Germany", "Neighbouring-country rule · SVA decides"],
       ["shield", "Accident cover", "Through the TK", job.hours >= 8 ? "Employer’s accident insurance" : "Employer’s insurance at work", job.hours >= 8 ? "At work and in free time, from 8 h/week" : "Free time stays with the TK"]
     ];
     const has = st.docs.contract;
@@ -638,20 +638,22 @@
         <div class="u-row"><span class="u-ic">${icon(ic)}</span>
           <div class="u-body"><small>${k}</small><b>${now}</b><span class="u-detail">${detail}</span></div>
           <div class="u-was"><small>Before</small><s>${before}</s></div></div>`).join("")}</div>` +
-      `<div class="u-same">${icon("check")}<span><b>Stays the same:</b> Stay 14 Sep 2026 to 13 Feb 2027 · Health insurer Techniker Krankenkasse (TK)</span></div>` +
-      `<p class="u-label">Attachment</p>` +
+      `<div class="u-same">${icon("check")}<span><b>Stays the same:</b> Stay 14 Sep 2026 to 13 Feb 2027 · Main home in Freiburg</span></div>` +
+      `<div class="u-same u-ask">${icon("shield")}<span><b>Ask the TK first:</b> does your family insurance continue with this income?</span></div>` +
+      `<p class="u-label">Attachments</p>` +
       (has
         ? `<div class="u-file ok"><span class="u-ic">${icon("doc")}</span><div><b>Employment contract</b><small>${esc(st.contractName || S.docs.contract.name)}</small></div><span class="pill ok">${icon("check")}Attached</span></div>`
-        : `<div class="u-file"><span class="u-ic">${icon("upload")}</span><div><b>Employment contract</b><small>SVA needs it to reassess your exemption · PDF or photo</small></div><button class="primary sm" id="up-contract">${icon("upload")}Upload</button></div>`);
+        : `<div class="u-file"><span class="u-ic">${icon("upload")}</span><div><b>Employment contract</b><small>SVA needs it to assess the new application · PDF or photo</small></div><button class="primary sm" id="up-contract">${icon("upload")}Upload</button></div>`) +
+      `<p class="u-also">Also goes with it: EHIC and enrolment confirmation (stored), L permit (add it in SVA’s form)</p>`;
     const b = $("up-contract"); if (b) b.onclick = () => openUpload("contract");
     $("update-send").disabled = !has || !!st.update;
-    $("update-note").textContent = has ? "Report these three changes to SVA with your contract. You stay insured with the TK while SVA reassesses." : "Add your contract to prepare the update.";
+    $("update-note").textContent = has ? `Submit in SVA’s online form once the job has started, from ${jobStart(job)}.` : "Add your contract to prepare the application.";
   }
   function openUpdate() { renderUpdate(); $("dlg-update").showModal(); }
   $("update-send").onclick = () => {
     st.update = { sentAt: "20 Oct · 09:41" }; save(); $("dlg-update").close(); renderCase(); document.body.dataset.updated = "1";
-    reply("Noted as reported. SVA Zürich will reassess your exemption with your new job and contract. You stay insured with the TK meanwhile. I’ll tell you when SVA replies.", 700);
-    toast("SC", "Update reported to SVA Zürich", "New job reported with your contract.", null);
+    reply(`Saved. Ask the TK now whether your family insurance continues. I’ll remind you on ${jobStart(st.job || parseJob(""))} to submit the application to SVA.`, 700);
+    toast("SC", "Application for SVA Zürich prepared", "Submit it once the job has started.", null);
   };
 
   /* ---------- documents ---------- */

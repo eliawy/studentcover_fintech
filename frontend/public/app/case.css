@@ -327,6 +327,9 @@ kbd{font:700 11px Manrope;background:#ffffff22;padding:1px 6px;border-radius:5px
 .u-same{display:flex;gap:10px;align-items:center;margin:12px 0 22px;padding:11px 14px;border-radius:12px;background:var(--soft);font-size:13px;color:var(--muted)}
 .u-same svg{color:var(--sage-ink);width:16px;height:16px}
 .u-same b{color:var(--ink);font-weight:700}
+.u-same:has(+.u-ask){margin-bottom:8px}.u-ask{margin-top:0;background:#fff4df}.u-ask svg{color:#8a5a10}
+.u-also{margin:10px 2px 0;font-size:12.5px;color:var(--muted)}
+@media(max-height:820px){.upd .u-list .u-row{padding-top:8px;padding-bottom:8px}.upd .u-ask{margin-bottom:12px}}
 .u-file{display:grid;grid-template-columns:40px 1fr auto;gap:14px;align-items:center;padding:14px 16px;border:1.5px dashed #c9d5f0;border-radius:16px;background:#f8faff}
 .u-file b{display:block;font-size:14.5px}.u-file small{font-size:12.5px}
 .u-file.ok{border:1px solid #cfe6da;background:#f3faf6}
