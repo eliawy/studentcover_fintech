@@ -46,7 +46,7 @@
         <div class="call card">
           <div class="call-head">
             <div class="call-who"><span class="mini-orb"></span><div><b>StudentCover adviser</b><small id="call-sub">Choose how you want to talk</small></div></div>
-            <div class="call-meta"><span class="rec" id="rec" hidden><i></i><span id="call-time">00:00</span></span><button class="ghost sm" id="mute" hidden aria-pressed="false">Mute</button><button class="ghost sm" id="voice-toggle" aria-pressed="true">Voice on</button><button class="ghost sm" id="end-call" hidden>End</button></div>
+            <div class="call-meta"><button class="ghost sm" id="back-modes" hidden title="Back to the choice of voice, chat or guided questions">← Other mode</button><span class="rec" id="rec" hidden><i></i><span id="call-time">00:00</span></span><button class="ghost sm" id="mute" hidden aria-pressed="false">Mute</button><button class="ghost sm" id="voice-toggle" aria-pressed="true">Voice on</button><button class="ghost sm" id="end-call" hidden>End</button></div>
           </div>
           <div class="stage" id="stage" data-mode="idle">
             <div class="orb" aria-hidden="true"></div>
@@ -56,7 +56,7 @@
             <div class="modes" id="modes">
               <button class="mode" id="mode-voice" data-needs-key><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 0 1 3 3v6a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></span><b>Voice call with AI</b><small>Speak naturally. Uses your OpenAI key.</small></button>
               <button class="mode" id="mode-chat" data-needs-key><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H8l-4 4z"/></svg></span><b>Chat with AI</b><small>Type freely. Uses your OpenAI key.</small></button>
-              <button class="mode" id="mode-guided"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>Guided questions</b><small>No key needed. Tap or type your answers.</small></button>
+              <button class="mode" id="mode-guided"><span class="mode-ic"><svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></span><b>Guided questions</b><small>No key, no AI: fixed questions with a recorded voice; rules work out your route.</small></button>
             </div>
             <p class="mode-note" id="mode-note">No key? <button class="link" id="add-key">Add your OpenAI key</button> or <button class="link" id="use-example">fill in an example student</button>.</p>
             <ol class="howto" id="howto">

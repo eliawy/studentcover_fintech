@@ -43,8 +43,10 @@
     consult: ["Adviser", "Talk to your adviser"], plan: ["My plan", "Your semester in Switzerland"],
     request: ["Requests", "Your applications"], case: ["Inbox", "Your case"], docs: ["Documents", "Your documents"]
   };
-  function go(view) {
-    if (view !== "consult") try { speechSynthesis.cancel(); } catch {}
+  function go(view, fromHistory) {
+    if (!titles[view]) view = "consult";
+    if (view !== "consult") stopVoice();
+    if (!fromHistory && location.hash.slice(1) !== view) history.pushState({ view }, "", "#" + view);
     st.view = view;
     for (const v of Object.keys(titles)) $("view-" + v).hidden = v !== view;
     document.querySelectorAll(".nav").forEach(b => b.dataset.go === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
@@ -56,6 +58,8 @@
     renderChrome(); save(); window.scrollTo(0, 0);
   }
   document.addEventListener("click", e => { const b = e.target.closest("[data-go]"); if (b) { e.preventDefault(); go(b.dataset.go); } });
+  // The browser's back and forward buttons move between the app's views.
+  window.addEventListener("popstate", () => go(location.hash.slice(1) || "consult", true));
 
   function renderChrome() {
     const f = st.f, r = R.route(f);
@@ -183,20 +187,20 @@
   }
   function setMode(m, text) { stage.dataset.mode = m; if (text !== undefined) label.textContent = text; }
   let voiceOn = true;
-  $("voice-toggle").onclick = () => { voiceOn = !voiceOn; $("voice-toggle").textContent = voiceOn ? "Voice on" : "Voice off"; $("voice-toggle").setAttribute("aria-pressed", voiceOn); if (!voiceOn) try { speechSynthesis.cancel(); } catch {} if (call) { const a = $("remote-audio"); a.muted = !voiceOn; } };
-  function speak(text) {
+  $("voice-toggle").onclick = () => { voiceOn = !voiceOn; $("voice-toggle").textContent = voiceOn ? "Voice on" : "Voice off"; $("voice-toggle").setAttribute("aria-pressed", voiceOn); if (!voiceOn) stopVoice(); if (call) { const a = $("remote-audio"); a.muted = !voiceOn; } };
+  // Guided mode speaks with recorded clips (app/voice/open/<id>.mp3, a neural voice rendered offline),
+  // never with the browser's robotic speech. Lines without a clip are shown, not spoken.
+  let clip = null;
+  function stopVoice() { if (clip) { clip.pause(); clip = null; } }
+  function speak(text, id) {
     return new Promise(resolve => {
-      if (!voiceOn || !window.speechSynthesis) return setTimeout(resolve, 300);
-      const guard = setTimeout(resolve, Math.max(2500, text.length * 70));
-      try {
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(text.replace(/<[^>]+>/g, ""));
-        const voices = speechSynthesis.getVoices();
-        u.voice = voices.find(v => /Google UK English Female|Samantha|Serena|Karen|Moira/i.test(v.name)) || voices.find(v => /^en[-_](GB|US)/i.test(v.lang)) || null;
-        u.lang = u.voice?.lang || "en-GB"; u.rate = 1.04;
-        u.onend = u.onerror = () => { clearTimeout(guard); resolve(); };
-        speechSynthesis.speak(u);
-      } catch { clearTimeout(guard); resolve(); }
+      stopVoice();
+      if (!voiceOn || !id) return setTimeout(resolve, 300);
+      const a = new Audio("voice/open/" + id + ".mp3"); clip = a;
+      const done = () => { clearTimeout(guard); if (clip === a) clip = null; resolve(); };
+      const guard = setTimeout(done, 15000);
+      a.onended = a.onerror = done;
+      a.play().catch(done);
     });
   }
   let timerStart = 0, timerId = 0;
@@ -223,7 +227,7 @@
     const q = R.questions[qi], text = questionText(q);
     setMode("speaking", "Adviser speaking"); say("adv", text);
     renderQuick(q);
-    speak(text).then(() => { if (waiting) setMode("listening", "Your turn"); });
+    speak(text, q.id).then(() => { if (waiting) setMode("listening", "Your turn"); });
     waiting = true;
     $("type-input").placeholder = q.placeholder || "Type your answer…";
     $("type-input").focus({ preventScroll: true });
@@ -242,7 +246,7 @@
   }
   function answerGuided(text, raw) {
     if (!waiting) return;
-    waiting = false; try { speechSynthesis.cancel(); } catch {}
+    waiting = false; stopVoice();
     const q = R.questions[qi]; say("me", text);
     const before = JSON.stringify(R.summaries(st.f));
     q.apply(st.f, raw || text);
@@ -251,11 +255,22 @@
     setMode("thinking", "Adviser is thinking…");
     setTimeout(nextQuestion, 450);
   }
+  const GUIDED_SUB = "Guided questions · scripted, no AI";
   function startGuided() {
-    begin("guided", "Guided questions · no AI");
+    const resume = st.qi >= 0 && !st.consultDone && st.transcript.length;
+    begin("guided", GUIDED_SUB); $("back-modes").hidden = false;
     $("dictate").hidden = !(window.SpeechRecognition || window.webkitSpeechRecognition);
-    qi = -1; nextQuestion();
+    if (!resume) bubble("note", "How this mode works", "No AI here: fixed questions with a recorded voice. Simple rules read your answers, and the same rules engine as in the AI consultation works out your route. For a free conversation by voice or chat, add your OpenAI key in Settings.");
+    qi = resume ? st.qi - 1 : -1; nextQuestion();
   }
+  // Leave a consultation that isn't finished and pick another mode; answers so far are kept.
+  $("back-modes").onclick = () => {
+    waiting = false; stopVoice(); renderQuick(null);
+    if (call) { try { call.stop(); } catch {} call = null; }
+    clearInterval(timerId); $("rec").hidden = true; $("back-modes").hidden = true;
+    stage.dataset.started = ""; $("call-foot").hidden = true; st.mode = ""; save();
+    $("call-sub").textContent = "Choose how you want to talk"; setMode("idle", st.transcript.length ? "Your answers are kept. Continue any way you like" : "Ready when you are");
+  };
   // Dictation with the browser's own speech recognition (Chrome), for the guided mode.
   let recog = null;
   $("dictate").onclick = () => {
@@ -387,7 +402,7 @@
     if (!aiSummary && !keepCall) {
       const extra = p.items.filter(i => i.id !== "health").map(i => i.kicker.split(" · ")[0].toLowerCase());
       const text = `Here’s what that means for you. ${r.title}${r.deadline && r.kind !== "none" ? ", by " + R.fmt(r.deadline) : ""}. ${extra.length ? "I’ve also prepared " + [...new Set(extra)].slice(0, 3).join(", ") + "." : ""} Everything is in your plan.`;
-      say("adv sum", text); speak(text);
+      say("adv sum", text); if (st.mode === "guided") speak(text, "done");
     }
     if (!keepCall) { clearInterval(timerId); setMode("idle", "Consultation complete"); $("type-input").placeholder = "Ask a follow-up question…"; }
     $("finish").hidden = true;
@@ -802,11 +817,14 @@
   renderFacts(); renderTranscript(); renderChrome();
   if (st.mode && st.transcript.length) {
     stage.dataset.started = "1"; $("call-foot").hidden = false;
-    $("call-sub").textContent = st.consultDone ? "Consultation complete" : st.mode === "guided" ? "Guided questions · no AI" : "Continue by chat";
+    $("call-sub").textContent = st.consultDone ? "Consultation complete" : st.mode === "guided" ? GUIDED_SUB : "Continue by chat";
+    $("back-modes").hidden = st.consultDone;
     setMode("idle", st.consultDone ? "Consultation complete" : "Welcome back");
     if (!st.consultDone && st.mode === "guided" && st.qi >= 0) { qi = st.qi; waiting = true; renderQuick(R.questions[qi]); setMode("listening", "Your turn"); }
     if (st.consultDone) $("type-input").placeholder = "Ask a follow-up question…";
     if (!st.consultDone && st.mode === "voice") st.mode = "chat";
   }
-  go(st.view || "consult");
+  const startView = location.hash.slice(1);
+  history.replaceState({ view: titles[startView] ? startView : st.view || "consult" }, "", "#" + (titles[startView] ? startView : st.view || "consult"));
+  go(titles[startView] ? startView : st.view || "consult", true);
 })();

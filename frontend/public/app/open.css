@@ -81,3 +81,5 @@
 @media (max-width:860px){.howto{grid-template-columns:1fr}}
 @media (max-height:860px){.howto{margin-top:10px}.howto span{font-size:11.5px}}
 .howto[hidden]{display:none}
+.msg.note{align-self:stretch;max-width:none;background:#fff8e8;border:1px solid #f3dfae;color:#6b5320;font-size:13px}
+.msg.note small{color:#9a7420}
