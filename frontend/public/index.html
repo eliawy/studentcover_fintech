@@ -77,6 +77,8 @@
   .shot img{width:100%;height:100%;object-fit:cover;object-position:top left;display:block}
 
   .m-shot{display:none}
+  .hero-in{will-change:transform,opacity}
+  .stat b{font-variant-numeric:tabular-nums}
 
   /* split: rules vs AI */
   .split{padding:16vh 0}
@@ -132,9 +134,9 @@
     .screen-wrap{display:none}
     .steps .step{min-height:0;opacity:1;padding:8vh 0 2vh}
     .m-shot{display:block;margin:34px auto 0;width:min(72vw,300px);aspect-ratio:720/1226;border-radius:38px;padding:7px;background:#0f1b3d;box-shadow:0 34px 70px #0f1b3d38,0 0 0 1px #ffffff14 inset;
-      opacity:0;transform:translateY(46px) scale(.94);transition:opacity .8s var(--ease),transform 1s var(--ease)}
+      transform-origin:50% 0;will-change:transform,opacity}
     .m-shot img{width:100%;height:100%;object-fit:cover;object-position:top;border-radius:31px;display:block;background:#f5f6fa}
-    .step.seen .m-shot{opacity:1;transform:none}
+    .story{perspective:1200px}
     .step .num,.step h2,.step p,.step ul{opacity:0;transform:translateY(22px);transition:opacity .7s var(--ease),transform .8s var(--ease)}
     .step.seen .num,.step.seen h2,.step.seen p,.step.seen ul{opacity:1;transform:none}
     .step.seen h2{transition-delay:.06s}.step.seen p{transition-delay:.12s}.step.seen ul{transition-delay:.18s}
@@ -160,8 +162,8 @@
     .split .sub,.try .sub{font-size:17px;margin-bottom:30px}
     .duo .card,.tile{padding:24px;border-radius:22px}
     .notes .card{padding:22px}
-    .rv{transform:translateY(24px);transition-duration:.7s,.8s}
-    .zoom{transform:translateY(18px) scale(.97)}
+    .rv{transform:translateY(44px)}
+    .zoom{transform:translateY(50px) scale(.94)}
   }
   @media (hover:none),(pointer:coarse){
     .cue{position:fixed;bottom:calc(10px + env(safe-area-inset-bottom));z-index:5}
@@ -173,9 +175,8 @@
   @keyframes swipe{0%{opacity:0;margin-top:8px}35%{opacity:1}100%{opacity:0;margin-top:-6px}}
   @media (prefers-reduced-motion:reduce){
     .hero h1 .w,.hero p.lede,.hero .ctas,.cue{animation:none;opacity:1;transform:none;filter:none}
-    .rv,.zoom,.m-shot,.step .num,.step h2,.step p,.step ul{opacity:1!important;transform:none!important;transition:none!important}
+    .rv,.zoom,.m-shot,.step .num,.step h2,.step p,.step ul{transform:none!important;transition:opacity .8s ease!important}
     .hero .orb{animation:none}
-    .scrub span{color:var(--ink)}
   }
 </style>
 </head>
@@ -189,7 +190,7 @@
 
 <main>
   <section class="hero wrap">
-    <div>
+    <div class="hero-in" id="hero-in">
       <div class="orb" aria-hidden="true"></div>
       <span class="eyebrow">A classroom prototype · FinTech &amp; InsurTech · UZH</span>
       <h1 id="hero-title">Insurance for your semester in Switzerland, sorted in one conversation.</h1>
@@ -325,15 +326,37 @@
     : n.textContent.split(" ").map(w => `<span class="hl">${w}</span>`).join(" ")).join("");
   const words = [...sc.querySelectorAll("span")];
 
+  // Stat numbers count up when their card comes into view.
+  const nums = x => /^\d+$/.test(x) && +x > 1;
+  document.querySelectorAll(".stat b").forEach(b => { b.dataset.final = b.textContent; b.textContent = b.textContent.split(/(\d+)/).map(x => nums(x) ? "0" : x).join(""); });
+  const countUp = el => { const b = el.querySelector("b"); if (!b || b.dataset.done) return; b.dataset.done = 1;
+    const parts = b.dataset.final.split(/(\d+)/), t0 = performance.now() + 150, dur = 1300;
+    const tick = now => { const k = clamp((now - t0) / dur), e = 1 - Math.pow(1 - k, 3);
+      b.textContent = parts.map(x => nums(x) ? Math.round(+x * e) : x).join("");
+      if (k < 1) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick); };
+
   // Sticky story: the step in the middle of the screen picks the screenshot.
   const steps = [...document.querySelectorAll(".step")], shots = [...document.querySelectorAll(".shot")];
   const bar = document.getElementById("bar"), cue = document.getElementById("cue");
+  const heroIn = document.getElementById("hero-in"), frames = [...document.querySelectorAll(".m-shot")];
+  const clamp = v => Math.min(1, Math.max(0, v));
   function onScroll() {
     bar.classList.toggle("scrolled", scrollY > 10);
     if (scrollY > 24) cue.classList.add("gone");
+    const vh0 = innerHeight;
+    // Hero drifts up, shrinks a little and fades as the story takes over.
+    if (!reduce) { const t = clamp(scrollY / (vh0 * .8)); heroIn.style.transform = `translateY(${-t * 60}px) scale(${1 - t * .08})`; heroIn.style.opacity = 1 - t * .9; }
+    // Phone screenshots tilt up and grow into place while they scroll into view.
+    frames.forEach(f => {
+      if (!f.offsetWidth) return;
+      const r = f.getBoundingClientRect(), t = clamp((vh0 * .98 - r.top) / (vh0 * .55));
+      f.style.opacity = (.15 + .85 * t).toFixed(3);
+      if (!reduce) f.style.transform = `translateY(${(1 - t) * 70}px) rotateX(${(1 - t) * 22}deg) scale(${.84 + .16 * t})`;
+    });
     const r = sc.getBoundingClientRect(), vh = innerHeight;
     const p = Math.min(1, Math.max(0, (vh * .78 - r.top) / (r.height + vh * .3)));
-    const n = reduce ? words.length : Math.round(p * words.length);
+    const n = Math.round(p * words.length);
     words.forEach((w, i) => w.classList.toggle("on", i < n));
     let active = 0;
     steps.forEach((s, i) => { const b = s.getBoundingClientRect(); if (b.top < vh * .55) active = i; });
@@ -343,10 +366,10 @@
   addEventListener("scroll", onScroll, { passive: true }); addEventListener("resize", onScroll); onScroll();
 
   // Sections fade and rise into view.
-  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .18 });
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); if (e.target.classList.contains("stat")) countUp(e.target); io.unobserve(e.target); } }), { threshold: .1, rootMargin: "0px 0px -12% 0px" });
   document.querySelectorAll(".rv,.zoom").forEach(el => io.observe(el));
   // On phones each step rises in with its own screenshot.
-  const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("seen"); so.unobserve(e.target); } }), { threshold: .12 });
+  const so = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("seen"); so.unobserve(e.target); } }), { threshold: .1, rootMargin: "0px 0px -12% 0px" });
   steps.forEach(s => so.observe(s));
 })();
 </script>
