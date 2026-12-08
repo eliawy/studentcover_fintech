@@ -21,7 +21,7 @@
 
   const fresh = () => ({
     view: "consult", facts: {}, flags: {}, transcript: [], consultDone: false,
-    docs: { ehic: true, enrol: false, contract: false }, enrolName: "", strokes: null,
+    docs: { ehic: true, enrol: false, contract: false }, enrolName: "", opened: false,
     sent: false, received: false, decision: false, update: null, chat: [], jobStep: 0,
     unread: 0, liabilityRequested: false, planSeen: false
   });
@@ -67,7 +67,7 @@
     const dm = $("deadline-mini");
     dm.hidden = !st.consultDone;
     if (st.decision) dm.innerHTML = "<small>Exemption valid until</small><b>13 Feb 2027</b><span>Reminder on 30 Jan</span>";
-    else if (st.sent) dm.innerHTML = "<small>Application</small><b>With SVA Zürich</b><span>Sent 28 Sep 2026</span>";
+    else if (st.sent) dm.innerHTML = "<small>Application</small><b>With SVA Zürich</b><span>Submitted 28 Sep 2026</span>";
     else dm.innerHTML = "<small>Next deadline</small><b>14 Dec 2026</b><span>Health insurance</span>";
   }
   $("bell").onclick = () => { if (st.sent) go("case"); };
@@ -109,6 +109,45 @@
   let mic, analyser, samples, raf = 0, recog, recogActive = false, synthPulse = 0;
   function setMode(m, text) { mode = m; stage.dataset.mode = m; if (text !== undefined) label.textContent = text; }
   let audioCtx, voiceAnalyser, voiceSamples, voiceFiles = {}, hearingSince = 0, lastHeard = 0;
+  // Adviser video: voice/<id>.mp4 per statement plus voice/listening.mp4 as the loop between them.
+  // Used only when the loop and at least one statement exist; otherwise the orb and the MP3s stay.
+  const avatar = $("avatar"), avIdle = $("av-idle"), avTalk = $("av-talk");
+  let videoFiles = {}, talkAnalyser = null;
+  const headOk = async url => { try { return (await fetch(url, { method: "HEAD", cache: "no-store" })).ok; } catch { return false; } };
+  async function loadVideos() {
+    if (!/^https?:$/.test(location.protocol)) return;
+    const ids = [...S.turns.flatMap(t => t.ack ? [t.id, t.ack.id] : [t.id]), "summary"];
+    const found = {};
+    const [loop] = await Promise.all([headOk("voice/listening.mp4"), ...ids.map(async id => { if (await headOk("voice/" + id + ".mp4")) found[id] = "voice/" + id + ".mp4"; })]);
+    if (!loop || !Object.keys(found).length) return;
+    videoFiles = found;
+    avIdle.src = "voice/listening.mp4"; avatar.hidden = false; stage.dataset.video = "1";
+    avIdle.play().catch(() => {});
+  }
+  const videosReady = loadVideos();
+  function playVideo(url) {
+    return new Promise(resolve => {
+      try {
+        if (!talkAnalyser && audioCtx) {
+          const src = audioCtx.createMediaElementSource(avTalk);
+          talkAnalyser = audioCtx.createAnalyser(); talkAnalyser.fftSize = 512;
+          src.connect(talkAnalyser); talkAnalyser.connect(audioCtx.destination);
+        }
+      } catch {}
+      if (talkAnalyser) { voiceAnalyser = talkAnalyser; voiceSamples = new Uint8Array(512); voiceAnalyser.active = true; }
+      let finished = false;
+      const done = () => {
+        if (finished) return; finished = true;
+        avatar.dataset.talking = ""; if (voiceAnalyser) voiceAnalyser.active = false;
+        avTalk.onended = avTalk.onerror = avTalk.onplaying = null; resolve();
+      };
+      avTalk.onended = done; avTalk.onerror = done;
+      avTalk.onplaying = () => { avatar.dataset.talking = "1"; };
+      playFile.current = avTalk;
+      avTalk.src = url;
+      avTalk.play().catch(done);
+    });
+  }
   const level = (an, buf) => { an.getByteTimeDomainData(buf); let sum = 0; for (const v of buf) sum += ((v - 128) / 128) ** 2; return Math.sqrt(sum / buf.length); };
   function loop() {
     let lvl = 0;
@@ -160,6 +199,7 @@
   }
   function speak(text, id) {
     if (skipping) return sleep(250);
+    if (voiceOn && id && videoFiles[id] && audioCtx) return playVideo(videoFiles[id]);
     if (voiceOn && id && voiceFiles[id] && audioCtx) return playFile(voiceFiles[id]);
     return new Promise(resolve => {
       const done = () => { clearTimeout(guard); resolve(); };
@@ -240,7 +280,7 @@
       }
     } catch { micNote("Microphone not available. Type your answer below."); }
     setupRecognition();
-    await voices; await sleep(500);
+    await voices; await videosReady; await sleep(500);
     nextTurn();
   }
   $("start-call").onclick = startCall;
@@ -297,7 +337,7 @@
 
   async function skip() {
     if (skipping || st.consultDone || turn < 0) return;
-    skipping = true; stopListening(); if (paused) { paused = false; $("pause").textContent = "Pause"; stage.dataset.paused = ""; timerStart += Date.now() - pausedAt; tick(); timerId = setInterval(tick, 1000); pauseWaiters.splice(0).forEach(r => r()); } if (window.speechSynthesis) speechSynthesis.cancel(); playFile.current?.pause(); $("skip").hidden = true;
+    skipping = true; stopListening(); if (paused) { paused = false; $("pause").textContent = "Pause"; stage.dataset.paused = ""; timerStart += Date.now() - pausedAt; tick(); timerId = setInterval(tick, 1000); pauseWaiters.splice(0).forEach(r => r()); } if (window.speechSynthesis) speechSynthesis.cancel(); playFile.current?.pause(); avatar.dataset.talking = ""; $("skip").hidden = true;
     setMode("thinking", "Completing from your profile…"); caption.textContent = "";
     for (let i = answered; i < S.turns.length; i++) {
       const t = S.turns[i];
@@ -336,8 +376,8 @@
     const g = $("plan-grid");
     g.innerHTML = S.plan.map((p, i) => {
       const cls = p.id === "sva" ? "primary-card" : p.id === "liability" ? "wide" : "";
-      const status = p.id === "sva" && st.sent ? (st.decision ? "Approved" : "Sent to SVA") : p.id === "liability" && st.liabilityRequested ? "Offer requested" : p.status;
-      const pillCls = /Ready|Sent|Approved|Tracked|requested/.test(status) ? "ok" : p.tone === "warn" ? "warn" : "blue";
+      const status = p.id === "sva" && st.sent ? (st.decision ? "Approved" : "Submitted to SVA") : p.id === "liability" && st.liabilityRequested ? "Offer requested" : p.status;
+      const pillCls = /Ready|Submitted|Approved|Tracked|requested/.test(status) ? "ok" : p.tone === "warn" ? "warn" : "blue";
       const filled = p.id === "sva" ? `<div class="offers"><div class="offer"><b>15 fields filled from your call</b><span>✓</span><small>Name, stay, insurer, EHIC, employment, route</small></div><div class="offer" style="background:#fff8ea"><b>1 document still needed</b><span>!</span><small>Enrolment confirmation from UZH</small></div></div>` : "";
       const offers = p.offers ? `<div class="offers">${p.offers.map(o => `<div class="offer"><b>${o[0]}</b><span>${o[1]}</span><small>${o[2]}</small></div>`).join("")}</div>` : "";
       let cta = "";
@@ -355,46 +395,43 @@
 
   /* ---------- request ---------- */
   const fromCall = new Set(["Main home", "Reason", "End of stay", "Insurer", "Type", "Paid work in Switzerland"]);
+  const srcTag = { call: "<em>From your call</em>", profile: '<em class="prof">From your profile</em>', you: '<em class="you">You do this</em>' };
+  const haveDoc = k => k === "ehic" || (k === "enrol" && st.docs.enrol);
+  const uploadMb = () => ["ehic", "enrol"].filter(haveDoc).reduce((a, k) => a + (S.docs[k].mb || 0), 0);
   function renderRequest() {
-    $("form-groups").innerHTML = S.form.map(g => `<div class="fg"><h4>${g.title}</h4>${g.rows.map(([k, v]) => `<div class="fr"><span>${k}</span><b>${esc(v)}</b>${fromCall.has(k) ? "<em>From your call</em>" : "<i></i>"}</div>`).join("")}</div>`).join("");
+    $("form-groups").innerHTML = S.sva.steps.filter(g => g.rows).map(g => `<div class="fg"><h4>Step ${g.n} · ${g.title}</h4>${g.rows.map(([k, v, src]) =>
+      `<div class="fr"><span>${k}</span><b>${esc(v)}</b><div class="fr-tail">${srcTag[src] || ""}${src === "you" ? "" : `<button class="copy" data-copy="${esc(v)}">Copy</button>`}</div></div>`).join("")}</div>`).join("")
+      + `<div class="fg"><h4>Step 4 · Attachments</h4><p class="fg-note">Upload the files listed on the right, then press “Absenden” at the end of step 4.</p></div>`;
+    $("form-groups").querySelectorAll("[data-copy]").forEach(b => b.onclick = async () => {
+      try { await navigator.clipboard.writeText(b.dataset.copy); } catch {}
+      b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1200);
+    });
     const d = S.docs;
-    const row = (k, have, extra = "") => `<li class="doc ${have ? "" : "missing"} ${extra}"><span class="ic">${icon(have ? "check" : "alert")}</span><div><b>${d[k].label}</b><small>${have ? esc(k === "enrol" && st.enrolName ? st.enrolName : d[k].name) : "Required by SVA · missing"}</small></div>${have ? '<span class="pill ok">Attached</span>' : `<button class="primary sm" data-up="${k}">${icon("upload")}Upload</button>`}</li>`;
-    $("req-docs").innerHTML = row("ehic", true) + row("enrol", st.docs.enrol, st.justAdded ? "added" : "");
+    const row = (k, have, extra = "") => `<li class="doc ${have ? "" : "missing"} ${extra}"><span class="ic">${icon(have ? "check" : "alert")}</span><div><b>${d[k].label}</b><small>${have ? esc(k === "enrol" && st.enrolName ? st.enrolName : d[k].name) : "Required by SVA · missing"}</small></div>${have ? '<span class="pill ok">Ready</span>' : `<button class="primary sm" data-up="${k}">${icon("upload")}Upload</button>`}</li>`;
+    $("req-docs").innerHTML = row("ehic", true) + row("enrol", st.docs.enrol, st.justAdded ? "added" : "")
+      + `<li class="doc optional"><span class="ic">${icon("doc")}</span><div><b>Residence permit</b><small>Not issued yet · SVA asks for it only if available</small></div><span class="pill">Skip</span></li>`;
     st.justAdded = false;
     $("req-docs").querySelectorAll("[data-up]").forEach(b => b.onclick = () => openUpload(b.dataset.up));
-    const checks = [["All fields complete", true], ["EHIC attached", true], ["Enrolment confirmation attached", st.docs.enrol], ["Signed", !!st.strokes]];
+    const mb = uploadMb();
+    const checks = [["All answers prepared", true], ["EHIC ready", true], ["Enrolment confirmation ready", st.docs.enrol], [`Within SVA’s ${S.sva.limitMb} MB upload limit (${mb.toFixed(1)} MB)`, mb <= S.sva.limitMb]];
     const ok = checks.filter(c => c[1]).length;
     $("readiness").innerHTML = `<div class="meter"><span>Readiness check</span><span>${ok} of ${checks.length}</span></div>` + checks.map(([t, v]) => `<div class="row ${v ? "" : "no"}"><i>${v ? "✓" : "!"}</i>${t}</div>`).join("");
-    $("btn-sign").innerHTML = st.strokes ? icon("check") + "Signed · sign again" : '<svg viewBox="0 0 24 24"><path d="M3 17c3-4 5 3 8-1s3-6 5-3 2 4 5 1"/><path d="M3 21h18"/></svg>Sign';
-    $("btn-send").disabled = !(st.docs.enrol && st.strokes) || st.sent;
-    if (st.sent) $("btn-send").innerHTML = icon("check") + "Sent to SVA Zürich";
-    const done = [true, st.docs.enrol, !!st.strokes, st.sent];
+    $("btn-open").disabled = ok < checks.length || st.sent;
+    $("btn-send").disabled = !st.opened || st.sent;
+    if (st.sent) $("btn-send").innerHTML = icon("check") + "Submitted to SVA Zürich";
+    const done = [true, st.docs.enrol, !!st.opened, st.sent];
     let nowSet = false;
     document.querySelectorAll("#stepper li").forEach((li, i) => { li.className = done[i] ? "done" : !nowSet ? (nowSet = true, "now") : ""; });
   }
   const pdfDocs = () => ["EHIC, front and back (" + S.docs.ehic.name + ")", ...(st.docs.enrol ? ["Enrolment confirmation (" + (st.enrolName || S.docs.enrol.name) + ")"] : [])];
   $("btn-preview").onclick = () => {
-    const blob = window.SCPdf.app({ form: S.form, docs: pdfDocs(), strokes: st.strokes, date: "28 Sep 2026", reference: "SC-2026-0928-NE" });
+    const blob = window.SCPdf.sheet({ sva: S.sva, docs: pdfDocs(), date: "28 Sep 2026" });
     $("pdf-frame").src = URL.createObjectURL(blob);
-    $("pdf-sub").textContent = st.strokes ? "Signed · exactly what SVA Zürich will receive" : "Draft · sign before sending";
+    $("pdf-sub").textContent = "Your answers in the order of SVA’s form · a preparation aid, not an application";
     $("dlg-pdf").showModal();
   };
+  $("btn-open").onclick = () => { window.open(S.sva.url, "_blank", "noopener"); st.opened = true; save(); renderRequest(); };
   document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
-
-  // signature pad
-  const cv = $("sign-canvas"), cx = cv.getContext("2d"); let strokes = [], drawing = false;
-  function pos(e) { const r = cv.getBoundingClientRect(); return [Math.round((e.clientX - r.left) * cv.width / r.width), Math.round((e.clientY - r.top) * cv.height / r.height)]; }
-  function redraw() {
-    cx.clearRect(0, 0, cv.width, cv.height); cx.lineWidth = 4.2; cx.lineCap = cx.lineJoin = "round"; cx.strokeStyle = "#1a2f7a";
-    for (const s of strokes) { cx.beginPath(); s.forEach((p, i) => i ? cx.lineTo(...p) : cx.moveTo(...p)); cx.stroke(); }
-    $("sign-ok").disabled = !strokes.some(s => s.length > 3);
-  }
-  cv.onpointerdown = e => { drawing = true; cv.setPointerCapture(e.pointerId); strokes.push([pos(e)]); redraw(); };
-  cv.onpointermove = e => { if (drawing) { strokes.at(-1).push(pos(e)); redraw(); } };
-  cv.onpointerup = cv.onpointercancel = () => { drawing = false; };
-  $("sign-clear").onclick = () => { strokes = []; redraw(); };
-  $("btn-sign").onclick = () => { if (st.sent) return; strokes = []; redraw(); $("dlg-sign").showModal(); };
-  $("sign-ok").onclick = () => { st.strokes = strokes.filter(s => s.length > 1).map(s => s.filter((p, i) => i % 2 === 0 || i === s.length - 1)); save(); $("dlg-sign").close(); renderRequest(); };
 
   // uploads
   let uploadFor = "enrol";
@@ -415,9 +452,9 @@
     else { st.docs.contract = true; st.contractName = name; save(); renderUpdate(); }
   }
 
-  // send
+  // the student submits in SVA's own form; StudentCover only records that it happened
   $("btn-send").onclick = () => {
-    $("send-list").innerHTML = ["Application for exemption, signed", "EHIC, front and back", "Enrolment confirmation", "Only the fields SVA asks for"].map(t => `<li><i>✓</i>${t}</li>`).join("");
+    $("send-list").innerHTML = ["You filled in SVA’s form with the prepared answers", "You uploaded your EHIC and enrolment confirmation", "You pressed “Absenden” at the end of step 4"].map(t => `<li><i>✓</i>${t}</li>`).join("");
     $("dlg-send").showModal();
   };
   $("send-ok").onclick = () => {
@@ -430,11 +467,11 @@
   function renderCase() {
     $("case-ref").textContent = st.received ? "SVA Zürich · Reference KVG-2026-48213" : "SVA Zürich";
     const pill = $("case-pill");
-    const status = st.update ? ["Change reported", "warn"] : st.decision ? ["Approved", "ok"] : st.received ? ["Under review", "blue"] : st.sent ? ["Sent", "blue"] : ["Draft", ""];
+    const status = st.update ? ["Change reported", "warn"] : st.decision ? ["Approved", "ok"] : st.received ? ["Under review", "blue"] : st.sent ? ["Submitted", "blue"] : ["Draft", ""];
     pill.textContent = status[0]; pill.className = "pill " + status[1];
     const items = [
       ["done", "Application prepared", "From your consultation", "28 Sep"],
-      [st.sent ? "done" : "next", "Signed and sent", "Application, EHIC and enrolment confirmation", st.sent ? "28 Sep · 14:12" : ""],
+      [st.sent ? "done" : "next", "Submitted by you", "SVA’s online form with EHIC and enrolment confirmation", st.sent ? "28 Sep · 14:12" : ""],
       [st.received ? "done" : st.sent ? "now" : "next", "Received by SVA Zürich", st.received ? "Reference KVG-2026-48213" : "Waiting for confirmation", st.received ? "28 Sep · 14:13" : ""],
       [st.decision ? "done" : st.received ? "now" : "next", "Under review", st.decision ? "Reviewed by SVA" : "Your German insurance covers you meanwhile. Nothing to do.", ""],
       [st.decision ? "done" : "next", "Decision", st.decision ? "Exemption approved until 13 Feb 2027" : "SVA decides", st.decision ? "19 Oct" : ""]
@@ -575,7 +612,7 @@
 
   /* ---------- documents ---------- */
   function renderDocs() {
-    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Application to SVA Zürich (signed)", "Application_exemption_SVA.pdf", st.sent], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
+    const items = [["EHIC, front and back", S.docs.ehic.name, true], ["Enrolment confirmation", st.enrolName || S.docs.enrol.name, st.docs.enrol], ["Pre-flight sheet for SVA’s form", "SVA_form_preflight_sheet.pdf", st.sent], ["Employment contract", st.contractName || S.docs.contract.name, st.docs.contract]];
     $("doclib").innerHTML = items.filter(i => i[2]).map(([l, n]) => `<li class="doc"><span class="ic">${icon("doc")}</span><div><b>${l}</b><small>${esc(n)}</small></div><span class="pill ok">Stored</span></li>`).join("");
   }
 

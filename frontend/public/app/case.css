@@ -335,3 +335,26 @@ kbd{font:700 11px Manrope;background:#ffffff22;padding:1px 6px;border-radius:5px
 .upd footer{align-items:center}
 .u-note{margin-right:auto;font-size:13px;color:var(--muted)}
 @media (max-width:640px){.u-row{grid-template-columns:40px 1fr}.u-was{grid-column:2;border:0;padding:0}}
+
+/* Adviser video (voice/<id>.mp4 + voice/listening.mp4). Without the files the orb stays. */
+.stage[data-video="1"]{padding-top:28px}
+.stage[data-video="1"] .orb{display:none}
+.adviser-video{--av-glow:transparent;position:relative;align-self:start;width:min(440px,100%);aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#eef5fc;
+  box-shadow:0 0 0 1px var(--line),0 0 calc(8px + 26px * var(--lvl)) var(--av-glow);transition:box-shadow .18s ease-out,filter .2s}
+.adviser-video video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#av-talk{opacity:0;transition:opacity .22s ease}
+.adviser-video[data-talking="1"] #av-talk{opacity:1}
+.stage[data-mode=speaking] .adviser-video{--av-glow:#3e96ebad}
+.stage[data-hearing="1"] .adviser-video{--av-glow:#48cbb1a6}
+[data-mode=paused] .adviser-video{filter:saturate(.45)}
+
+/* SVA form companion */
+.sva-note{margin:4px 0 0;padding:10px 12px;border-radius:12px;background:#f6f9ff;border:1px solid #d7e3ff;font-size:13.5px;color:var(--ink,#1c2640)}
+.fr-tail{display:flex;gap:8px;align-items:center;justify-content:flex-end}
+.fr em.prof{color:#2b4fa8;background:#e8efff}
+.fr em.you{color:var(--amber-ink);background:var(--amber)}
+.copy{font:inherit;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--blue);cursor:pointer}
+.copy:hover{border-color:#bcd0ff;background:#f6f9ff}
+.fg-note{margin:4px 0 0;font-size:13.5px;color:var(--muted)}
+.doc.optional{opacity:.75}.doc.optional .ic{background:var(--soft);color:var(--muted)}
+.sva-fine{margin:0;font-size:12px;color:var(--muted);text-align:center}

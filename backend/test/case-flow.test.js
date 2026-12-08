@@ -44,3 +44,27 @@ test("decision letter states validity and conditions in both languages", () => {
   assert.ok(S.decision.en.some(p => p.includes("13 Feb 2027")));
   assert.ok(S.decision.en.some(p => /work in Switzerland/.test(p)));
 });
+
+test("SVA form companion follows the real wizard and covers its mandatory fields", () => {
+  const sva = S.sva;
+  assert.match(sva.url, /^https:\/\/www\.eadminportal\.ch\/svazh\/ekvg\//);
+  assert.deepStrictEqual(sva.steps.map(s => s.n), [1, 2, 3, 4]);
+  const fields = sva.steps.flatMap(s => (s.rows || []).map(r => r[0]));
+  for (const f of ["First name", "Surname", "Date of birth", "Nationality", "Residence permit", "Email", "Swiss address", "Children", "Employment", "Leave Switzerland afterwards?", "Home-country address", "Benefits received"])
+    assert.ok(fields.includes(f), f);
+  const uploads = sva.steps.find(s => s.n === 4).uploads.map(u => u.doc);
+  assert.ok(uploads.includes("ehic") && uploads.includes("enrol"));
+  assert.ok(sva.steps.flatMap(s => s.rows || []).every(r => ["call", "profile", "you"].includes(r[2])));
+  assert.ok(sva.limitMb === 20);
+});
+
+test("pre-flight sheet PDF is a preparation aid, not a signed application", () => {
+  const blob = window.SCPdf.sheet({ sva: S.sva, docs: ["EHIC, front and back", "Enrolment confirmation"], date: "28 Sep 2026" });
+  const text = Buffer.from(blob.parts[0]).toString("latin1");
+  assert.ok(text.startsWith("%PDF-1.4"));
+  assert.match(text, /Pre-flight sheet/);
+  assert.match(text, /not an application/);
+  assert.match(text, /Nationality/);
+  assert.doesNotMatch(text, /signed/i);
+  assert.match(text, /%%EOF\n$/);
+});

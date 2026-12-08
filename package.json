@@ -1,9 +1,12 @@
 {
   "name": "studentcover-live-demo",
   "private": true,
-  "engines": { "node": ">=22.9" },
+  "engines": {
+    "node": ">=22.9"
+  },
   "scripts": {
     "start": "node --env-file-if-exists=.env backend/src/demo.js",
-    "test": "node --test backend/test/*.test.js"
+    "test": "node --test backend/test/*.test.js",
+    "videos": "node --env-file-if-exists=.env scripts/heygen-adviser-videos.mjs"
   }
 }

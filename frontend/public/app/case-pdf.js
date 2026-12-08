@@ -52,6 +52,34 @@ window.SCPdf = (() => {
     text("Prepared with StudentCover from information confirmed by the applicant. SVA Zürich decides on the exemption.", 48, 46, 7.5, false, muted);
     return build(c);
   }
+  // Pre-flight sheet: the answers for SVA's online form in its own step order. A preparation aid, not an application.
+  function sheet({ sva, docs, date }) {
+    let c = "";
+    const text = (s, x, y, size = 10, bold = false, rgb = "0.09 0.15 0.27") => { c += `BT /${bold ? "F2" : "F1"} ${size} Tf ${rgb} rg ${x} ${y} Td (${esc(s)}) Tj ET\n`; };
+    const rect = (x, y, w, h, rgb) => { c += `${rgb} rg ${x} ${y} ${w} ${h} re f\n`; };
+    const line = (x1, y1, x2, y2, rgb = "0.85 0.87 0.91") => { c += `${rgb} RG 0.8 w ${x1} ${y1} m ${x2} ${y2} l S\n`; };
+    const blue = "0.13 0.31 0.72", muted = "0.36 0.42 0.52";
+    rect(0, H - 6, W, 6, blue);
+    text("StudentCover", 48, 796, 12, true, blue);
+    text("Prepared " + date, 450, 796, 8.5, false, muted);
+    text("Pre-flight sheet for SVA Z\u00fcrich's online form", 48, 756, 18, true);
+    text("Exemption from compulsory health insurance. This is a preparation aid, not an application.", 48, 736, 9.5, false, muted);
+    text("SVA's form cannot be saved: open it with this sheet next to it, fill it in and submit it yourself in one go.", 48, 722, 9.5, false, muted);
+    text("Form: eadminportal.ch/svazh/ekvg  (5 steps, uploads in step 4, submit at the end of step 4)", 48, 708, 9.5, false, muted);
+    let y = 680;
+    for (const step of sva.steps) {
+      text(("Step " + step.n + "  " + step.title).toUpperCase(), 48, y, 8, true, blue); y -= 16;
+      for (const [k, v] of step.rows || []) { text(k, 48, y, 9.5, false, muted); text(v.replace(/[\u201c\u201d]/g, '"'), 205, y, 9.5); line(48, y - 6, 547, y - 6); y -= 18; }
+      for (const u of step.uploads || []) { text("\u2022  " + u.label + (u.required ? "" : "  (only if available)"), 56, y, 9.5); y -= 15; }
+      y -= 8;
+    }
+    text("FILES READY", 48, y, 8, true, blue); y -= 15;
+    for (const d of docs) { text("\u2022  " + d, 56, y, 9.5); y -= 15; }
+    text("Formats JPG, PNG or PDF, " + sva.limitMb + " MB in total.", 56, y, 9, false, muted);
+    line(48, 60, 547, 60);
+    text("StudentCover never submits for you. SVA Z\u00fcrich decides on the exemption.", 48, 46, 7.5, false, muted);
+    return build(c);
+  }
   function build(content) {
     const objs = [
       "<< /Type /Catalog /Pages 2 0 R >>",
@@ -70,5 +98,5 @@ window.SCPdf = (() => {
     for (let i = 0; i < out.length; i++) { const code = out.charCodeAt(i); bytes[i] = code === 0x2022 ? 0x95 : code === 0xb7 ? 0xb7 : code < 256 ? code : 0x3f; }
     return new Blob([bytes], { type: "application/pdf" });
   }
-  return { app };
+  return { app, sheet };
 })();

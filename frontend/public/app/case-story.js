@@ -48,7 +48,7 @@ window.SCStory = (() => {
 
   const plan = [
     { id: "sva", tone: "main", icon: "shield", kicker: "Health insurance · required", title: "Exemption application for SVA Zürich",
-      body: "Keep your German TK cover. Your application is filled in from this conversation.", status: "Ready to review", due: "Due 14 Dec 2026", cta: "Review and sign" },
+      body: "Keep your German TK cover. Your answers for SVA\u2019s online form are prepared from this conversation. You submit it yourself.", status: "Ready to fill in", due: "Due 14 Dec 2026", cta: "Prepare SVA form" },
     { id: "liability", tone: "", icon: "umbrella", kicker: "Liability and household", title: "Cover for your shared flat",
       body: "Your parents’ policy may not cover damage to a rented flat in Switzerland.", status: "2 offers", offers: [["Lumen Direkt", "CHF 8.90 / month", "Recommended · tenant damage incl."], ["Nordhang Basic", "CHF 6.40 / month", "Household only"]] },
     { id: "travel", tone: "warn", icon: "plane", kicker: "Travel · Laax ski weekend", title: "Mountain rescue is only partly covered",
@@ -68,9 +68,35 @@ window.SCStory = (() => {
   ];
 
   const docs = {
-    ehic: { name: "EHIC_TK_front_back.pdf", label: "EHIC, front and back", meta: "Added 21 Sep · 2 pages", have: true },
-    enrol: { name: "UZH_Enrolment_Confirmation_HS26.pdf", label: "Enrolment confirmation", meta: "Issued by UZH · 1 page", have: false },
+    ehic: { name: "EHIC_TK_front_back.pdf", label: "EHIC, front and back", meta: "Added 21 Sep · 2 pages", have: true, mb: 0.8 },
+    enrol: { name: "UZH_Enrolment_Confirmation_HS26.pdf", label: "Enrolment confirmation", meta: "Issued by UZH · 1 page", have: false, mb: 0.3 },
     contract: { name: "Employment_contract_UZH_assistant.pdf", label: "Employment contract", meta: "UZH · student assistant", have: false }
+  };
+
+  // SVA Zürich's official online form (eAdminPortal), walked through on 7 Dec 2026 with fictional data and not submitted.
+  // It has five steps, cannot be saved partway and ends with a captcha, so the student fills it in and submits it in one go.
+  // Rows: [field, what to enter, source] where source is "call", "profile" or "you" (only the student can do it).
+  const sva = {
+    url: "https://www.eadminportal.ch/svazh/ekvg/ekvg/form/#/wizard",
+    limitMb: 20,
+    steps: [
+      { n: 1, title: "Notes and declarations", rows: [["Declarations", "Read them and tick the boxes yourself", "you"]] },
+      { n: 2, title: "Applicant", rows: [
+        ["Title", "Herr", "profile"], ["First name", "Nicolas", "profile"], ["Surname", "Engel", "profile"],
+        ["Date of birth", "12.03.2003", "profile"], ["Civil status", "ledig (single)", "profile"], ["Nationality", "Deutschland", "profile"],
+        ["Residence permit", "L (applied, not issued yet)", "call"], ["Email", "nicolas.engel@example.org", "profile"],
+        ["Swiss address", "Schaffhauserstrasse 120, 8057 Zürich, Schweiz", "call"], ["Children", "No", "profile"],
+        ["Employment", "Not employed", "call"],
+        ["Health insurance", "Techniker Krankenkasse (TK), statutory insurance abroad; tick \u201cco-insured via family\u201d", "call"]] },
+      { n: 3, title: "Details", rows: [
+        ["Education", "In Switzerland", "call"], ["Leave Switzerland afterwards?", "Yes", "call"],
+        ["Home-country address", "Lindenstraße 12, 79098 Freiburg, Deutschland", "call"], ["Type of education", "Student", "call"],
+        ["Reason for stay", "Resident in Switzerland, not employed", "call"], ["Benefits received", "None", "profile"]] },
+      { n: 4, title: "Attachments", uploads: [
+        { doc: "ehic", label: "Insurance proof: EHIC, front and back", required: true },
+        { doc: "enrol", label: "Swiss education proof: enrolment confirmation", required: true },
+        { doc: "permit", label: "Residence permit, front and back", required: false, note: "Not issued yet. SVA asks for it only if available." }] }
+    ]
   };
 
   const receipt = {
@@ -84,5 +110,5 @@ window.SCStory = (() => {
     en: ["Approved: you don’t need Swiss health insurance.", "Valid from 14 Sep 2026 to 13 Feb 2027, the end of your exchange.", "It only holds while you stay insured in Germany and don’t work in Switzerland.", "If that changes, you must tell SVA straight away. StudentCover will help you do it."]
   };
 
-  return { facts, turns, summary, plan, form, docs, receipt, decision };
+  return { facts, turns, summary, plan, form, sva, docs, receipt, decision };
 })();

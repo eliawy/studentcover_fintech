@@ -45,6 +45,7 @@
             <div class="call-meta"><span class="rec" id="rec" hidden><i></i><span id="call-time">00:00</span></span><button class="ghost sm" id="pause" hidden aria-pressed="false">Pause</button><button class="ghost sm" id="voice-toggle" aria-pressed="true">Voice on</button></div>
           </div>
           <div class="stage" id="stage" data-mode="idle">
+            <div class="adviser-video" id="avatar" hidden aria-hidden="true"><video id="av-idle" muted loop playsinline preload="auto"></video><video id="av-talk" playsinline preload="auto"></video></div>
             <div class="orb" aria-hidden="true"></div>
             <div class="wave" id="wave" aria-hidden="true"></div>
             <p class="stage-label" id="stage-label">Ready when you are</p>
@@ -68,7 +69,7 @@
     <!-- 2 · Plan -->
     <section class="view" id="view-plan" hidden>
       <div class="plan-hero card">
-        <div><small>Prepared from one conversation</small><h2>Your plan for Zurich</h2><p>Five things matter for your semester. StudentCover has prepared each one, so you only check and sign.</p></div>
+        <div><small>Prepared from one conversation</small><h2>Your plan for Zurich</h2><p>Five things matter for your semester. StudentCover has prepared each one, so you only check it and submit.</p></div>
         <div class="hero-route"><span>Health insurance route</span><b>Keep your German cover</b><small>Exemption with your EHIC · SVA Zürich decides</small></div>
       </div>
       <div class="plan-grid" id="plan-grid"></div>
@@ -76,21 +77,23 @@
 
     <!-- 3 · Request -->
     <section class="view" id="view-request" hidden>
-      <ol class="stepper" id="stepper"><li data-s="1">Check details</li><li data-s="2">Documents</li><li data-s="3">Sign</li><li data-s="4">Send</li></ol>
+      <ol class="stepper" id="stepper"><li data-s="1">Check answers</li><li data-s="2">Documents</li><li data-s="3">Fill in SVA form</li><li data-s="4">Submitted</li></ol>
       <div class="request">
         <div class="card form-card">
-          <div class="form-head"><span class="logo-chip">SVA</span><div><h2>Application for exemption</h2><p>To SVA Zürich · Compulsory health insurance</p></div><span class="pill ok" id="only-needed">Only what SVA needs</span></div>
+          <div class="form-head"><span class="logo-chip">SVA</span><div><h2>Your SVA form, prepared</h2><p>SVA Zürich’s online form · answers in its own step order</p></div><span class="pill ok" id="only-needed">You submit it</span></div>
+          <p class="sva-note">SVA’s form cannot be saved partway. Keep this page next to it, copy each answer and submit the form in one go.</p>
           <div id="form-groups"></div>
         </div>
         <aside class="card ready-card">
-          <h3>Documents</h3>
+          <h3>Attachments for step 4</h3>
           <ul class="docs" id="req-docs"></ul>
           <div class="readiness" id="readiness"></div>
           <div class="actions">
-            <button class="secondary" id="btn-preview"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Preview application</button>
-            <button class="secondary" id="btn-sign"><svg viewBox="0 0 24 24"><path d="M3 17c3-4 5 3 8-1s3-6 5-3 2 4 5 1"/><path d="M3 21h18"/></svg>Sign</button>
-            <button class="primary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7z"/></svg>Send to SVA Zürich</button>
+            <button class="secondary" id="btn-preview"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Pre-flight sheet (PDF)</button>
+            <button class="primary" id="btn-open" disabled><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v6H4V6h6"/></svg>Open SVA form</button>
+            <button class="secondary" id="btn-send" disabled><svg viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></svg>I’ve submitted it</button>
           </div>
+          <p class="sva-fine">StudentCover never submits for you. The official form stays with SVA.</p>
         </aside>
       </div>
     </section>
@@ -127,20 +130,17 @@
 
 <div class="later" id="later" hidden><div class="later-card"><div class="cal"><small id="later-month">OCT</small><b id="later-day">19</b></div><p id="later-text">Three weeks later</p></div></div>
 
-<dialog id="dlg-pdf" class="dlg wide"><header><div><h2>Your application</h2><p id="pdf-sub">Exactly what SVA Zürich will receive</p></div><button class="ghost sm" data-close>Close</button></header><iframe id="pdf-frame" title="Application PDF"></iframe></dialog>
+<dialog id="dlg-pdf" class="dlg wide"><header><div><h2>Pre-flight sheet</h2><p id="pdf-sub">Your answers in the order of SVA’s form</p></div><button class="ghost sm" data-close>Close</button></header><iframe id="pdf-frame" title="Pre-flight sheet PDF"></iframe></dialog>
 
-<dialog id="dlg-sign" class="dlg"><header><div><h2>Sign your application</h2><p>Use your mouse or trackpad.</p></div><button class="ghost sm" data-close>Cancel</button></header>
-  <div class="sign-pad"><canvas id="sign-canvas" width="1040" height="340"></canvas><span class="sign-line">Nicolas Engel · Zürich, 28 Sep 2026</span></div>
-  <footer><button class="ghost" id="sign-clear">Clear</button><button class="primary" id="sign-ok" disabled>Apply signature</button></footer></dialog>
 
 <dialog id="dlg-upload" class="dlg"><header><div><h2 id="up-title">Add enrolment confirmation</h2><p id="up-sub">Choose a file from your documents or your computer.</p></div><button class="ghost sm" data-close>Cancel</button></header>
   <div class="up-list" id="up-list"></div>
   <label class="dropzone"><input type="file" id="up-file" accept=".pdf,.png,.jpg,.jpeg"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Upload from computer</span></label>
 </dialog>
 
-<dialog id="dlg-send" class="dlg"><header><div><h2>Send to SVA Zürich?</h2><p>Check once more. You can follow every step in your inbox.</p></div></header>
+<dialog id="dlg-send" class="dlg"><header><div><h2>Did you submit the form?</h2><p>Confirm only once SVA’s form shows it was sent. We then track your case.</p></div></header>
   <ul class="send-list" id="send-list"></ul>
-  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok">Send application</button></footer></dialog>
+  <footer><button class="ghost" data-close>Back</button><button class="primary" id="send-ok">Yes, I submitted it</button></footer></dialog>
 
 <dialog id="dlg-letter" class="dlg wide letter-dlg"><header><div><h2 id="letter-title">Verfügung</h2><p id="letter-sub"></p></div><div class="seg"><button id="lt-orig" aria-pressed="true">Original (German)</button><button id="lt-plain" aria-pressed="false">Explained in English</button></div><button class="ghost sm" data-close>Close</button></header>
   <div class="letter" id="letter-body"></div></dialog>
