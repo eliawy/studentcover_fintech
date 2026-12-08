@@ -51,6 +51,7 @@
     for (const v of Object.keys(titles)) $("view-" + v).hidden = v !== view;
     document.querySelectorAll(".nav").forEach(b => b.dataset.go === view ? b.setAttribute("aria-current", "page") : b.removeAttribute("aria-current"));
     $("crumb").textContent = titles[view][0]; $("title").textContent = titles[view][1];
+    $("back-plan").hidden = !["request", "case", "docs"].includes(view) || !st.consultDone;
     if (view === "plan") { if (st.consultDone) st.planSeen = true; renderPlan(); }
     if (view === "request") renderRequest();
     if (view === "case") { st.unread = 0; renderCase(); openChat(); }
