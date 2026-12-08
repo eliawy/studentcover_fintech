@@ -80,7 +80,6 @@
     const on = SCKey.has();
     $("ai-status").dataset.on = on ? "1" : "";
     $("ai-status-text").textContent = on ? "AI on · your key" : "No AI key · guided mode";
-    $("nokey-banner").hidden = on;
     document.querySelectorAll("[data-needs-key]").forEach(b => b.dataset.locked = on ? "" : "1");
     $("mode-note").hidden = on && st.consultDone;
     $("howto").hidden = st.consultDone;
@@ -866,7 +865,13 @@
     SCKey.setModels({ realtime: $("m-realtime").value, chat: $("m-chat").value, voice: $("m-voice").value });
   }
   $("ai-status").onclick = () => openSettings();
-  $("nokey-add").onclick = () => openSettings();
+  // Full-screen recommendation on every visit without a key.
+  const gate = $("nokey-gate");
+  function closeGate() { gate.hidden = true; document.body.classList.remove("gated"); }
+  if (!SCKey.has()) { gate.hidden = false; document.body.classList.add("gated"); setTimeout(() => $("gate-add").focus(), 50); }
+  $("gate-add").onclick = () => { closeGate(); openSettings("Paste your OpenAI API key. It stays in this browser."); };
+  $("gate-preview").onclick = closeGate;
+  gate.addEventListener("keydown", e => { if (e.key === "Escape") closeGate(); });
   $("open-settings").onclick = () => openSettings();
   $("key-form").onsubmit = e => {
     e.preventDefault();
