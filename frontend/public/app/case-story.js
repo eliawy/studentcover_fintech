@@ -106,18 +106,19 @@ window.SCStory = (() => {
     kept: ["Your flat and flatmates", "Your trips and travel cover", "Your liability insurance", "Offers you compare"]
   };
 
-  // Liability and household for the shared flat. Insurers are invented; premiums are realistic placeholders.
+  // Liability and household for the shared flat. Insurers are invented. Premiums are placeholders in the range of
+  // published Swiss offers (liability alone from about CHF 100 a year); Kestrel matches the CHF 150 a year in the thesis model (§4.3).
   // Order: offers that cover what Nicolas needs first, then by price. Commission does not change the order.
   const liability = {
     needs: ["Shared flat · Oerlikon", "2 flatmates", "Tenant damage covered", "Household contents CHF 10,000"],
     offers: [
-      { id: "kestrel", insurer: "Kestrel Insurance", short: "KI", product: "Student Flat", monthly: 7.60, fits: true, tag: "Cheapest that fits",
+      { id: "kestrel", insurer: "Kestrel Insurance", short: "KI", product: "Student Flat", monthly: 12.50, fits: true, tag: "Cheapest that fits",
         cover: [["Personal liability CHF 5 m", true], ["Tenant damage", true], ["Household contents CHF 10,000", true], ["Deductible CHF 500", null]] },
-      { id: "lumen", insurer: "Lumen Direkt", short: "LD", product: "Young Living", monthly: 8.90, fits: true, tag: "Lowest deductible",
+      { id: "lumen", insurer: "Lumen Direkt", short: "LD", product: "Young Living", monthly: 13.90, fits: true, tag: "Lowest deductible",
         cover: [["Personal liability CHF 5 m", true], ["Tenant damage", true], ["Household contents CHF 10,000", true], ["Deductible CHF 200", null]] },
-      { id: "ufera", insurer: "Ufera", short: "UF", product: "Campus Plus", monthly: 11.20, fits: true, tag: "",
+      { id: "ufera", insurer: "Ufera", short: "UF", product: "Campus Plus", monthly: 16.80, fits: true, tag: "",
         cover: [["Personal liability CHF 10 m", true], ["Tenant damage", true], ["Household contents CHF 10,000", true], ["Bicycle theft included", true]] },
-      { id: "nordhang", insurer: "Nordhang", short: "NH", product: "Basic", monthly: 6.40, fits: false, tag: "Doesn’t cover tenant damage",
+      { id: "nordhang", insurer: "Nordhang", short: "NH", product: "Basic", monthly: 6.90, fits: false, tag: "Doesn’t cover tenant damage",
         cover: [["Household contents CHF 10,000", true], ["Personal liability", false], ["Tenant damage", false], ["Deductible CHF 200", null]] }
     ],
     sent: [["Name", "Nicolas Engel"], ["Date of birth", "12 Mar 2003"], ["Address", "Schaffhauserstrasse 120, 8057 Zürich"], ["Email", "nicolas.engel@example.org"], ["Living situation", "Shared flat, 2 flatmates"], ["Household contents", "CHF 10,000"], ["Start date", "1 Oct 2026"]],
