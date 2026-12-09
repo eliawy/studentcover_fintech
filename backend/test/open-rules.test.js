@@ -136,3 +136,37 @@ test("the guided name question rejects greetings and keeps real names", () => {
   assert.strictEqual(q.validate("Hi, I'm Lena Vogt"), "");
   const f = {}; q.apply(f, "Hi, I'm Lena Vogt"); assert.strictEqual(f.name, "Lena Vogt");
 });
+
+test("students who need Swiss cover are offered a recognised student package next to basic insurance", () => {
+  const working = with_({ country: "spain", cover: "statutory", work: "yes", workWhere: "ch", hours: 10 });
+  const r = R.route(working);
+  assert.strictEqual(r.id, "swiss");
+  assert.strictEqual(r.pkg, true);
+  assert.match(r.detail, /student package/);
+  const offers = R.basicOffers(working).offers;
+  assert.strictEqual(offers.filter(o => o.pkg).length, 2);
+  assert.ok(offers.some(o => !o.pkg), "basic insurers stay in the comparison");
+  assert.match(R.plan(working, "2026-10-01").items[0].cta, /packages and basic/);
+  assert.strictEqual(R.route(with_({ country: "brazil", cover: "none" })).pkg, true);
+  assert.strictEqual(R.route(with_({ country: "india", cover: "private", work: "yes" })).pkg, true);
+});
+
+test("employed doctoral candidates keep basic insurance without packages", () => {
+  const phd = with_({ country: "spain", cover: "statutory", purpose: "phd" });
+  assert.ok(!R.route(phd).pkg);
+  assert.strictEqual(R.basicOffers(phd).offers.filter(o => o.pkg).length, 0);
+});
+
+test("a working student who bought a package applies for the package exemption", () => {
+  const r = R.route(with_({ country: "spain", cover: "package", work: "yes", workWhere: "ch", hours: 10 }));
+  assert.strictEqual(r.id, "package");
+  assert.ok(R.docsNeeded(with_({ country: "spain", cover: "package", work: "yes" })).some(d => d.id === "pkgpolicy" && d.required));
+});
+
+test("the example student matches the thesis: Sofia from Valencia on a two-year master's", () => {
+  const f = R.exampleFacts("2026-12-08");
+  assert.strictEqual(f.purpose, "degree");
+  assert.match(f.homeAddress, /València/);
+  assert.ok(f.end >= "2028-11-01", f.end);
+  assert.strictEqual(R.route(f).pkg, true);
+});

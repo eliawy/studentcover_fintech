@@ -76,7 +76,7 @@
     dm.hidden = !st.consultDone || (!r.deadline && !st.decision) || r.kind === "none";
     if (st.decision) dm.innerHTML = `<small>Exemption valid until</small><b>${R.fmt(f.end)}</b><span>${esc(r.authShort)}</span>`;
     else if (st.sent) dm.innerHTML = `<small>Application</small><b>With ${esc(r.authShort)}</b><span>Submitted ${R.fmt(st.sentAt)}</span>`;
-    else if (st.basic) dm.innerHTML = `<small>Basic insurance</small><b>${esc(st.basic.insurer)}</b><span>Applied ${R.fmt(st.basic.date)}</span>`;
+    else if (st.basic) dm.innerHTML = `<small>${st.basic.pkg ? "Student package" : "Basic insurance"}</small><b>${esc(st.basic.insurer)}</b><span>Applied ${R.fmt(st.basic.date)}</span>`;
     else dm.innerHTML = `<small>Next deadline</small><b>${R.fmt(r.deadline)}</b><span>Health insurance</span>`;
     $("start-over").hidden = !(st.transcript.length || Object.keys(st.f || {}).length);
     const on = SCKey.has();
@@ -516,7 +516,7 @@
     st = { ...fresh(), f: R.exampleFacts(today()), mode: "example" };
     st.p = { dob: st.f.dob, email: st.f.email, address: st.f.address, homeAddress: st.f.homeAddress };
     begin("example", "Example student · no AI");
-    st.transcript = [["adv", "Adviser", "This is a fictional example student, Sofia García from Madrid. She has an EHIC and works 10 hours a week in a café, so she needs Swiss basic insurance. Her answers are filled in on the right; click any fact to change it."]];
+    st.transcript = [["adv", "Adviser", "This is a fictional example student, Sofia García from Valencia, on a two-year master's at UZH. She has an EHIC and works 10 hours a week in a café, so she needs Swiss cover: a student package or basic insurance. Her answers are filled in on the right; click any fact to change it."]];
     renderTranscript(); renderFacts(R.facts.map(x => x.key));
     finish();
   };
@@ -547,12 +547,12 @@
       const cls = it.id === "health" ? "primary-card" : it.id === "liability" ? "wide" : "";
       let status = it.status;
       if (it.id === "health" && st.sent) status = st.decision ? "Approved" : "Submitted";
-      if (it.id === "health" && st.basic) status = "Applied";
+      if (it.id === "health" && st.basic && !st.sent) status = st.basic.pkg ? "Package applied" : "Applied";
       if (it.id === "liability" && st.liab) status = "Application sent";
       const pill = /Ready|Sent|sent|Approved|Tracked|Submitted|Applied/.test(status) ? "ok" : /warn/.test(it.tone) ? "warn" : "blue";
       let extra = "";
       if (it.id === "health" && r.kind === "exemption" && !st.sent) extra = `<div class="offers"><div class="offer"><b>Answers prepared from your consultation</b><span>✓</span><small>Name, stay, insurance, employment, route</small></div><div class="offer" style="background:${docsReady < docsReq ? "#fff8ea" : "var(--sage)"}"><b>${docsReady} of ${docsReq} documents ready</b><span>${docsReady < docsReq ? "!" : "✓"}</span><small>${esc(R.docsNeeded(st.f).filter(d => d.required).map(d => d.label.split(":")[0]).join(", "))}</small></div></div>`;
-      if (it.id === "health" && st.basic) extra = `<div class="offers"><div class="offer"><b>${esc(st.basic.insurer)} · ${esc(st.basic.product)}</b><span>CHF ${st.basic.monthly.toFixed(2)} / month</span><small>Application received · reference ${esc(st.basic.ref)}</small></div></div>`;
+      if (it.id === "health" && st.basic && !st.basic.pkg) extra = `<div class="offers"><div class="offer"><b>${esc(st.basic.insurer)} · ${esc(st.basic.product)}</b><span>CHF ${st.basic.monthly.toFixed(2)} / month</span><small>Application received · reference ${esc(st.basic.ref)}</small></div></div>`;
       if (it.id === "liability") {
         const L = R.liabilityOffers(st.f);
         extra = st.liab ? `<div class="offers"><div class="offer"><b>${esc(st.liab.insurer)} · ${esc(st.liab.product)}</b><span>CHF ${st.liab.monthly.toFixed(2)} / month</span><small>Application received · reference ${esc(st.liab.ref)} · policy to follow</small></div></div>`
@@ -639,7 +639,7 @@
     uploadFor = id;
     const d = R.docsNeeded(st.f).find(x => x.id === id) || { label: "document" };
     $("up-title").textContent = "Add " + d.label.split(":")[0].toLowerCase();
-    const sample = { ehic: "EHIC_front_back.pdf", enrol: (st.f.uni || "University") + "_Enrolment_Confirmation.pdf", formA: "Form_A_signed_by_insurer.pdf", policy: "Policy_conditions.pdf", contract: "Employment_contract.pdf", home: "Proof_of_residence_home_country.pdf", permit: "Residence_permit.pdf" }[id] || "Document.pdf";
+    const sample = { ehic: "EHIC_front_back.pdf", enrol: (st.f.uni || "University") + "_Enrolment_Confirmation.pdf", formA: "Form_A_signed_by_insurer.pdf", policy: "Policy_conditions.pdf", pkgpolicy: "Student_package_policy_confirmation.pdf", contract: "Employment_contract.pdf", home: "Proof_of_residence_home_country.pdf", permit: "Residence_permit.pdf" }[id] || "Document.pdf";
     $("up-list").innerHTML = `<button class="up-item" id="up-pick"><span class="ic">${icon("doc")}</span><div><b>${esc(sample.replace(/ /g, "_"))}</b><small>Use a sample file for the demo</small></div><span class="pill blue">Use</span></button>`;
     $("up-pick").onclick = () => attach(sample.replace(/ /g, "_"));
     $("up-file").value = "";
@@ -689,9 +689,9 @@
   const brandLogo = x => `<span class="cmp-logo" data-brand="${esc(x.short)}">${esc(x.short)}</span>`;
   function renderCompare(stage, id) {
     const basic = cmpType === "basic", L = basic ? R.basicOffers(st.f) : R.liabilityOffers(st.f), o = L.offers.find(x => x.id === id), body = $("cmp-body");
-    const what = basic ? "Swiss basic health insurance" : "Liability and household";
+    const anyPkg = basic && L.offers.some(x => x.pkg), what = basic ? (anyPkg ? "Swiss health cover" : "Swiss basic health insurance") : "Liability and household";
     if (stage === "list") {
-      $("cmp-title").textContent = what; $("cmp-sub").textContent = "Four partner insurers · compared for what you told your adviser";
+      $("cmp-title").textContent = what; $("cmp-sub").textContent = (anyPkg ? "Two student packages and four basic insurers" : "Four partner insurers") + " · compared for what you told your adviser";
       const order = [...L.offers].sort((a, b) => (b.fits - a.fits) || a.monthly - b.monthly), best = order.find(x => x.fits)?.id;
       body.innerHTML = `${cmpSteps(0)}<div class="cmp-needs">${L.needs.map(n => `<span>${icon("check")}${esc(n)}</span>`).join("")}</div>
         <div class="cmp-list">${order.map((x, i) => `<div class="cmp-row ${x.fits ? "" : "nofit"} ${x.id === best ? "best" : ""}" style="animation-delay:${i * 70}ms">${x.id === best ? '<span class="ribbon">Best match for you</span>' : ""}${brandLogo(x)}
@@ -719,10 +719,12 @@
         $("cmp-foot").outerHTML = `<div class="cmp-progress">${prog.map(t => `<div><i></i>${esc(t)}</div>`).join("")}</div>`;
         body.querySelectorAll(".cmp-progress div").forEach((r, i) => { setTimeout(() => r.classList.add("run"), i * 520); setTimeout(() => r.classList.add("ok"), i * 520 + 460); });
         setTimeout(() => {
-          const rec = { id: o.id, insurer: o.insurer, short: o.short, product: o.product, monthly: o.monthly, ref: o.short + "-" + today().slice(0, 4) + "-" + String(Math.floor(10000 + Math.random() * 89999)), date: today() };
+          const rec = { id: o.id, insurer: o.insurer, short: o.short, product: o.product, monthly: o.monthly, pkg: !!o.pkg, ref: o.short + "-" + today().slice(0, 4) + "-" + String(Math.floor(10000 + Math.random() * 89999)), date: today() };
           if (basic) st.basic = rec; else st.liab = rec;
+          // A student package needs its own exemption: the route switches to the package route and the plan shows the SVA step.
+          if (o.pkg) { st.f.cover = "package"; st.f.insurer = o.insurer; }
           addMail({ id: (basic ? "basic-" : "liab-") + rec.id, from: o.short, subject: `Application received · ${o.product}`, sm: `${o.insurer} · via the partner channel · reference ${rec.ref}`, date: today(),
-            en: [`${o.insurer} received your application.`, `Reference ${rec.ref}. Your policy documents follow by email, usually within two working days.`, basic ? `Cover starts on ${R.fmt(st.f.arrival)}, the day you arrived, because you applied within three months.` : "You are covered once the insurer confirms your policy, not before.", "This insurer is fictional; nothing was sent anywhere."] });
+            en: [`${o.insurer} received your application.`, `Reference ${rec.ref}. Your policy documents follow by email, usually within two working days.`, o.pkg ? `Next: once the policy arrives, apply to ${R.route(st.f).authShort} for the exemption with the policy confirmation. Your plan shows that step.` : basic ? `Cover starts on ${R.fmt(st.f.arrival)}, the day you arrived, because you applied within three months.` : "You are covered once the insurer confirms your policy, not before.", "This insurer is fictional; nothing was sent anywhere."] });
           save(); renderCompare("done", o.id); renderPlan(); renderRequest(); renderChrome();
           toast(o.short, "Application received by " + o.insurer, "Reference " + rec.ref + ". Your policy follows by email.", () => go("case"));
         }, prog.length * 520 + 350);
@@ -731,11 +733,11 @@
       const rec = basic ? st.basic : st.liab;
       $("cmp-title").textContent = "Application sent"; $("cmp-sub").textContent = o.insurer + " · " + o.product;
       body.innerHTML = `${cmpSteps(3)}<div class="cmp-done"><span class="ok-ic">${icon("check")}</span><h3>${esc(o.insurer)} received your application</h3>
-        <p class="muted">${basic ? "Cover is backdated to " + esc(R.fmt(st.f.arrival)) + ", the day you arrived, because you applied within three months." : "You are covered once " + esc(o.insurer) + " confirms your policy, not before."}</p></div>
+        <p class="muted">${o.pkg ? "Next, once the policy arrives: apply to " + esc(R.route(st.f).authShort) + " for the exemption. Your plan now shows that step." : basic ? "Cover is backdated to " + esc(R.fmt(st.f.arrival)) + ", the day you arrived, because you applied within three months." : "You are covered once " + esc(o.insurer) + " confirms your policy, not before."}</p></div>
         <div class="receipt">
           <div class="rc-head">${brandLogo(o)}<div><b>${esc(o.insurer)} · ${esc(o.product)}</b><small>via StudentCover’s partner channel (simulated)</small></div><span class="pill ok">Received</span></div>
           <dl><div><dt>Reference</dt><dd>${esc(rec.ref)}</dd></div><div><dt>Premium</dt><dd>${chf(o.monthly)} / month</dd></div><div><dt>Start</dt><dd>${esc(basic ? R.fmt(st.f.arrival) : R.fmt(rec.date))}</dd></div><div><dt>Sent</dt><dd>${esc(R.fmt(rec.date))}</dd></div></dl>
-          <ol class="rc-next"><li class="done"><i>✓</i><b>Application received</b><small>${esc(R.fmt(rec.date))}</small></li><li><i>2</i><b>Policy documents by email</b><small>Usually within two working days</small></li><li><i>3</i><b>${basic ? "Show your policy to SVA if asked" : "You are covered"}</b><small>${basic ? "Your Swiss cover meets the obligation" : "From the start date on your policy"}</small></li></ol>
+          <ol class="rc-next"><li class="done"><i>✓</i><b>Application received</b><small>${esc(R.fmt(rec.date))}</small></li><li><i>2</i><b>Policy documents by email</b><small>Usually within two working days</small></li><li><i>3</i><b>${o.pkg ? "Apply for the exemption" : basic ? "Show your policy to SVA if asked" : "You are covered"}</b><small>${o.pkg ? "With the policy confirmation, in your plan" : basic ? "Your Swiss cover meets the obligation" : "From the start date on your policy"}</small></li></ol>
         </div>
         <footer class="cmp-done-foot"><button class="ghost" data-inbox>Open inbox</button><button class="primary" data-close-cmp>Back to your plan</button></footer>`;
       body.querySelector("[data-close-cmp]").onclick = () => $("dlg-compare").close();
@@ -747,7 +749,7 @@
   function addMail(m) { if (!st.inbox.some(x => x.id === m.id)) { st.inbox.unshift({ ...m, unread: true }); if (st.view !== "case") st.unread++; } save(); }
   function renderCase() {
     const r = R.route(st.f), f = st.f;
-    const basicCase = r.kind === "swiss" || (st.basic && !st.sent);
+    const basicCase = r.kind === "swiss" || (st.basic && !st.basic.pkg && !st.sent);
     $("case-chip").textContent = basicCase ? (st.basic?.short || "KVG") : r.authority === "SVA Zürich" ? "SVA" : "KT";
     $("case-chip").className = "logo-chip" + (basicCase ? " ins" : "");
     $("case-title").textContent = basicCase ? "Swiss basic health insurance" : r.kind === "exemption" ? "Exemption from compulsory health insurance" : "Your health insurance";
