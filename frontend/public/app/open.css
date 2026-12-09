@@ -126,6 +126,8 @@ body.gated{overflow:hidden}
 .key-compare>div p{margin:0;font-size:12.5px;line-height:1.45;color:#4a5677}
 .key-compare .kc-same{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
 @media (max-width:520px){.key-compare{grid-template-columns:1fr}}
+.rule-nudge{margin:7px 0 0;padding-top:7px;border-top:1px dashed #d6e2ff;font-size:12.5px;color:#5b4bb0}
+.rule-nudge .link{font-size:inherit}
 .msg.rule{align-self:flex-start;max-width:84%;background:#fff;border:1px solid #d6e2ff;border-left:3px solid var(--blue);border-radius:6px 14px 14px 6px;font-size:14px;color:#263557;padding:9px 13px}
 .msg.rule small{color:var(--blue);display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
 .msg.rule small::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--blue);transform:rotate(45deg)}

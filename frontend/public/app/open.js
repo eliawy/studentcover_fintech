@@ -189,12 +189,21 @@
   }
   // Keep the newest message in view when the area above or below the transcript changes size.
   if (window.ResizeObserver) new ResizeObserver(() => { tr.scrollTop = tr.scrollHeight; }).observe(tr);
-  // Label on the notes that follow guided answers: fixed rules from official sources, never AI.
-  const RULE_LABEL = "What this means · rule check";
+  // Label on the notes that follow guided answers: only the rule engine runs here, never AI.
+  const ruleLabel = () => SCKey.has() ? "Rule engine only · guided mode" : "Rule engine only · no AI key";
+  // The first rule note without a key says what an AI key would add.
+  function ruleBubble(who, text) {
+    const d = bubble("rule", who, esc(text));
+    if (!SCKey.has() && !tr.querySelector(".rule-nudge")) {
+      d.insertAdjacentHTML("beforeend", `<p class="rule-nudge">Add an API key for the full experience: the AI then understands your answers in your own words and asks its own follow-up questions. <button class="link" type="button" data-open-key>Add a key</button></p>`);
+      tr.scrollTop = tr.scrollHeight;
+    }
+    return d;
+  }
   const meName = () => (st.f.name || "You").split(" ")[0];
   function say(kind, text) {
-    const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "rule" ? RULE_LABEL : kind === "profile" ? "Example answer" : meName();
-    st.transcript.push([kind, who, text]); bubble(kind, who, esc(text)); save();
+    const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "rule" ? ruleLabel() : kind === "profile" ? "Example answer" : meName();
+    st.transcript.push([kind, who, text]); kind === "rule" ? ruleBubble(who, text) : bubble(kind, who, esc(text)); save();
   }
   // Three dots while the adviser "writes": a short, honest pause before each line.
   function typing(ms) {
@@ -206,7 +215,7 @@
   const focusInput = () => { if (!matchMedia("(max-width:760px), (pointer:coarse)").matches) $("type-input").focus({ preventScroll: true }); };
   function renderTranscript() {
     tr.innerHTML = "";
-    for (const [k, w, t] of st.transcript) bubble(k, k === "rule" ? RULE_LABEL : w, esc(t));
+    for (const [k, w, t] of st.transcript) k === "rule" ? ruleBubble(ruleLabel(), t) : bubble(k, w, esc(t));
     if (st.consultDone) planButton();
   }
   function planButton() {
