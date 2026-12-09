@@ -495,7 +495,7 @@ window.SCOpen = (() => {
   }
   // The route as far as the answers so far allow: shown live during the guided consultation.
   function preview(f) {
-    if (!f.country) return { title: "Waiting for your first answers", note: "The rules engine updates after every answer.", tone: "idle" };
+    if (!f.country) return { title: "Waiting for your first answers", note: "The route updates after every answer, using fixed rules.", tone: "idle" };
     if (f.cover && f.work && f.arrival) { const r = route(f); return { title: r.short, note: r.deadline && r.kind !== "none" ? "Deadline " + fmt(r.deadline) : "No Swiss deadline", tone: r.kind }; }
     if (f.region === "ch") return { title: "Keep your Swiss basic insurance", note: "Swiss resident", tone: "none" };
     if (f.purpose === "other") return { title: "Outside the student route", note: "The office tells you which form applies", tone: "check" };

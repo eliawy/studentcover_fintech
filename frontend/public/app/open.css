@@ -119,6 +119,13 @@ body.gated{overflow:hidden}
 .msg.intro li{display:flex;gap:9px;align-items:flex-start}
 .msg.intro li svg{flex:none;width:18px;height:18px;margin-top:2px;padding:3px;border-radius:50%;background:var(--blue);stroke:#fff;stroke-width:3;fill:none}
 .msg.intro p{margin:0;font-size:12.5px;color:var(--muted)}
+.key-compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:4px}
+.key-compare>div{background:#fff;border:1px solid #d9e4ff;border-radius:12px;padding:10px 12px}
+.key-compare>div:nth-child(2){border-color:#c9b8ff;background:#faf7ff}
+.key-compare b{display:block;font-size:13px;color:#0f1b3d;margin-bottom:3px}
+.key-compare>div p{margin:0;font-size:12.5px;line-height:1.45;color:#4a5677}
+.key-compare .kc-same{grid-column:1/-1;margin:0;font-size:12.5px;color:var(--muted)}
+@media (max-width:520px){.key-compare{grid-template-columns:1fr}}
 .msg.rule{align-self:flex-start;max-width:84%;background:#fff;border:1px solid #d6e2ff;border-left:3px solid var(--blue);border-radius:6px 14px 14px 6px;font-size:14px;color:#263557;padding:9px 13px}
 .msg.rule small{color:var(--blue);display:flex;align-items:center;gap:6px;text-transform:uppercase;letter-spacing:.06em;font-size:10.5px}
 .msg.rule small::before{content:"";width:7px;height:7px;border-radius:2px;background:var(--blue);transform:rotate(45deg)}

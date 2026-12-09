@@ -189,9 +189,11 @@
   }
   // Keep the newest message in view when the area above or below the transcript changes size.
   if (window.ResizeObserver) new ResizeObserver(() => { tr.scrollTop = tr.scrollHeight; }).observe(tr);
+  // Label on the notes that follow guided answers: fixed rules from official sources, never AI.
+  const RULE_LABEL = "What this means · rule check";
   const meName = () => (st.f.name || "You").split(" ")[0];
   function say(kind, text) {
-    const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "rule" ? "Rules engine" : kind === "profile" ? "Example answer" : meName();
+    const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "rule" ? RULE_LABEL : kind === "profile" ? "Example answer" : meName();
     st.transcript.push([kind, who, text]); bubble(kind, who, esc(text)); save();
   }
   // Three dots while the adviser "writes": a short, honest pause before each line.
@@ -204,7 +206,7 @@
   const focusInput = () => { if (!matchMedia("(max-width:760px), (pointer:coarse)").matches) $("type-input").focus({ preventScroll: true }); };
   function renderTranscript() {
     tr.innerHTML = "";
-    for (const [k, w, t] of st.transcript) bubble(k, w, esc(t));
+    for (const [k, w, t] of st.transcript) bubble(k, k === "rule" ? RULE_LABEL : w, esc(t));
     if (st.consultDone) planButton();
   }
   function planButton() {
@@ -341,7 +343,7 @@
       ["Preparing forms and offers", p.items.length + " items in your plan"]
     ];
     const d = document.createElement("div"); d.className = "msg build";
-    d.innerHTML = `<small>Rules engine</small><ol>${steps.map(([a, b]) => `<li><span class="tick"></span><b>${esc(a)}</b><em>${esc(b)}</em></li>`).join("")}</ol>`;
+    d.innerHTML = `<small>Rule check · building your plan</small><ol>${steps.map(([a, b]) => `<li><span class="tick"></span><b>${esc(a)}</b><em>${esc(b)}</em></li>`).join("")}</ol>`;
     tr.append(d); tr.scrollTop = tr.scrollHeight;
     const lis = [...d.querySelectorAll("li")];
     return new Promise(res => {
@@ -377,13 +379,15 @@
     if (!note) return setTimeout(nextQuestion, 450);
     setTimeout(() => { if (st.mode !== "guided") return; say("rule", note); setTimeout(nextQuestion, Math.min(1600, 500 + note.length * 9)); }, 380);
   }
+  // What changes with an AI key: only the conversation. The same rules decide the route in both modes.
+  const keyCompare = () => `<div class="key-compare"><div><b>This mode: no AI</b><p>Fixed questions in a fixed order, read by a recorded voice. Your answers are matched to set options, and fixed rules work out your route.</p></div><div><b>With your OpenAI key</b><p>You talk or type freely. The AI asks its own follow-up questions, understands answers in your own words and fills in the facts for you.</p></div><p class="kc-same">In both modes the same rules decide your route, deadline and plan. The AI only runs the conversation.${SCKey.has() ? "" : ' <button class="link" type="button" data-open-key>Add a key</button>'}</p></div>`;
   const GUIDED_SUB = "Guided consultation · rules-based, no AI";
   function startGuided() {
     const resume = st.qi >= 0 && !st.consultDone && st.transcript.length;
     begin("guided", GUIDED_SUB); $("back-modes").hidden = false;
     if (matchMedia("(max-width:760px)").matches) scrollTo({ top: Math.max(0, callCard.getBoundingClientRect().top + scrollY - 72) });
     $("dictate").hidden = true;
-    if (!resume) bubble("intro", "Guided consultation", `<ul><li>${icon("check")}About ${R.questions.filter(q => !q.when || q.when(st.f)).length} short questions, three minutes</li><li>${icon("check")}Answer by voice, a tap or typing</li><li>${icon("check")}The rules engine works out your route from official sources: BAG, Canton of Zurich, SVA Zürich</li></ul><p>No AI in this mode: fixed questions with a recorded voice. Add your OpenAI key in Settings for a free conversation.</p>`);
+    if (!resume) bubble("intro", "Guided consultation", `<ul><li>${icon("check")}About ${R.questions.filter(q => !q.when || q.when(st.f)).length} short questions, three minutes</li><li>${icon("check")}Answer by voice, a tap or typing</li><li>${icon("check")}After each answer, a rule check explains what it means for you, based on official sources: BAG, Canton of Zurich, SVA Zürich</li></ul>${keyCompare()}`);
     qi = resume ? st.qi - 1 : -1; nextQuestion();
   }
   // Leave a consultation that isn't finished and pick another mode; answers so far are kept.
@@ -588,6 +592,7 @@
     finish();
   };
   $("add-key").onclick = () => openSettings();
+  tr.addEventListener("click", e => { if (e.target.closest("[data-open-key]")) openSettings(); });
 
   /* ---------- plan ---------- */
   function ics() {
