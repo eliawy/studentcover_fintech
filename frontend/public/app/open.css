@@ -87,6 +87,8 @@
 [data-brand=HC]{background:linear-gradient(140deg,#b4235a,#e0527e)!important;color:#fff!important}
 [data-brand=LH]{background:linear-gradient(140deg,#1d4ed8,#60a5fa)!important;color:#fff!important}
 [data-brand=RV]{background:linear-gradient(140deg,#7c2d12,#c2410c)!important;color:#fff!important}
+[data-brand=CC]{background:linear-gradient(140deg,#6d28d9,#a78bfa)!important;color:#fff!important}
+[data-brand=US]{background:linear-gradient(140deg,#0e7490,#22d3ee)!important;color:#fff!important}
 .toast-ic[data-kind=AK]{background:#21a179}.toast-ic[data-kind=HC]{background:#e0527e}.toast-ic[data-kind=LH]{background:#3b82f6}.toast-ic[data-kind=RV]{background:#c2410c}
 
 /* No-key gate: full screen, every visit without a key */
