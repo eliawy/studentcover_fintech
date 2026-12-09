@@ -443,6 +443,68 @@ window.SCOpen = (() => {
   }
 
   /* ---------- adviser without a key: keyword answers ---------- */
+  /* ---------- guided mode: what the rules make of each answer ---------- */
+  // A short, rules-based note after an answer. Same simplified rules as route(); never decides anything new.
+  function insight(id, f) {
+    const c = countryName(f.country), first = (f.name || "").split(" ")[0];
+    const neighbour = NEIGHBOURS.includes(f.country), statutory = f.cover === "statutory" || f.cover === "family";
+    switch (id) {
+      case "country":
+        if (f.region === "eu") return `${c} is in the EU/EFTA, so your European Health Insurance Card (EHIC) can matter here.`;
+        if (f.region === "uk") return "UK students can use their GHIC like an EHIC, as long as they stay in UK statutory insurance.";
+        if (f.region === "ch") return "As a Swiss resident you keep your own basic insurance, so this will be short.";
+        if (f.country) return "From outside the EU, a policy from home counts only if it is equivalent to Swiss basic insurance. We’ll check that.";
+        return "";
+      case "purpose":
+        if (f.purpose === "phd") return "Under the Swiss rules a doctorate counts like paid work. I’ll take that into account.";
+        if (f.purpose === "other") return "StudentCover covers students. I’ll still collect your facts and show you which office decides.";
+        return "That’s the student route: one of 15 exemption categories, and the one StudentCover covers end to end.";
+      case "uni": return /UZH|ETH|ZHAW|ZHdK/.test(f.uni || "") ? `${f.uni} is in the canton of Zurich, so SVA Zürich would decide your case.` : "";
+      case "arrival": return f.arrival ? `Your arrival starts a three-month deadline: ${fmt(addMonths(f.arrival, 3))}. On time, cover is backdated.` : "";
+      case "end": {
+        const d = daysBetween(f.arrival, f.end); if (d === null) return "";
+        const m = Math.round(d / 30.4);
+        return d < 90 ? "That’s under three months. Without paid work, you would not need Swiss insurance." : `About ${m} months in Switzerland, so the Swiss insurance obligation applies.`;
+      }
+      case "cover":
+        if (statutory && (f.region === "eu" || f.region === "uk")) return "Statutory cover from home: without paid work here, you can be exempted and stay insured at home.";
+        if (f.cover === "private") return "Private cover is accepted only if it is equivalent. Your insurer would sign Form A for the check.";
+        if (f.cover === "none") return "Then you need Swiss cover. Taken within three months, it is backdated to your arrival.";
+        if (f.cover === "package") return "A Swiss student package still needs an exemption, filed once you have the policy.";
+        if (f.cover === "unsure") return "No problem. An EHIC on the back of your card means statutory. I’ll flag it to check.";
+        return "";
+      case "work":
+        if (f.work === "yes") return "Important: paid work ends the EHIC exemption. " + (neighbour && statutory ? `Because your home is in ${c}, you can choose to stay insured there.` : "Students then take a recognised student package or Swiss basic insurance.");
+        if (f.work === "planned") return "Good to know. A job started later opens a new three-month period, and I’ll remind you.";
+        return "No paid work keeps your route simple.";
+      case "hours": return f.hours ? (f.hours >= 8 ? "From 8 hours a week, your employer’s accident insurance also covers you in your free time." : "Under 8 hours a week, the employer covers accidents at work only, so keep accident cover in your health insurance.") : "";
+      case "workwhere": return f.workWhere === "complex" ? "Remote work, work from abroad or several employers need an assessment by the office, so I’ll refer that instead of deciding it." : "";
+      case "housing": return f.housing && f.housing !== "family" ? "Landlords often ask for liability insurance. I’ll come back to that at the end." : "";
+      case "place": return f.place === "other" ? "Outside Zurich, your canton’s office decides, and not every canton accepts student packages." : "";
+      case "permit": return f.permit === "have" ? "" : "I’ll add the permit to your follow-ups.";
+      case "travel":
+        if (f.winter) return "Basic insurance pays only part of a mountain rescue. A rescue membership costs about CHF 40 a year.";
+        if (f.farTravel) return "Outside Europe, travel insurance closes the gap in your cover.";
+        return "";
+      case "liability":
+        if (f.liability === "parents") return "Parents’ policies abroad often don’t cover a rented flat in Switzerland. I’ll flag a check.";
+        if (f.liability === "none") return "Not compulsory, but recommended for a rented flat.";
+        return first ? `Thanks, ${first}. That’s everything I need.` : "";
+    }
+    return "";
+  }
+  // The route as far as the answers so far allow: shown live during the guided consultation.
+  function preview(f) {
+    if (!f.country) return { title: "Waiting for your first answers", note: "The rules engine updates after every answer.", tone: "idle" };
+    if (f.cover && f.work && f.arrival) { const r = route(f); return { title: r.short, note: r.deadline && r.kind !== "none" ? "Deadline " + fmt(r.deadline) : "No Swiss deadline", tone: r.kind }; }
+    if (f.region === "ch") return { title: "Keep your Swiss basic insurance", note: "Swiss resident", tone: "none" };
+    if (f.purpose === "other") return { title: "Outside the student route", note: "The office tells you which form applies", tone: "check" };
+    if (f.cover === "none") return { title: "Swiss cover needed", note: "Student package or basic insurance", tone: "swiss" };
+    if (f.purpose === "phd") return { title: (f.region === "eu" && NEIGHBOURS.includes(f.country)) ? "Swiss cover, or stay insured at home" : "Swiss basic insurance likely", note: "A doctorate counts like paid work", tone: "swiss" };
+    if (f.region === "eu" || f.region === "uk") return { title: f.cover && f.cover !== "statutory" && f.cover !== "family" ? "Depends on your policy" : "Exemption possible", note: f.cover ? "Depends on paid work" : "Depends on your cover and work", tone: "exemption" };
+    return { title: "Equivalence check or Swiss cover", note: "Depends on your policy", tone: "check" };
+  }
+
   function offline(text, f, st) {
     const t = text.toLowerCase(), r = route(f);
     if (/job|work|assistant|intern|tutor|hiwi|employ|hired|position/.test(t) && f.work !== "yes")
@@ -508,5 +570,5 @@ window.SCOpen = (() => {
   }
 
   return { facts, questions, exampleFacts, summaries, flags, known, complete, route, plan, exemptionForm, docsNeeded, liabilityOffers, basicOffers,
-    receipt, decision, offline, fmtDe, instructions, recordTool, finishTool, turnSchema, applyField, fmt, addDays, addMonths, parseDate, country, regionOf, countryName, hoursOf };
+    receipt, decision, offline, insight, preview, fmtDe, instructions, recordTool, finishTool, turnSchema, applyField, fmt, addDays, addMonths, parseDate, country, regionOf, countryName, hoursOf };
 })();
