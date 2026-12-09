@@ -188,3 +188,11 @@ body.gated{overflow:hidden}
 }
 @keyframes sheet-up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (max-width:760px) and (prefers-reduced-motion:reduce){.dlg{animation:none}}
+/* Comparison rows on desktop: long cover lines (student packages, basic insurance models) wrap
+   inside their column instead of pushing the price and the Choose button out of the dialog. */
+@media (min-width:861px){
+  #dlg-compare .cmp-row{grid-template-columns:48px 190px minmax(0,1fr) max-content auto}
+  #dlg-compare .cmp-price small{white-space:nowrap}
+  #dlg-compare .cmp-cover{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #dlg-compare .cmp-cover li{white-space:normal}
+}
