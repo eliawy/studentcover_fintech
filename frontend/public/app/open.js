@@ -100,6 +100,20 @@
     $("cf-bar").style.width = (n / R.facts.length * 100) + "%";
     $("cf-count").textContent = n + " of " + R.facts.length + " facts";
     $("finish").hidden = !(st.mode && st.mode !== "guided" && R.complete(st.f) && !st.consultDone);
+    renderPreview();
+  }
+  // "Route so far": the rules engine's current reading of the case, updated after every answer.
+  let lastPreview = "";
+  function renderPreview() {
+    const box = $("route-live"); if (!box) return;
+    const p = R.preview(st.f), key = p.title + "|" + p.note;
+    box.hidden = !st.f.country && !st.mode;
+    box.dataset.tone = p.tone;
+    $("rl-label").textContent = st.consultDone ? "Your route" : "Route so far";
+    if (key === lastPreview) return;
+    $("rl-title").textContent = p.title; $("rl-note").textContent = p.note;
+    if (lastPreview) { box.classList.remove("changed"); void box.offsetWidth; box.classList.add("changed"); }
+    lastPreview = key;
   }
   // Edit a fact directly: the plan and forms follow.
   const OPTS = {
@@ -177,9 +191,17 @@
   if (window.ResizeObserver) new ResizeObserver(() => { tr.scrollTop = tr.scrollHeight; }).observe(tr);
   const meName = () => (st.f.name || "You").split(" ")[0];
   function say(kind, text) {
-    const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "profile" ? "Example answer" : meName();
+    const who = kind === "adv" || kind === "adv sum" ? "Adviser" : kind === "rule" ? "Rules engine" : kind === "profile" ? "Example answer" : meName();
     st.transcript.push([kind, who, text]); bubble(kind, who, esc(text)); save();
   }
+  // Three dots while the adviser "writes": a short, honest pause before each line.
+  function typing(ms) {
+    const d = document.createElement("div"); d.className = "msg adv typing"; d.setAttribute("aria-label", "Adviser is writing");
+    d.innerHTML = "<i></i><i></i><i></i>"; tr.append(d); tr.scrollTop = tr.scrollHeight;
+    return new Promise(r => setTimeout(() => { d.remove(); r(); }, ms));
+  }
+  // On phones the keyboard would cover the chips and pull the page away, so only desktops focus the input.
+  const focusInput = () => { if (!matchMedia("(max-width:760px), (pointer:coarse)").matches) $("type-input").focus({ preventScroll: true }); };
   function renderTranscript() {
     tr.innerHTML = "";
     for (const [k, w, t] of st.transcript) bubble(k, w, esc(t));
@@ -289,14 +311,44 @@
     qi++;
     while (qi < R.questions.length && R.questions[qi].when && !R.questions[qi].when(st.f)) qi++;
     st.qi = qi; save();
-    if (qi >= R.questions.length) return finish();
-    const q = R.questions[qi], text = questionText(q);
-    setMode("speaking", "Adviser speaking"); say("adv", text);
-    renderQuick(q);
-    speak(text, q.id).then(() => { if (waiting) setMode("listening", "Your turn"); });
-    waiting = true;
-    $("type-input").placeholder = q.placeholder || "Type your answer…";
-    $("type-input").focus({ preventScroll: true });
+    if (qi >= R.questions.length) return buildPlan().then(() => finish());
+    const q = R.questions[qi], text = questionText(q), mine = qi;
+    guidedProgress();
+    setMode("thinking", "Adviser is writing…");
+    typing(qi === 0 ? 700 : 520).then(() => {
+      if (qi !== mine || st.mode !== "guided") return;
+      setMode("speaking", "Adviser speaking"); say("adv", text);
+      renderQuick(q);
+      speak(text, q.id).then(() => { if (waiting) setMode("listening", "Your turn"); });
+      waiting = true;
+      $("type-input").placeholder = q.placeholder || "Type your answer…";
+      focusInput();
+    });
+  }
+  // "Question 4 of 12": the total follows the answers, since some questions only apply to some cases.
+  function guidedProgress() {
+    const open = R.questions.map((q, i) => i).filter(i => !R.questions[i].when || R.questions[i].when(st.f));
+    const n = open.filter(i => i <= qi).length;
+    $("call-sub").textContent = `Question ${Math.max(1, n)} of ${open.length} · rules-based, no AI`;
+  }
+  // Before the summary, the rules engine visibly works through the case.
+  function buildPlan() {
+    waiting = false; renderQuick(null); setMode("thinking", "Building your plan…");
+    const p = R.plan(st.f, today()), r = p.route;
+    const steps = [
+      ["Checking your route", r.short],
+      ["Working out your deadline", r.deadline && r.kind !== "none" ? R.fmt(r.deadline) : "No Swiss deadline"],
+      ["Preparing forms and offers", p.items.length + " items in your plan"]
+    ];
+    const d = document.createElement("div"); d.className = "msg build";
+    d.innerHTML = `<small>Rules engine</small><ol>${steps.map(([a, b]) => `<li><span class="tick"></span><b>${esc(a)}</b><em>${esc(b)}</em></li>`).join("")}</ol>`;
+    tr.append(d); tr.scrollTop = tr.scrollHeight;
+    const lis = [...d.querySelectorAll("li")];
+    return new Promise(res => {
+      let i = 0;
+      const step = () => { if (i) lis[i - 1].classList.replace("run", "ok"); if (i === lis.length) return setTimeout(res, 350); lis[i].classList.add("run"); i++; setTimeout(step, 650); };
+      step();
+    });
   }
   function renderQuick(q) {
     const box = $("quick");
@@ -315,20 +367,23 @@
     waiting = false; stopVoice();
     const q = R.questions[qi]; say("me", text);
     const problem = q.validate && q.validate(raw || text);
-    if (problem) { setMode("thinking", "Adviser is thinking…"); setTimeout(() => { say("adv", problem); waiting = true; setMode("speaking", "Adviser speaking"); speak(problem, q.id === "name" ? "retryname" : "").then(() => { if (waiting) setMode("listening", "Your turn"); }); $("type-input").focus({ preventScroll: true }); }, 400); return; }
+    if (problem) { setMode("thinking", "Adviser is thinking…"); setTimeout(() => { say("adv", problem); waiting = true; setMode("speaking", "Adviser speaking"); speak(problem, q.id === "name" ? "retryname" : "").then(() => { if (waiting) setMode("listening", "Your turn"); }); focusInput(); }, 400); return; }
     const before = JSON.stringify(R.summaries(st.f));
     q.apply(st.f, raw || text);
     const now = R.summaries(st.f), flash = Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(JSON.parse(before)[k]));
     renderFacts(flash); renderChrome(); save();
     setMode("thinking", "Adviser is thinking…");
-    setTimeout(nextQuestion, 450);
+    const note = R.insight(q.id, st.f);
+    if (!note) return setTimeout(nextQuestion, 450);
+    setTimeout(() => { if (st.mode !== "guided") return; say("rule", note); setTimeout(nextQuestion, Math.min(1600, 500 + note.length * 9)); }, 380);
   }
-  const GUIDED_SUB = "Guided questions · scripted, no AI";
+  const GUIDED_SUB = "Guided consultation · rules-based, no AI";
   function startGuided() {
     const resume = st.qi >= 0 && !st.consultDone && st.transcript.length;
     begin("guided", GUIDED_SUB); $("back-modes").hidden = false;
+    if (matchMedia("(max-width:760px)").matches) scrollTo({ top: Math.max(0, callCard.getBoundingClientRect().top + scrollY - 72) });
     $("dictate").hidden = true;
-    if (!resume) bubble("note", "How this mode works", "No AI here: fixed questions with a recorded voice. Answer by speaking, tapping or typing; simple rules read your answers, and the same rules engine as in the AI consultation works out your route. For a free conversation by voice or chat, add your OpenAI key in Settings.");
+    if (!resume) bubble("intro", "Guided consultation", `<ul><li>${icon("check")}About ${R.questions.filter(q => !q.when || q.when(st.f)).length} short questions, three minutes</li><li>${icon("check")}Answer by voice, a tap or typing</li><li>${icon("check")}The rules engine works out your route from official sources: BAG, Canton of Zurich, SVA Zürich</li></ul><p>No AI in this mode: fixed questions with a recorded voice. Add your OpenAI key in Settings for a free conversation.</p>`);
     qi = resume ? st.qi - 1 : -1; nextQuestion();
   }
   // Leave a consultation that isn't finished and pick another mode; answers so far are kept.
@@ -488,7 +543,7 @@
     if (st.mode === "guided" && !st.consultDone) return answerGuided(v);
     if (st.mode === "voice" && call) { call.send({ type: "conversation.item.create", item: { type: "message", role: "user", content: [{ type: "input_text", text: v }] } }); call.send({ type: "response.create" }); say("me", v); return; }
     if (SCKey.has()) return aiTurn(v);
-    if (st.consultDone) { say("me", v); const a = R.offline(v, st.f, st); say("adv", a.reply.replace(/<[^>]+>/g, "")); return; }
+    if (st.consultDone) { say("me", v); const a = R.offline(v, st.f, st); renderQuick(null); setMode("thinking", "Adviser is writing…"); typing(650).then(() => { say("adv", a.reply.replace(/<[^>]+>/g, "")); setMode("idle", "Consultation complete"); followUps(v); }); return; }
     say("me", v); bubble("adv", "Adviser", "Add your OpenAI key in Settings to chat freely, or use the guided questions.");
   };
   $("finish").onclick = () => finish();
@@ -501,12 +556,24 @@
     const p = R.plan(st.f, today()), r = p.route;
     if (!aiSummary && !keepCall) {
       const extra = p.items.filter(i => i.id !== "health").map(i => i.kicker.split(" · ")[0].toLowerCase());
-      const text = `Here’s what that means for you. ${r.title}${r.deadline && r.kind !== "none" ? ", by " + R.fmt(r.deadline) : ""}. ${extra.length ? "I’ve also prepared " + [...new Set(extra)].slice(0, 3).join(", ") + "." : ""} Everything is in your plan.`;
+      const first = (st.f.name || "").split(" ")[0], more = [...new Set(extra)].slice(0, 3);
+      const list = more.length > 1 ? more.slice(0, -1).join(", ") + " and " + more[more.length - 1] : more[0];
+      const text = `Here’s what that means for you${first ? ", " + first : ""}. ${r.title}${r.deadline && r.kind !== "none" ? ", by " + R.fmt(r.deadline) : ""}. ${list ? "I’ve also prepared " + list + "." : ""} Everything is in your plan.`;
       say("adv sum", text); if (st.mode === "guided") speak(text, "done");
     }
-    if (!keepCall) { clearInterval(timerId); $("rec").hidden = true; $("back-modes").hidden = true; setMode("idle", "Consultation complete"); $("type-input").placeholder = "Ask a follow-up question…"; }
+    if (!keepCall) { $("call-sub").textContent = "Consultation complete"; clearInterval(timerId); $("rec").hidden = true; $("back-modes").hidden = true; setMode("idle", "Consultation complete"); $("type-input").placeholder = "Ask a follow-up question…"; }
     $("finish").hidden = true;
-    planButton(); renderChrome(); save();
+    planButton(); renderChrome(); renderPreview(); save(); followUps();
+  }
+  // After the plan, without a key: questions the rules can answer, one tap each.
+  const FOLLOW = ["When is my deadline?", "Is skiing covered?", "What does basic insurance cost?", "Do I need liability insurance?", "How long does SVA take to decide?", "Which documents do I need?"];
+  let asked = [];
+  function followUps(last) {
+    if (SCKey.has() || !st.consultDone) return;
+    if (last) asked.push(last);
+    const left = FOLLOW.filter(x => !asked.includes(x)).slice(0, 4);
+    $("quick").innerHTML = left.map(c => `<button class="chip ask" type="button">${esc(c)}</button>`).join("");
+    $("quick").querySelectorAll(".chip").forEach(b => b.onclick = () => { $("type-input").value = b.textContent; $("type-form").requestSubmit(); });
   }
 
   $("mode-guided").onclick = startGuided;
@@ -941,7 +1008,8 @@
     $("back-modes").hidden = st.consultDone;
     setMode("idle", st.consultDone ? "Consultation complete" : "Welcome back");
     if (!st.consultDone && st.mode === "guided" && st.qi >= 0) { qi = st.qi; waiting = true; renderQuick(R.questions[qi]); setMode("listening", "Your turn"); }
-    if (st.consultDone) $("type-input").placeholder = "Ask a follow-up question…";
+    if (st.consultDone) { $("type-input").placeholder = "Ask a follow-up question…"; followUps(); }
+    if (!st.consultDone && st.mode === "guided") guidedProgress();
     if (!st.consultDone && st.mode === "voice") st.mode = "chat";
   }
   if (new URLSearchParams(location.search).has("example")) { history.replaceState(null, "", location.pathname); if (!st.consultDone) setTimeout(() => $("use-example").click(), 300); }
